@@ -1,4 +1,5 @@
 # 🦆 RetroDuck: the beginner's guide
+Promo Tutorial - https://youtu.be/TfGPmO36ukM?is=XR0eYc83uagKszKz
 
 **RetroDuck lets you play old console games with your friends through a web link.** You run it on your computer,
 your friends open the link in their web browser, and you play together. Your friends don't install anything.

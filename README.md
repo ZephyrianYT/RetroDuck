@@ -200,6 +200,8 @@ RetroDuck is free and made by **Zephyrian**. If it brings you and your friends s
 | Where files live, what to back up | [Files and folders](README-ADVANCED.md#14-files-and-folders) |
 | More fixes | [Troubleshooting](README-ADVANCED.md#15-troubleshooting), [FIXLOG.md](FIXLOG.md) |
 
----
+--- TRY THIS: 
+<img width="1521" height="371" alt="image" src="https://github.com/user-attachments/assets/9b84d12b-5cee-4efc-90fa-9578369b4bad" />
+Make a browser source  with your local address, then make a browser overlay, go ahead and interact with the browser, now you have localized your stream into two sources instead of several!
 
 RetroDuck contains no games, BIOS files or keys. Only play games you own. GPL-3.0, see [LICENSE](LICENSE). Bundled libraries (EmulatorJS, TweetNaCl.js, qrcode-generator) keep their own licenses: see [Legal and license](README-ADVANCED.md#16-legal-and-license).

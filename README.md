@@ -1,5 +1,7 @@
 <img width="1873" height="943" alt="image" src="https://github.com/user-attachments/assets/ff57b2db-55bb-4838-a94d-c6667d740181" />
 
+0.5.0Pre is available, download and overwrite existing to test features before the android app companion releases. (Unstable)
+
 > **New in RetroDuck 0.4.8:** 🌊 the **Pond**: guests scan a QR code and play your picked games on their own phone or laptop, and on a LAN it lists the open rooms on every RetroDuck around. 🏆 high score boards, 🖼 auto covers work again, 👥 3-4 players on SNES and PlayStation, simpler Linux and macOS, and a 🐣 **[beginners' guide](NEWBIE.md)** for every setup: home, arcade cabinet, LAN party, NAS. Use the updater or download `RetroDuck0.4.8.zip` from Releases.First tut promo out 
 https://youtu.be/TfGPmO36ukM?is=XR0eYc83uagKszKz
 

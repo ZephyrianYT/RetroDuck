@@ -538,6 +538,15 @@ For streams where viewers take turns playing. **Co-op Netplay** lobbies only (in
 - **OBS overlay**: the full overlay (the game itself, players, clock, chat) is ☰ → **📺 OBS overlay**; see [OBS overlay and stream tools](#obs-overlay-and-stream-tools). The older queue-only overlay still works: add a Browser Source with `http://localhost:<port>/overlay/queue` (copy it from the Match card). It shows *Now playing* (P1-P4, turn time left) and *Up next* (first 5) on a transparent background and refreshes every 2 s. It answers only to the hub's own computer (not through a tunnel or proxy), so it needs no account; names only. Without `?room=CODE` it shows the Streamer Mode lobby hosted from this PC. `?side=right` and `?scale=1.5` are optional.
 - Limits: a lobby holds 12 people (players + waiting room), and the host uploads one stream per viewer. A hotkey that works while a native emulator's window has focus would need a system-wide keyboard hook; that's left out on purpose (it's what keyloggers do, and antivirus flags it). Use the in-game ↻ button or the hub tab's Ctrl+Shift+R.
 
+### Join QR, presets, customizer and the chat bot (0.5.1)
+
+- **Join QR**: overlays opened with `qr=1` (or any Streamer `preset=`) receive `qr: {total, open, started, force, url}` on `/overlay/events`. The overlay shows it while `open > 0 && !started`, in a full Streamer Mode lobby as *Scan to Join Queue*, and always with **Force QR** (OBS dialog, or the dock's 🔳 button: `POST /api/overlay/qr {on}`, dock act `qr`). `url` is the hub's **public address** only (`PUBLIC_URL`, a duckling's `RH_PUBLIC_URL`, or the live 🌍 Internet link) + `/?join=CODE&sit=1`; with no public address there is no link and no QR. Overlays that didn't ask (`qr=1`) never get the link.
+- **`sit=1`**: an invite link with `&sit=1` claims the next free seat right after joining (`claim` with `slot: null`; the line in Streamer Mode when it's full). Used by the stream QR, the chat bot and Swan.
+- **Presets** (`preset=`): `qr` (your layout + the QR bottom-left), `couch` (bar layout + controller display, QR above the bar), `arcade` (projector), `custom`. Options: `pads=1` (this PC's own controllers in the controller display; a remote feed wins for 2 s), `gpv=1` (a gamepadviewer.com frame; the overlay page allows that one frame source).
+- **Customizer** (`/obs-custom.html`, owner on the hub's computer): boxes for the QR, seat bar, controllers and game picture on a 1920×1080 canvas, three preview states, up to **3 PNG layers** (opacity, layer). Saved in `overlay-custom.json` (`GET`/`POST /api/overlay/custom`); pictures go to `overlay-assets/slot_N.png` via `POST /api/overlay/png?slot=1..3` (`&remove=1` deletes): PNG signature + IHDR checked, at most 4096×4096 and **2 MB** (413), served to the overlay at `/overlay/png?key=…&slot=N` with `Content-Security-Policy: default-src 'none'`. Owner-only POSTs need `X-Retro-Hub: overlay` + same origin.
+- **Chat bot**: `GET /api/bot/seat?k=<bot key>` answers plain text (*P2, P3 & P4 seats are OPEN in Bomberman 94! Jump in on phone or PC: <link>* / *All 4 seats … are full* / *No game is loaded…*). No login: it has **its own key** (`cache/bot.key`, read-only, separate from the overlay and dock keys), **30 calls a minute per address**, under 400 characters. The OBS dialog shows ready commands: Nightbot `!addcom !join $(urlfetch <url>)`, StreamElements `!cmd add !join ${customapi.<url>}`. *New link* (link/reset) replaces the overlay, dock **and** bot keys.
+- Test: `tests/streamer-overlay-live-test.mjs` (23 checks; see its header for the test-hub command).
+
 ### Viewer effects (Streamer Mode)
 
 RetroDuck's own take on stream "chaos" effects, for any game and without outside services. Turn on **🎲 Viewer effects** in the Streamer Mode box and untick any effect you don't want.
@@ -1088,6 +1097,16 @@ The quick address changes on every start, and Cloudflare gives no uptime guarant
 
 ---
 
+### 🦢 Swan (Android companion)
+
+Swan (separate download, `Swan-alpha-<date>.apk`) is a client: everything it does goes through the hub's and the MommaDock's normal routes.
+
+- **Sign-in**: the same Ed25519 handshake as the hub's login page (`GET /api/challenge`, sign `retro-hub-login\n<nonce>`, `POST /api/hello`); the session cookie goes into Swan's WebView. Accounts move both ways as the normal `retro-hub-account` backup file.
+- **Join tickets**: QR codes, `retroduck://join?host=&port=&room=&nonce=&exp=&relay=&seat=&tls=1` links, invite links and Pond lobbies all open the hub's own invite page (`/?join=CODE[&sit=1]`), trying `host` first and `relay` when the phone can't reach it. Swan accepts the hub's Join dialog once, because the player already confirmed in Swan.
+- **What it reads from the page** (seat, line position, seat offer, turn timer, "lobby isn't open") are element ids and texts pinned by **`tests/swan-contract-test.mjs`**: renaming one fails that test first.
+- **MommaDock**: the `/tether` socket with the dock's own `Origin`, signing `mommadock-tether\n<nonce>`, as a `member` (board) or `admin` (panel); reconnects with backoff after a drop. **SeaDuck**: a plain STUN Binding Request per relay (no credentials).
+- On leaving (background, lock, focus loss) Swan fires the page's `blur`, which releases every held key; the hub's input stall guard covers a dropped connection.
+
 ## 10. Docker and NAS
 
 The image contains the server, `core/` and `public/` only. It has no Python, launcher window or native emulators.
@@ -1346,6 +1365,7 @@ What doesn't work out of the box, in one place (details are in the sections link
 - **Firefox guests on a plain `http://192.168…` address get no controllers** (Firefox only allows them on secure pages). Chrome and Edge work. Use the 🌍 Internet link (https) for Firefox players.
 - **Web page lobbies** (Flash, J2ME, Java applets, ScummVM, PC pages): guest controls work on **Windows hosts only**, every seat presses the same keys, and only while the game page showing its 🔑 key is the window in front.
 - **Stations** (🧪): the pad router reads up to 4 Xbox-style (XInput) pads; PlayStation, Switch and other pads need Steam Input or DS4Windows. Per-station speakers aren't built (the `audio` setting is saved but not used), and stations can't be started from the RetroDuck window yet.
+- **PS3, PS4 and Switch lobbies**: guests get a controller only if they're seated when the game starts (an empty seat's controller would take a player slot); someone who joins later gets one when you press **Restart**. Other consoles plug a controller in for every seat up front.
 - **MommaDock and Duckling nodes** are 🧪 and off until switched on. Docker Desktop on Windows or macOS can't hear LAN multicast, so the board needs Linux / Unraid (`br0` or host networking) or a normal Windows hub ([section 10](#10-docker-and-nas)).
 - **System Link over Tailscale** doesn't work: Tailscale doesn't carry broadcasts. Radmin, ZeroTier or Hamachi do.
 - **Docker image**: server and web pages only. No Python, launcher window or native emulators.

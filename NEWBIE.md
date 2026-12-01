@@ -1,5 +1,4 @@
 # 🦆 RetroDuck: the beginner's guide
-Promo Tutorial - https://youtu.be/TfGPmO36ukM?is=XR0eYc83uagKszKz
 
 **RetroDuck lets you play old console games with your friends through a web link.** You run it on your computer,
 your friends open the link in their web browser, and you play together. Your friends don't install anything.
@@ -31,7 +30,7 @@ Something not working? Jump to [When something goes wrong](#when-something-goes-
 
 ### Step 1. Unzip RetroDuck into a folder you'll keep
 
-1. Download `RetroDuck0.4.8.zip`.
+1. Download `RetroDuck0.4.9.zip`.
 2. Right-click it > **Extract All…** and pick a folder you'll keep, for example `C:\Games\RetroDuck`.
    Don't run it from inside the zip, and don't leave it somewhere you clean out, like Downloads.
 
@@ -313,6 +312,19 @@ Later you can add `MOMMADOCK=1` to make the NAS the MommaDock for a LAN party (P
 NAS](README-ADVANCED.md#10-docker-and-nas).
 
 ---
+
+## Part 9: Play from your phone with Swan (Android, new)
+
+**Swan** is RetroDuck's Android app. It's made for a phone held in a **clamp controller** (the kind that grips the phone between two handles), but it works with any Bluetooth or USB controller too. *It's an alpha: tested on the Android emulator, not yet on many real phones.*
+
+1. **Install it.** Copy `Swan-alpha-<date>.apk` (from the release download) to your phone and open it. Android asks once to allow installs from your files app: allow it, then tap **Install**.
+2. **First start.** Swan asks **"Am I upside down?"**: if the screen is the wrong way round in your clamp, press Yes and it flips. Then press **A** on the welcome screen and follow the **calibration** (let go of the sticks, roll them around, press each button when asked). No controller yet? Choose *Skip / Calibrate later*.
+3. **Bring your account.** On the PC: RetroDuck sign-in > your account > **Save backup**. Send that file to the phone, then in Swan: ⚙ **Settings > Import a backup file**. (Or make a new account in Swan.) Keep that file private: it *is* your account.
+4. **Join a game.** Press **X** (or the QR button at the top) and scan the lobby's join QR on the TV or the host's screen, or paste an invite link. Swan signs you in by itself: nothing to type.
+5. **Quick Menu.** Hold **Select + Start** (or press both sticks in) any time: flip the screen, take a seat, scan again, or go back to Swan.
+
+**Your battery:** while you play with the controller only, Swan dims the screen after a few seconds (a tap wakes it).
+**Your turn on a stream:** if you're waiting in a streamer's line, the phone buzzes and flashes when a seat is yours: press **A** to take it.
 
 ## When something goes wrong
 

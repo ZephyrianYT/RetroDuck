@@ -201,7 +201,7 @@ On Windows you don't have to install these by hand: `launch.bat` offers Python a
 ## 3. Installing (fresh install)
 
 1. Install Node.js and Python (see above).
-2. Unzip the release zip (for example `RetroHub0.3.3.zip`, which holds a `retro-hub-0.3.3` folder) anywhere, for example `C:\Games\retro-hub`. The path can contain spaces.
+2. Unzip your system's package (`RetroDuck<release>_Windows.zip`, `_Linux`, `_Mac` or `_Docker`, or its folder from the all-in-one `RetroDuck<release>.zip`) anywhere, for example `C:\Games\RetroDuck`. The path can contain spaces. Each package has its own step-by-step guide, `README-<System>.md` (source: `docs/systems/`).
 3. Double-click **`launch.bat`** (Windows). On macOS or Linux, run `python3 RetroHub.pyw` (or `./launch.sh` for the console launcher).
 4. The first time, the window asks **Would you like to create a RetroHub desktop shortcut?** Yes puts a RetroHub shortcut with the duck icon on your Desktop (see [Desktop shortcut](#desktop-shortcut)).
 5. In the window, press **▶ Start**.
@@ -245,7 +245,10 @@ The question comes once (the answer is saved as `"promptedDesktopShortcut": true
 - **Checked** before anything changes: downloaded only from GitHub over HTTPS, SHA-256 against the checksum GitHub publishes for the file, a Microsoft Defender scan (Windows), and the zip itself (no paths outside its folder, must contain `server.mjs`, `package.json`, `apps.py`). A failed check deletes the download and changes nothing.
 - **Newer?** It compares release numbers: this install's (`"release"` in `package.json`) against the newest release's name or tag (e.g. `RetroHub0.3.3`, `v0.3.3`). Release zips may have the RetroDuck folder at any depth.
 - An older version than the one installed isn't installed unless you confirm. The hub is stopped first; the window restarts itself afterwards.
-- From a terminal: `python setup/update.py check` / `apply` (`--force` for an older release).
+- From a terminal: `python setup/update.py check` / `apply` (`--force` for an older release). `./launch.sh` and `RetroDuck.command` ask `Update now? [Y/n]` at start (`--no-update-check` / `RH_NO_UPDATE_CHECK=1`).
+- **Which zip** (since 1.41.0 / 0.5.2): this computer's own `RetroDuck<release>_<System>.zip` (Windows, Linux, Mac; Docker never), else the all-systems zip; a `…-ReadMe.zip` notice is never installed. Older updaters take the first zip by name, which is why the notice zip sorts first and names never contain `+`.
+- **Fresh download releases**: notes containing `retroduck:manual-update` make the window show a pop-up with the download page at every start (the terminal launchers print it), and `apply` refuses. 0.5.2 itself is one for 0.5.1 and older.
+- **Docker** doesn't update itself: unzip the new `_Docker` zip over the folder (keep `.env` and your compose edits), then `docker compose up -d --build`.
 
 ### Publishing a release (maintainers)
 
@@ -1106,6 +1109,9 @@ Swan (separate download, `Swan-alpha-<date>.apk`) is a client: everything it doe
 - **What it reads from the page** (seat, line position, seat offer, turn timer, "lobby isn't open") are element ids and texts pinned by **`tests/swan-contract-test.mjs`**: renaming one fails that test first.
 - **MommaDock**: the `/tether` socket with the dock's own `Origin`, signing `mommadock-tether\n<nonce>`, as a `member` (board) or `admin` (panel); reconnects with backoff after a drop. **SeaDuck**: a plain STUN Binding Request per relay (no credentials).
 - On leaving (background, lock, focus loss) Swan fires the page's `blur`, which releases every held key; the hub's input stall guard covers a dropped connection.
+- **One way in for everything** (0.5.2): QR results, *Share > Swan* (any app's text: the first link in it), *Paste invite* and `retroduck://` links go through one router: hub and lobby links to the join prompt, MommaDock invite links (`?invite=`) to that Pond's board as a visitor (`{t:"view", invite}` on `/tether`), SeaDuck relay lists (`au=turn:…`) to the SeaDuck check.
+- **Flock invites without the page**: while Swan is on screen with no hub page open, it opens the hub's presence socket (`/ws`, the hub cookie) to the last-used hub and sends `{t:"friends", ids, hidden, findable}` with the Flock list it copied from that hub page's `rh-settings`. A mutual flockmate's `{t:"invite"}` becomes a join prompt. Nothing is sent when the list is empty or you appear offline.
+- **Nearby on this Wi-Fi**: Swan listens to the hubs' LAN beacons (`239.255.43.21:37115`, about 6 s, with a multicast lock) and lists open Ponds (`pond: {title}`, sent while the Pond is open) and lobbies, always at the packet's source address.
 
 ## 10. Docker and NAS
 

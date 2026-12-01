@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.40.0 - 2026-11-30
+
+Released as **RetroDuck 0.5.1**, alongside **🦢 Swan alpha** (the Android app; separate download, or the RetroDuck + Swan pack). Streamer Mode gets a join QR, overlay presets with a customizer and a `!join` chat bot; lobbies get a chat button on every player.
+
+- 🦢 **Swan alpha, the Android app** (separate APK): a phone in a clamp controller becomes a RetroDuck handheld. Join a lobby, a Pond or a stream's seat line by scanning a QR code (signed in with your RetroDuck account, no password), see your Pond's board, check SeaDuck relays, open the phone's emulator apps, play browser cores on the phone. Landscape, "Am I upside down?" flip, controller calibration per controller, Select+Start Quick Menu, battery-saving dim while you play.
+
+- 🔳 **Streamer Mode join QR** (rebuilt): the OBS overlay shows a join QR while seats are open and the game hasn't started ("Scan to Join Queue" when a Streamer Mode lobby is full); **Force QR** in the OBS dialog or the OBS dock shows it anyway. It always uses the hub's public address plus the lobby code, and only overlays that asked for it (qr=1) get the link.
+- 📺 **Overlay presets**: Bottom-Left QR, Couch (seat bar + every controller), Arcade (projector) and **Custom**: the customizer (/obs-custom.html) moves every box on a 1920x1080 canvas and adds up to 3 PNG pictures (PNG only, 2 MB, owner only).
+- 🤖 **Chat bot `!join`**: copy-ready Nightbot and StreamElements commands answer with the open seats and the join link. The bot link has its own key (read-only) and a limit of 30 calls a minute.
+- 🪑 **`?join=CODE&sit=1` takes a seat** right after joining (or the line, when it's full): stream QRs, the chat bot's link and the Swan app use it.
+- 🎮 Overlay options: this PC's own controllers in the controller display (pads=1) and a gamepadviewer.com frame (gpv=1).
+- 💬 **Chat with anyone in a lobby from the member list.** A 💬 button next to every other player and spectator: a flockmate gets the Flock menu (Send Instant Message, join, invite) with "Say it in the lobby chat" in it; anyone else opens the lobby chat with "@name " ready to type. Handy for players without a mic, and on phones.
+- 📱 **Flock windows resize by finger.** A pull tab under each window drags it taller (height only); taller than the room below slides the window up, so it can fill a short landscape phone. Fixed the Flock List squashing shut inside Android WebViews (Swan), where 100vh reads as 0.
+- 🎟 **The seat offer ("you're up") always shows on top**, above Flock windows that used to cover its Take button.
+- 🧪 New `tests/swan-contract-test.mjs`: the hub page ids, texts and sign-in strings the Swan app relies on (and Swan's copies of them), so a rename on either side fails a test instead of silently breaking the phone app.
+
+## 1.39.0 - 2026-11-30
+
+Released as **RetroDuck 0.5.0**: the Virtual Couch. Controllers follow seats, friends join from a browser with nothing to install, and an optional **MommaDock** (its own small server, Docker-ready) carries your stream, lists lobbies and links friend groups' Ponds.
+
+- 🪑 **Controllers only for people in a seat.** No more pads for empty seats on any console: a virtual pad is plugged in when someone sits down and unplugged the moment they leave, go back to watching or drop (0 guests = 0 pads). Launching a game never rewrites an emulator's controller settings; only the first-time "Set up and start" does.
+- 🛋 **Join first, sit down when there's room.** Co-op lobbies: new people land watching. "Take a player slot" sits you down, or puts you in line when every seat is taken; a freed seat goes to the first in line. "Leave the line" takes you out.
+- 🌊 **The Lobby Browser is now the Pond tab.** Every game you can join in one list: this hub, other RetroDucks on your network, the lobby pool, and your MommaDock Pond plus the Ponds it is linked with (🔗). The QR party page is the 📺 Event screen button.
+- 🎟 **Play as a guest.** Someone opening an invite link can just pick a name and play: no account saved anywhere, gone when they leave or close the tab.
+- 🎮 **Guest Steam session (Windows, PC lobbies).** A seated friend can sign into their own Steam on your PC (QR code with the Steam app); when it ends, their login and files are removed and yours comes back. Not yet tried with a real Steam: the first time, try it with someone you trust and watch it.
+- ⚡ **Controls that never freeze.** A guest whose connection goes quiet for a second lets go of everything (no more running off a cliff), and a guest who reloads the page mid-game is never locked out.
+- 🦆 **MommaDock (optional, the `mommadock/` folder).** A small zero-asset server (no ROMs, BIOS or covers) with its own lobby page and an owner panel in the browser. Claim it with the one-time code it prints, add friends by their full key (Flock List > Copy my full key), link with other Ponds, allow your hubs. With `TETHER_URL` in a hub's .env, the host's PC sends one stream to the MommaDock and it feeds everyone, so one friend on bad Wi-Fi can't slow down the others. Hosts list a lobby on the Pond with "🌐 List on Pond". Docker files included (not yet built on a real Docker host).
+- 🌊 **SeaDuck (optional, the `seaduck/` folder).** coturn settings for a UDP-only relay in another region, used only when it is measurably faster than the direct path, with 10-minute passes from the MommaDock.
+- 🔑 **Pin a full key.** `ADMIN_KEYS` and every MommaDock list take full account keys as well as IDs.
+- Tests for all of it in `tests/` (seat lifecycle, config immutability, Pond federation loop, Tether fan-out, SeaDuck, trust, input transport, guest pass, guest Steam, MommaDock panel). Not tested for real yet: guests on other PCs, a MommaDock or SeaDuck on another machine, Linux.
+
+## 1.38.0 - 2026-11-28
+
+Released as **RetroDuck 0.4.9**: controllers fixed for PS3, PS4 and Switch, and your own controller settings in RPCS3 and Ryujinx are kept. If you're coming from 0.4.6, this also brings everything in 0.4.8 and 0.4.7 below.
+
+- 🎮 **PS3, PS4 and Switch: no more controllers for empty seats.** A lobby plugged a virtual Xbox pad in for every
+  online seat, even with nobody in it, and set those players up in the emulator. Playing alone in a 4-player lobby
+  meant 3 dummy pads: shadPS4 (PS4) and RPCS3's SDL handler give players out in the order pads are listed, virtual
+  pads first, so your own controller could end up with no player at all, and RPCS3 and Ryujinx got player profiles
+  for nobody. Now only guests who are seated when the game starts get a pad, and only those players are set up. A
+  guest who joins later gets one when you press **Restart** (the lobby tells you). Other consoles keep a pad per
+  seat: their emulators only see controllers that exist when they start.
+- 🛠 **Your controller settings in RPCS3 and Ryujinx stay yours.** A player you switched off in RPCS3 > Pads or
+  deleted in Ryujinx was set up again on every launch. Now RetroDuck sets a player up once; after you change it,
+  switch it off or delete it, RetroDuck never touches it again. Players RetroDuck set up for an earlier game that
+  nobody sits in now are switched off (RPCS3) or removed (Ryujinx) again, unless you changed them. Every file is
+  backed up first (`backup/provision-<date>/`).
+
 ## 1.37.0 - 2026-11-27
 
 Released as **RetroDuck 0.4.8**: the Pond (guests play on their own phones, and see every open room on the LAN), high score boards, auto covers working again, 3-4 players on SNES and PlayStation, simpler Linux and macOS, and a beginners' guide. If you're coming from 0.4.6, this also brings everything in 0.4.7 below.

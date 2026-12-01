@@ -1,6 +1,34 @@
-# Fix log: 1.40.0 (RetroDuck 0.5.1)
+# Fix log: 1.41.0 (RetroDuck 0.5.2)
 
-Sections 1-9 are the fixes up to 1.19.0. Section 10 covers 1.25.0 (released as 0.3.1), section 11 covers 1.26.0 (released as 0.3.3), sections 12 and 13 cover 1.26.1 and 1.26.2 (both released together as 0.3.5), section 14 covers 1.26.3 (released as 0.3.6), section 15 covers 1.27.0 (released as 0.3.7), section 16 covers 1.30.0 (released as 0.4.1) section 17 covers 1.31.0 (released as 0.4.3) and section 18 covers 1.32.0 to 1.33.2 (released as 0.4.3.2 to 0.4.4.2) section 19 covers 1.33.3 (released as RetroDuck 0.4.4.3), section 20 covers 1.34.0 and 1.35.0 (released together as RetroDuck 0.4.6; 1.33.4 / 0.4.4.4 added features only, see CHANGELOG.md), section 21 covers 1.36.0 (released as RetroDuck 0.4.7), section 22 covers 1.37.0 (released as RetroDuck 0.4.8) and section 23 covers 1.38.0 (released as RetroDuck 0.4.9).
+Sections 1-9 are the fixes up to 1.19.0. Section 10 covers 1.25.0 (released as 0.3.1), section 11 covers 1.26.0 (released as 0.3.3), sections 12 and 13 cover 1.26.1 and 1.26.2 (both released together as 0.3.5), section 14 covers 1.26.3 (released as 0.3.6), section 15 covers 1.27.0 (released as 0.3.7), section 16 covers 1.30.0 (released as 0.4.1) section 17 covers 1.31.0 (released as 0.4.3) and section 18 covers 1.32.0 to 1.33.2 (released as 0.4.3.2 to 0.4.4.2) section 19 covers 1.33.3 (released as RetroDuck 0.4.4.3), section 20 covers 1.34.0 and 1.35.0 (released together as RetroDuck 0.4.6; 1.33.4 / 0.4.4.4 added features only, see CHANGELOG.md), section 21 covers 1.36.0 (released as RetroDuck 0.4.7), section 22 covers 1.37.0 (released as RetroDuck 0.4.8) section 23 covers 1.38.0 (released as RetroDuck 0.4.9), section 24 covers 1.40.0 (released as RetroDuck 0.5.1) and section 25 covers 1.41.0 (released as RetroDuck 0.5.2).
+
+## 25. 1.41.0 (RetroDuck 0.5.2)
+
+Fixed in this release:
+
+- **The Linux and Mac packages had no RetroDuck window file.** *Cause:* the per-system builder treated `RetroHub.pyw` as
+  Windows-only, but the Linux and Mac desktop icon starts it whenever tkinter is installed, so that icon did nothing.
+  *Change:* `RetroHub.pyw` ships in every desktop package.
+- **Older updaters could install the wrong zip.** *Cause:* they take the first zip in a release sorted by name, and `+` and
+  `_` sort in surprising places (0.5.1's `RetroDuck0.5.1+Swan.zip` came before the main zip). *Change:* the main zip is
+  `RetroDuck<release>.zip`, the per-system zips end in `_<System>`, never a `+` in a name, and 0.5.2's own updater picks
+  this computer's zip by its system name.
+- **0.5.1 and older can't move to the per-system packages by themselves.** *Change:* the release carries a small
+  `RetroDuck-0.5.2-ReadMe.zip` that sorts first for them and holds no RetroDuck, so their Update button stops without
+  changing anything, and the release name and page say how to download it. From 0.5.2 on, a release whose notes say
+  `retroduck:manual-update` shows a pop-up at start with its download page and is never installed over the folder.
+- **`launch.sh` and `RetroDuck.command` lost their "runnable" mark after an update** (a Mac double-click then failed).
+  *Change:* the updater keeps it, and the launchers repair it at the next start.
+- **Swan never found Ponds on the same Wi-Fi.** *Cause:* its network scanner lived only in an old screen the app no longer
+  shows, looked for a service the hub never announces, and read beacon fields the hub doesn't send; and the hub didn't
+  announce an open Pond at all (only lobbies). *Change:* the hub's LAN beacon carries `pond: {title}` while the Pond is
+  open; Swan listens for the real beacons when it looks for nearby games.
+- **Swan treated MommaDock invite links (`?invite=`) as hub links**, so they failed. *Change:* they open that Pond's
+  board as a visitor, like the dock's own page.
+- **Swan only heard Flock invites while a hub page was open.** *Change:* with Swan on screen and no page open, it keeps the
+  hub's presence socket with your Flock list (copied from the hub page) and asks when a flockmate invites you.
+- The Swan contract test now also pins the Flock storage key, the invite message, the Pond beacon and the dock's visitor
+  message (64 checks).
 
 ## 24. 1.40.0 (RetroDuck 0.5.1)
 

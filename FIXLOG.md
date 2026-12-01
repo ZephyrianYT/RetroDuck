@@ -1,6 +1,52 @@
-# Fix log: 1.37.0 (RetroDuck 0.4.8)
+# Fix log: 1.40.0 (RetroDuck 0.5.1)
 
-Sections 1-9 are the fixes up to 1.19.0. Section 10 covers 1.25.0 (released as 0.3.1), section 11 covers 1.26.0 (released as 0.3.3), sections 12 and 13 cover 1.26.1 and 1.26.2 (both released together as 0.3.5), section 14 covers 1.26.3 (released as 0.3.6), section 15 covers 1.27.0 (released as 0.3.7), section 16 covers 1.30.0 (released as 0.4.1) section 17 covers 1.31.0 (released as 0.4.3) and section 18 covers 1.32.0 to 1.33.2 (released as 0.4.3.2 to 0.4.4.2) section 19 covers 1.33.3 (released as RetroDuck 0.4.4.3), section 20 covers 1.34.0 and 1.35.0 (released together as RetroDuck 0.4.6; 1.33.4 / 0.4.4.4 added features only, see CHANGELOG.md), section 21 covers 1.36.0 (released as RetroDuck 0.4.7) and section 22 covers 1.37.0 (released as RetroDuck 0.4.8).
+Sections 1-9 are the fixes up to 1.19.0. Section 10 covers 1.25.0 (released as 0.3.1), section 11 covers 1.26.0 (released as 0.3.3), sections 12 and 13 cover 1.26.1 and 1.26.2 (both released together as 0.3.5), section 14 covers 1.26.3 (released as 0.3.6), section 15 covers 1.27.0 (released as 0.3.7), section 16 covers 1.30.0 (released as 0.4.1) section 17 covers 1.31.0 (released as 0.4.3) and section 18 covers 1.32.0 to 1.33.2 (released as 0.4.3.2 to 0.4.4.2) section 19 covers 1.33.3 (released as RetroDuck 0.4.4.3), section 20 covers 1.34.0 and 1.35.0 (released together as RetroDuck 0.4.6; 1.33.4 / 0.4.4.4 added features only, see CHANGELOG.md), section 21 covers 1.36.0 (released as RetroDuck 0.4.7), section 22 covers 1.37.0 (released as RetroDuck 0.4.8) and section 23 covers 1.38.0 (released as RetroDuck 0.4.9).
+
+## 24. 1.40.0 (RetroDuck 0.5.1)
+
+Fixed in this release:
+
+- **Streamer Mode overlay upgrades were missing from the working copy.** *Cause:* the RetroDuck 0.5.0 zip was unpacked over the
+  working folder, which reverted every shipped file to the 0.5.0 build and dropped the work done after it (the join QR, overlay
+  presets, customizer routes, the chat bot and `sit=1`); only files the zip doesn't contain survived (the customizer page and its
+  test). *Change:* rebuilt from that surviving test (23 checks, the server's exact behaviour) and the customizer page; all 23 pass.
+- **The seat offer ("you're up") could hide under Flock windows**, covering its Take button. *Cause:* `.seat-offer` had z-index
+  300 while Flock windows count up from 1000. *Change:* the offer sits above them.
+- **Flock List squashed shut inside an Android app's web view** (Swan). *Cause:* the window's `max-height: calc(100vh - 8px)`,
+  and a WebView created with wrap-content size reports `100vh` as 0. *Change:* the window also gets its max height in pixels from
+  `innerHeight`, and a height-only pull tab (finger or mouse); Swan now creates its WebView full size.
+- **New contract test** `tests/swan-contract-test.mjs`: the hub page ids, texts and sign-in strings the Swan app relies on.
+
+## 23. 1.38.0 (RetroDuck 0.4.9)
+
+Fixed in this release:
+
+- **PS4 (and PS3 with RPCS3's SDL handler): your own controller did nothing.** *Cause:* the lobby plugged a virtual
+  Xbox 360 pad in for every online seat before the emulator started, empty seats included (`padOnline` in
+  `public/app.js`). shadPS4 and RPCS3's SDL handler give player slots in the order SDL lists pads, and SDL lists the
+  virtual pads before a real Xbox One / Series pad, so player 1 went to an empty seat's pad. *Change:* for PS3, PS4
+  and Switch only seats with a guest in them at the start get a pad (`seatedPads()`), none are plugged in afterwards,
+  and **Restart** plugs them in again for whoever is seated. Other consoles keep a pad per seat (xemu, melonDS and
+  Dolphin only see controllers that exist when they start).
+- **RPCS3 and Ryujinx were set up for 4 players when fewer played.** *Cause:* the hub counted players from the pad
+  slots (`seats()` in `core/streaming/native.mjs`), which were all online seats. *Change:* the page sends who is
+  really playing (`players` on `/api/native/launch`), never more than the pads plugged in.
+- **Switching a player off in RPCS3 or deleting one in Ryujinx didn't stick.** *Cause:* `rpcs3.py` treated a "Null"
+  block as free and `ryujinx.py` re-added a missing entry, on every launch. *Change:* a player RetroDuck set up and
+  you then changed, switched off or deleted is yours for good. A player RetroDuck set up that nobody sits in now is
+  switched off (RPCS3) or removed (Ryujinx) only while it's still exactly what RetroDuck wrote, and then forgotten
+  (`Owner.forget_key`).
+
+Checked:
+
+- On copies of RPCS3 and Ryujinx settings (a fresh RPCS3 profile and the owner's real ones), 16/16: 2 players set up
+  only P1-P2; P2 switched off stays off; a P1 remap survives a relaunch; an old 4-player setup goes back to P1 alone,
+  once; the real SDL profile is untouched; Ryujinx's old empty-seat Player2/Player3 are removed while Player1 and the
+  real pad on Player4 stay; a deleted Player2 isn't re-added; an edited Player3 is kept; CRLF kept; a dry run writes
+  nothing. `apps.py preflight` on the real settings (read-only) shows the same plan.
+- The page's pad rule, run from `public/app.js` itself: alone on PS4 = no guest pads; one guest = one pad; a watcher
+  gets none; PS2 unchanged.
+- Not tested with real guests and controllers in a running RPCS3, Ryujinx or shadPS4 game.
 
 ## 22. 1.37.0 (RetroDuck 0.4.8)
 

@@ -1,9 +1,4 @@
-<img width="1873" height="943" alt="image" src="https://github.com/user-attachments/assets/ff57b2db-55bb-4838-a94d-c6667d740181" />
-
-0.5.0Pre is available, download and overwrite existing to test features before the android app companion releases. (Unstable)
-
-> **New in RetroDuck 0.4.8:** 🌊 the **Pond**: guests scan a QR code and play your picked games on their own phone or laptop, and on a LAN it lists the open rooms on every RetroDuck around. 🏆 high score boards, 🖼 auto covers work again, 👥 3-4 players on SNES and PlayStation, simpler Linux and macOS, and a 🐣 **[beginners' guide](NEWBIE.md)** for every setup: home, arcade cabinet, LAN party, NAS. Use the updater or download `RetroDuck0.4.8.zip` from Releases.First tut promo out 
-https://youtu.be/TfGPmO36ukM?is=XR0eYc83uagKszKz
+> **New in RetroDuck 0.5.1:** 🦢 **Swan**, the Android app for phones in clamp controllers (join by QR, your Pond's games, SeaDuck check, browser cores on the phone), 🔳 Streamer Mode **join QR** with overlay presets, a layout customizer and a `!join` chat bot, 💬 **chat with anyone** from a lobby's player list, and 📱 Flock windows you can resize by finger. (0.5.0 brought the Virtual Couch: controllers only for people in a seat, the 🌊 Pond tab, guest passes and the optional 🦆 MommaDock.)
 
 # RetroDuck
 
@@ -17,8 +12,7 @@ https://youtu.be/TfGPmO36ukM?is=XR0eYc83uagKszKz
 - 📺 **Made for streaming**: an OBS overlay that shows the game, the players and your Twitch / YouTube chat, with viewer effects chat can trigger.
 - 🔒 **Private by design**: your games stay on your PC, accounts live in each player's browser, and the hub's private tools only answer to your own computer.
 
----<img width="1861" height="921" alt="image" src="https://github.com/user-attachments/assets/e83b0951-c8ea-4556-a23d-e6d8a9d84a63" />
-
+---
 
 ## How it works
 
@@ -66,7 +60,8 @@ RetroDuck grew from one hub into a small family of parts that work together, fro
 | 🌊 **Pond** | A public join site for an event: people scan a QR code and play the owner's picked browser games on their own phone or laptop. | A venue's guest Wi-Fi page, or a party game you join by scanning a code. | 🧪 ☰ Menu > 🌊 Pond |
 | 🪺 **Flock** | Your friends: mutual flockmates from the Flock List, with friends-only high score boards (typed-in scores, marked Unverified, for now). | A friends-only leaderboard on a console. | 🧪 |
 | 🎒 **LanParty** | The event kit: a checklist and scripts for several PCs × stations plus a MommaDock, fully offline. | A stage crew's road cases and run sheet. | 🗺 |
-| 🌊🦆 **SeaDuck** | RetroDuck's own website. | A project's home page. | 💡 |
+| 🌊🦆 **SeaDuck** | A relay for far-away players: when two computers can't reach each other directly (strict routers, other countries), the game's connection bounces through a SeaDuck. Logins are short-lived and come from your MommaDock. | A TURN server, the relay video-call apps fall back on. | 🧪 |
+| 🦢 **Swan** | The **Android app**: a phone in a clamp controller becomes a RetroDuck handheld. Join a couch, a Pond or a stream's seat line by scanning a QR code, or play browser cores on the phone. | A console's companion app with a Remote Play mode. | 🧪 alpha |
 
 ✅ works · 🧪 new and **off until you switch it on** (stations, MommaDock and nodes since 0.4.6; Pond and score boards since 0.4.8), tested on one PC with test servers but not yet with real controllers, phones, several PCs or a NAS · 🗺 planned · 💡 idea. The details for each: [The RetroDuck family](README-ADVANCED.md#the-retroduck-family-words-used-in-this-guide) in the advanced guide.
 
@@ -74,7 +69,7 @@ RetroDuck grew from one hub into a small family of parts that work together, fro
 
 ## Get started (Windows)
 
-1. **Unzip** `RetroDuck0.4.8.zip` anywhere (for example `C:\Games\RetroDuck`).
+1. **Unzip** `RetroDuck0.4.9.zip` anywhere (for example `C:\Games\RetroDuck`).
 2. **Double-click `launch.bat`.**
    - Missing Python or Node.js? It offers to download and install them for you, and checks every download first.
    - It asks whether you want a **desktop shortcut** with the RetroDuck duck. Say yes, and next time just click the duck.
@@ -115,7 +110,6 @@ In a match: **/** to chat, the 🎙 button for voice, **F2** / **F4** to save an
 2. Press **Check for Emus** in the hub: it shows which ones it found.
 3. Host the game from the hub on your own PC. The first time, a short **setup check** says if anything is missing and sets up controllers for your friends (without touching your own settings).
 4. When the match starts, press **Share the window** once.
-<img width="1794" height="886" alt="image" src="https://github.com/user-attachments/assets/71f0ee8c-efb8-4bc8-9c8a-40a58ca1b169" />
 
 Every emulator, its folder and its quirks: [emulators/README.md](emulators/README.md). How it works: [Native emulators](README-ADVANCED.md#8-native-emulators-and-pc-games). Online play in the emulators themselves (Pretendo, RPCN, Insignia…): the **🌐 Online** button and [Online services](README-ADVANCED.md#online-services).
 
@@ -124,6 +118,16 @@ Every emulator, its folder and its quirks: [emulators/README.md](emulators/READM
 Turn on **Streamer Mode** in a Co-op lobby: viewers wait in line and take turns in the seats (↻ Rotate, 👑 winner stays, optional turn timer), and 🎲 **viewer effects** let them spend points on things like inverted controls or an upside-down screen.
 
 For OBS: **☰ → 📺 OBS overlay** gives you one Browser Source URL with **the game itself**, the players, a clock, pop-ups and your **Twitch or YouTube chat** (read-only, no login), where chat can fire effects with `!flip`, `!mirror`… There's also a control dock for OBS and a 🪟 **pop-out window** for apps that capture a window instead. Full guide: [docs/OBS-STREAMING.md](docs/OBS-STREAMING.md).
+
+**Join QR and chat bot (new in 0.5.1).** The overlay can show a **join QR** while seats are open: viewers scan it and land in your lobby **taking a seat** (or the line, when it's full). Pick a preset in the OBS dialog (🔳 **Bottom-Left QR**, 🛋 **Couch**, 🕹 **Arcade**, or 🎨 **Custom**, where the customizer lets you move every box and add up to 3 PNG pictures), press **Force QR** to show it any time, and copy the ready-made **`!join`** command for Nightbot or StreamElements. Both use your hub's **public address** (🌍 Internet link), never your home address.
+
+---
+
+## Play from your phone: Swan (Android, new)
+
+**🦢 Swan** is RetroDuck's Android app, made for a phone in a **clamp controller** (Backbone, Kishi, GameSir, 8BitDo…). Scan a lobby's QR code and you're in, signed in with the same account as on your PC (no password, nothing to type). It also lists your Pond's games, checks SeaDuck relays, opens the emulator apps already on the phone, and plays browser cores right on the phone. Download `Swan-alpha-<date>.apk` from the release (or the **RetroDuck + Swan** pack); details in Swan's own README. *Alpha: tested on the Android emulator, not yet on real phones.*
+
+---
 
 ## More screens and LAN parties (new)
 
@@ -156,7 +160,6 @@ The full how-to, and how each part is kept safe: [Ducklings](README-ADVANCED.md#
 | 🎞️📱🗝️🖥️ **Flash, phone games, ScummVM, DOS / Windows 9x** | Off Site Games tab | [Hub players](README-ADVANCED.md#hub-players-flash-phone-games-java-applets-scummvm-and-pc) |
 | 🔗 **Link play**: GBA link cable, Four Swords GBA screens, Xbox 360 System Link | *Play* tab panels | [GBA link](README-ADVANCED.md#gba-and-game-boy-link-cable-vba-m), [GBA screens](README-ADVANCED.md#four-swords-adventures-gba-screens), [System Link](README-ADVANCED.md#xbox-360-system-link-rooms) |
 | 🎨 **Themes**: 14 looks, launcher styles, or make and share your own | 🎨 Theme in the top bar | [Themes and emotes](README-ADVANCED.md#themes-and-emotes) |
-<img width="993" height="734" alt="image" src="https://github.com/user-attachments/assets/ef780cf6-df69-44c5-9eab-cf4487008d8d" />
 
 ## Staying up to date
 
@@ -185,7 +188,6 @@ RetroDuck is free and made by **Zephyrian**. If it brings you and your friends s
 | A PC never shows up on the MommaDock | Both must be on the same network, the PC needs `RH_NODE=1`, and on Unraid the MommaDock container must be on `br0` (Docker's default network can't hear the other ducks). |
 | Phones can't open the Pond's link | The page warns when its link only works on the hub PC. Turn on ☰ Menu > 🏠 **Wi-Fi name**, open the Pond page from another device, or use the 🌍 Internet link. |
 | Auto covers stopped arriving | `thumbnails.libretro.com` went empty in November 2026; this version gets covers from libretro's GitHub repos instead. Restart the hub. |
-<img width="1870" height="933" alt="image" src="https://github.com/user-attachments/assets/78034088-2d15-4875-840c-d9a11431aa38" />
 
 **Where to find everything else**
 
@@ -200,8 +202,6 @@ RetroDuck is free and made by **Zephyrian**. If it brings you and your friends s
 | Where files live, what to back up | [Files and folders](README-ADVANCED.md#14-files-and-folders) |
 | More fixes | [Troubleshooting](README-ADVANCED.md#15-troubleshooting), [FIXLOG.md](FIXLOG.md) |
 
---- TRY THIS: 
-<img width="1521" height="371" alt="image" src="https://github.com/user-attachments/assets/9b84d12b-5cee-4efc-90fa-9578369b4bad" />
-Make a browser source  with your local address, then make a browser overlay, go ahead and interact with the browser, now you have localized your stream into two sources instead of several! (Only works with JSEmu)
+---
 
 RetroDuck contains no games, BIOS files or keys. Only play games you own. GPL-3.0, see [LICENSE](LICENSE). Bundled libraries (EmulatorJS, TweetNaCl.js, qrcode-generator) keep their own licenses: see [Legal and license](README-ADVANCED.md#16-legal-and-license).

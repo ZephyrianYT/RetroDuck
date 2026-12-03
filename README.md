@@ -1,4 +1,4 @@
-> **New in RetroDuck 0.5.2:** 📦 **pick your system**: one folder per system (Windows, Linux, macOS, Docker), each with its own step-by-step guide and its own way of updating, 🔍 **Deep scan** and **Use EmuDeck** in Check for Emus, ✅ one row per console, 🐧🍎 `./launch.sh` fetches Node.js by itself, and 🦆 **controller-only players**, the first piece of **DuckOs** for Wi-Fi handhelds (in progress). (0.5.1 brought 🦢 Swan, the Android app, and the Streamer Mode join QR.)
+> **New in RetroDuck 0.5.3:** 🪺 **your Flock on every device** (one profile on phone, PC and laptop: online once, messages and invites reach every device; backups carry your Flock), 🏹 **Quiver Launcher games** in your library, 🃏 Card Games in Off Site, and 🦢 **Swan** gets the Flock menu, RetroDuck's themes, an arrangeable home row, app size / TV safe area, bezels, a Dock check and controller pairing guides. (0.5.2 brought one download per system, Deep scan and controller-only players.)
 
 # RetroDuck
 
@@ -70,7 +70,7 @@ RetroDuck grew from one hub into a small family of parts that work together, fro
 
 ## Pick your system (new in 0.5.2)
 
-The download `RetroDuck0.5.2.zip` has one folder per system. Open **only yours**: each has just the launchers for
+The all-systems download `RetroDuck0.5.3.zip` has one folder per system. Open **only yours**: each has just the launchers for
 that system and its own step-by-step guide, `README-<System>.md` (install, games, emulators, friends, OBS,
 **updating**, trouble).
 
@@ -147,7 +147,7 @@ For OBS: **☰ → 📺 OBS overlay** gives you one Browser Source URL with **th
 
 ## Play from your phone: Swan (Android, new)
 
-**🦢 Swan** is RetroDuck's Android app, made for a phone in a **clamp controller** (Backbone, Kishi, GameSir, 8BitDo…). Scan a lobby's QR code and you're in, signed in with the same account as on your PC (no password, nothing to type). It also lists your Pond's games, checks SeaDuck relays, opens the emulator apps already on the phone, and plays browser cores right on the phone. Got an invite in Discord or a text? **Share** it to Swan or press **Paste invite**; MommaDock invite links and SeaDuck relay lists work the same way, flockmates' invites pop up while Swan is open, and Ponds on the same Wi-Fi show up by themselves. It's in the `Swan` folder of the download, with its own README. *Alpha: tested on the Android emulator, not yet on real phones.*
+**🦢 Swan** is RetroDuck's Android app, made for a phone in a **clamp controller** (Backbone, Kishi, GameSir, 8BitDo…). Scan a lobby's QR code and you're in, signed in with the same account as on your PC (no password, nothing to type). It also lists your Pond's games, checks SeaDuck relays, opens the emulator apps already on the phone, and plays browser cores right on the phone. Got an invite in Discord or a text? **Share** it to Swan or press **Paste invite**; MommaDock invite links and SeaDuck relay lists work the same way, flockmates' invites pop up while Swan is open, and Ponds on the same Wi-Fi show up by themselves. **New in 0.5.3:** a 🪺 **Flock menu** (who's online, messages, invites and *Share a Pond*), every RetroDuck **🎨 theme**, a home row you can arrange (move, hide, add any app), **📺 app size and TV safe area**, **🖼 bezels** around games played on the phone, a **🔌 Dock check** for USB-C hubs and TV docks, and **🎮 pairing guides** for Xbox One, PS4, Switch Pro and Joy-Con (1st gen) controllers. It's in the `Swan` folder of the download, with its own README. *Alpha: tested on the Android emulator, not yet on real phones.*
 
 **Why an app and not just the browser?** A phone browser can join a lobby, but it can't lock to landscape in a clamp,
 remember each controller's calibration, keep the screen awake and dimmed while you play, buzz when you're up, or scan
@@ -191,7 +191,7 @@ The full how-to, and how each part is kept safe: [Ducklings](README-ADVANCED.md#
 | --- | --- | --- |
 | 🔀 **Shuffler**: 2-8 games, it jumps between them at random right where you left each one | link under *Host a game*, or the 🔀 Shuffle mode | [Shuffler](README-ADVANCED.md#shuffler) |
 | 🏆 **RetroAchievements**: progress and unlocks in the match | 🏆 in the top bar | [RetroAchievements](README-ADVANCED.md#retroachievements), [docs/ACHIEVEMENTS.md](docs/ACHIEVEMENTS.md) |
-| 👥 **Flock List**: a classic messenger: see who's on, IM, join their lobby | 👥 in the top bar | [Flock List](README-ADVANCED.md#flock-list-messenger) |
+| 👥 **Flock List**: a classic messenger: see who's on, IM, join their lobby; one account on your phone, PC and laptop counts once | 👥 in the top bar | [Flock List](README-ADVANCED.md#flock-list-messenger) |
 | 🔎 **Lobby Browser**: every lobby here and on nearby hubs, ⏳ wait for a seat, 🔔 alerts | tab next to *Play* | [Lobby Browser](README-ADVANCED.md#lobby-browser) |
 | 🩹 **Patcher**: translations, hacks, randomizers, co-op patches (makes a copy, never changes the original) | *Patches & variants* when you pick a library game | [Patches and the Patcher](README-ADVANCED.md#patches-variants-and-the-patcher) |
 | 🏝 **Archipelago + co-op projects**: for the picked game, links to its Archipelago options and a 5-step guide, plus known co-op mods and PC ports | the box under the picked game in *Host a game* | [Archipelago](README-ADVANCED.md#-archipelago-multiworld), [Co-op projects](README-ADVANCED.md#-co-op-projects-co-op-anything) |
@@ -246,4 +246,4 @@ RetroDuck is free and made by **Zephyrian**. If it brings you and your friends s
 
 ---
 
-RetroDuck contains no games, BIOS files or keys. Only play games you own. GPL-3.0, see [LICENSE](LICENSE). Bundled libraries (EmulatorJS, TweetNaCl.js, qrcode-generator) keep their own licenses: see [Legal and license](README-ADVANCED.md#16-legal-and-license).
+RetroDuck contains no games, BIOS files or keys. Only play games you own. GPL-3.0, see [LICENSE](LICENSE). Bundled libraries (EmulatorJS, TweetNaCl.js, qrcode-generator) keep their own licenses: see [Legal and license](README-ADVANCED.md#16-legal-and-license). RetroDuck isn't affiliated with the emulators, launchers (such as Quiver) or websites it works with: it's only a wrapper that links to them or starts what you installed ([Outside projects](README-ADVANCED.md#outside-projects)).

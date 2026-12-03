@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.43.0 - 2026-12-03
+
+Released as **RetroDuck 0.5.4**: RetroDuck reaches handhelds, old devices and TVs. The hub itself is the same as 0.5.3; this release adds three new ways to join and a new front page. Coming from 0.5.2 or 0.5.3: just press **Update** (your settings, library, saves and keys stay).
+
+- 🦆🎮 **DuckOs 0.1.0-alpha.1, the first DuckOs you can install.** One small add-on for Wi-Fi handhelds that lives on top of the system they already run: **ArkOS / dArkOS** (R36S, where it can be the start screen), **ROCKNIX, KNULLI, Batocera, AmberELEC, EmuELEC** (Ports), **muOS** (Applications), **Onion, spruceOS, stock Miyoo and TrimUI** (Apps) and **MinUI / NextUI** (Tools). Sign in with your duck, see your Flock, accept invites, be a controller in a friend's lobby, and start the games already on the card (it reads each system's own game list and starts them the same way). 70 KB, never changes your games, emulators or saves. *Alpha: built and tested on a PC, not yet on a real handheld.*
+- 🐦 **Sparrow, RetroDuck for old and fake-spec Android devices** (Android 5.0+, 32 or 64-bit, 300 KB): be a controller in a RetroDuck lobby, a Device check that shows what the device really is, and the emulators it already has. In the `Swan/OldDevices` folder. *Alpha, not yet on a real device.*
+- 📺 **Swan on Android TV and Google TV boxes.** Swan shows up in the TV's Apps row with its own banner and works without a touchscreen (remote or a Bluetooth controller). It has no native code, so 64-bit-only boxes (Google TV Streamer) install it too. The Swan guide says how to sideload it onto a TV.
+- 🏠 **A front page** (`docs/index.html`, ready for GitHub Pages): what RetroDuck is, what you do, and why you'd want it, in one screen.
+- 📄 All guides updated for handhelds, old devices and TVs (README, NEWBIE Part 10, README-ADVANCED *Handhelds, old devices and TVs*).
+
 ## 1.42.0 - 2026-12-03
 
 Released as **RetroDuck 0.5.3**: your Flock on every device, Swan grows up, and Quiver Launcher games in your library. Coming from 0.5.2: just press **Update** (your settings, library, saves and keys stay).

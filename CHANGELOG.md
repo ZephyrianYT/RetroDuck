@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.42.0 - 2026-12-03
+
+Released as **RetroDuck 0.5.3**: your Flock on every device, Swan grows up, and Quiver Launcher games in your library. Coming from 0.5.2: just press **Update** (your settings, library, saves and keys stay).
+
+- 🪺 **Flock menu in Swan**: your flockmates and who's online, private messages, invites (get, accept, send) and **Share a Pond**, right in Swan with no hub page open, on the 3 hubs you used last. A friend who can see a Pond can pass it on to someone who can't (another subnet, no Wi-Fi beacon): they get an Open button, never the address.
+- 📱💻 **One profile on every device.** The same account on a phone, a PC and a laptop now counts as one flockmate: online once (no doubles, no ghosts), messages and invites reach every device, what you send from one device shows on the others, joining a lobby on one device clears that invite on the rest, and "Appear offline" on any device hides you everywhere.
+- 💾 **Backups carry your Flock.** An account backup saved on the PC or in Swan now includes the Flock List, and loading it adds those flockmates (nobody is removed, blocked people stay out). Swan also loads and saves `flock.json`.
+- 🏹 **Quiver Launcher games in your library.** Check for Emus finds Quiver Launcher (read only) and adds the PC ports and recomps you installed with it as PC games; RetroDuck starts them through Quiver's own launch helper, so its cloud saves keep working. **Open Quiver** opens the launcher itself. RetroDuck isn't affiliated with Quiver: it only starts what you installed.
+- 🃏 **Card Games** in Off Site Games, starting with Yu-Gi-Oh! (Dueling Nexus).
+- 🦢 **Swan (Android) 0.5.3:** **🎨 themes** (every RetroDuck theme plus Custom, share codes and Match my hub), an **arrangeable home row** (move, hide, add any app), **📺 app size and TV safe area**, **🖼 bezels** around Play Local games (Bezel Project PNGs), a **🔌 Dock check** (USB OTG, TV out, keyboard, mouse, controllers) and a **🎮 Connect a controller** guide (clamp, Xbox One, PS4, Switch Pro, Joy-Con 1st gen).
+- 📄 The docs say plainly that RetroDuck isn't affiliated with the outside projects it works with (README-ADVANCED, *Outside projects*).
+
 ## 1.41.0 - 2026-12-01
 
 Released as **RetroDuck 0.5.2**: pick your system. One download per system (Windows, Linux, macOS, Docker), each with its own step-by-step guide and its own way of updating, plus Swan (Android) and the first piece of DuckOs (handhelds, in progress). The all-systems pack `RetroDuck0.5.2.zip` holds every one of them in its own folder.

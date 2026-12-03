@@ -7,8 +7,8 @@ This guide assumes you've never done anything like this before. Go in order:
 
 1. **[Part 1](#part-1-your-first-game-everyone-starts-here)**: get one game running on your own computer (about 15 minutes). Everyone starts here.
 2. **[Part 2](#part-2-play-with-friends)**: play it with friends, in the same house or far away.
-3. **Stop there if that's all you want.** Parts 3 to 8 are extras for later: a TV, guests on their phones, an arcade
-   cabinet, a LAN party, a NAS.
+3. **Stop there if that's all you want.** Parts 3 to 10 are extras for later: a TV, guests on their phones, an arcade
+   cabinet, a LAN party, a NAS, your phone, a TV box or a handheld.
 
 Something not working? Jump to [When something goes wrong](#when-something-goes-wrong).
 
@@ -16,9 +16,9 @@ Something not working? Jump to [When something goes wrong](#when-something-goes-
 
 ## Which download?
 
-RetroDuck 0.5.3 comes as **one folder per system**: open the `RetroDuckWindows`, `RetroDuckLinux`, `RetroDuckMac` or
+RetroDuck 0.5.4 comes as **one folder per system**: open the `RetroDuckWindows`, `RetroDuckLinux`, `RetroDuckMac` or
 `RetroDuckDocker` folder and its `README-<System>.md` guide. This guide follows Windows; the steps in the other guides
-are the same apart from how you start it. **Already on 0.5.2?** Just press **Update…** in the RetroDuck window: your
+are the same apart from how you start it. **Already on 0.5.2 or 0.5.3?** Just press **Update…** in the RetroDuck window: your
 settings, games and accounts stay. Coming from 0.5.1 or older: download it by hand (your old RetroDuck says so) and copy
 your `.env`, `cache`, library files, `roms`, `bios` and `emulators` over from the old folder.
 
@@ -38,7 +38,7 @@ your `.env`, `cache`, library files, `roms`, `bios` and `emulators` over from th
 
 ### Step 1. Unzip RetroDuck into a folder you'll keep
 
-1. Download `RetroDuck0.4.9.zip`.
+1. Download `RetroDuck0.5.4.zip` and open its `RetroDuckWindows` folder.
 2. Right-click it > **Extract All…** and pick a folder you'll keep, for example `C:\Games\RetroDuck`.
    Don't run it from inside the zip, and don't leave it somewhere you clean out, like Downloads.
 
@@ -336,6 +336,35 @@ NAS](README-ADVANCED.md#10-docker-and-nas).
 **Your battery:** while you play with the controller only, Swan dims the screen after a few seconds (a tap wakes it).
 **Your turn on a stream:** if you're waiting in a streamer's line, the phone buzzes and flashes when a seat is yours: press **A** to take it.
 
+## Part 10: TVs, handhelds and old devices (new in 0.5.4)
+
+*All three are alphas: built and tested on a PC, not yet on many real devices. Tell us how it goes.*
+
+### Swan on a TV box (Android TV, Google TV)
+
+1. On the TV: Settings > System > About, click **Android TV OS build** 7 times (that turns on Developer options),
+   then allow **Unknown sources** for the app you'll install with.
+2. Get the Swan APK onto the TV, the easiest way first: the **Send Files to TV** app on your phone and the TV, a USB
+   stick and a file manager on the TV (X-plore), or **Downloader** if the APK is on a web link.
+3. Open it, **Install**. Swan appears in the TV's Apps row. Pair a Bluetooth controller in the TV's own settings.
+
+### DuckOs on a Wi-Fi handheld (R36S, Anbernic, Miyoo, TrimUI…)
+
+1. Unzip `DuckOs-0.1.0-alpha.1.zip` (the `DuckOs` folder of the download).
+2. Open the folder for the system your handheld runs: `arkos`, `es` (ROCKNIX, KNULLI, Batocera…), `muos`, `miyoo`
+   (Onion, spruceOS) or `minui`. Copy **what's inside it** onto the handheld's card.
+3. Put your hub's address in `hub.txt` on the card (`http://<your PC's address>:8080`) and connect Wi-Fi in the
+   handheld's own menu.
+4. Start DuckOs from your system's menu (on ArkOS: Ports > **Install DuckOs**, then reboot).
+
+✔ DuckOs shows **Signed in**. Give your **Duck ID** (Settings) to friends to join their Flock, then accept their
+invites. Stuck? Hold **SELECT + START** for 3 seconds to go back to your own system.
+
+### Sparrow on an old Android phone or tablet
+
+Copy `Sparrow-alpha-<date>.apk` (in `Swan/OldDevices`) to the device, open it, allow the install. Sparrow lists the
+lobbies on your Wi-Fi: pick one and you're a controller.
+
 ## When something goes wrong
 
 | What you see | What to do |
@@ -349,6 +378,7 @@ NAS](README-ADVANCED.md#10-docker-and-nas).
 | I lost my account | Use your **Export account** file on the sign-in page. Without it, make a new account. |
 | Phones can't open the Pond | Turn on ☰ Menu > 🏠 Wi-Fi name, or use the 🌍 Internet link. |
 | A station ignores my controller | Xbox-style controllers only (others through Steam Input or DS4Windows). In player mode, sign in first, then press A. |
+| DuckOs: stuck, black screen, or no buttons | Hold SELECT + START 3 s (back to your system). On ArkOS hold A while it boots, or put an empty file named `off` in `duckos/`. Send `duckos.log`. |
 | A PC doesn't show up on the MommaDock | Same network? `RH_NODE=1` in that PC's `.env` and ↻ Restart? On Unraid, is the MommaDock on `br0`? |
 
 More: [Need help?](README.md#need-help) in the README, [Troubleshooting](README-ADVANCED.md#15-troubleshooting) and

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RetroDuck: play retro games with your friends from a link</title>
+<meta name="description" content="RetroDuck: run it on your PC, send a link, and your friends play your retro games with you in their browser. Co-op, races, ghosts. Free and open source.">
+<style>
+  :root { --bg: #0f141c; --panel: #161d29; --row: #1e2736; --gold: #f5b027; --teal: #2ec4b6; --text: #e8edf5; --dim: #8a96a8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--teal); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 22px; }
+  header { padding: 72px 0 48px; text-align: center; }
+  .duck { font-size: 64px; line-height: 1; }
+  h1 { font-size: clamp(32px, 6vw, 54px); margin: 14px 0 10px; letter-spacing: -0.5px; }
+  h1 span { color: var(--gold); }
+  .lead { font-size: clamp(18px, 2.4vw, 22px); color: var(--dim); max-width: 720px; margin: 0 auto 30px; }
+  .btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 14px 26px; border-radius: 12px; font-weight: 700; text-decoration: none; }
+  .btn.main { background: var(--gold); color: #1a1205; }
+  .btn.alt { background: var(--row); color: var(--text); border: 1px solid #2c3850; }
+  .small { color: var(--dim); font-size: 14px; margin-top: 14px; }
+  section { padding: 44px 0; border-top: 1px solid #1c2433; }
+  h2 { font-size: 30px; margin: 0 0 8px; }
+  h2 small { display: block; font-size: 15px; color: var(--gold); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 22px; }
+  .card { background: var(--panel); border-radius: 14px; padding: 20px; border: 1px solid #1f2838; }
+  .card b { display: block; font-size: 19px; margin: 6px 0; }
+  .card .ico { font-size: 30px; }
+  .card p { margin: 0; color: var(--dim); }
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 14px; }
+  ol.steps li { counter-increment: s; background: var(--panel); border-radius: 14px; padding: 18px 20px 18px 74px; position: relative; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 20px; top: 16px; width: 38px; height: 38px; border-radius: 50%;
+    background: var(--gold); color: #1a1205; font-weight: 800; display: grid; place-items: center; font-size: 19px; }
+  ol.steps b { display: block; }
+  ol.steps span { color: var(--dim); }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid #222c3d; vertical-align: top; }
+  th { color: var(--gold); font-weight: 600; }
+  td:first-child { white-space: nowrap; }
+  code { background: var(--row); padding: 2px 6px; border-radius: 6px; font-size: 15px; }
+  footer { padding: 40px 0 60px; color: var(--dim); font-size: 14px; text-align: center; border-top: 1px solid #1c2433; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #233047; color: var(--teal); margin-left: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="duck">🦆</div>
+  <h1>Play retro games with your friends <span>from a link.</span></h1>
+  <p class="lead">You run RetroDuck on your PC. Your friends open the link in their browser. You play together:
+    co-op, races, or side by side as ghosts. Nothing for them to install, and your games never leave your PC.</p>
+  <div class="btns">
+    <a class="btn main" href="https://github.com/ZephyrianYT/Universal-Multiplayer-JS-Emu/releases/latest">Download RetroDuck</a>
+    <a class="btn alt" href="https://github.com/ZephyrianYT/Universal-Multiplayer-JS-Emu/blob/main/NEWBIE.md">Beginner's guide</a>
+  </div>
+  <p class="small">Free and open source (GPL-3.0) · Windows, Linux (Bazzite, SteamOS), macOS, Docker · Android, TV boxes and handhelds</p>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2><small>Why you should care</small>Your old games, your friends, no hassle.</h2>
+    <p>Playing old console games together online usually means everyone installs the same emulator, finds the same
+      file, sets up the same netplay settings and hopes it connects. RetroDuck turns all of that into one link.</p>
+    <div class="grid">
+      <div class="card"><div class="ico">🔗</div><b>One link, they're in</b><p>Friends join from a browser on a PC, phone or tablet. No account to make, nothing to download.</p></div>
+      <div class="card"><div class="ico">🔒</div><b>Your games stay yours</b><p>In co-op, friends get a video stream, never the game file. Nothing is ever uploaded anywhere.</p></div>
+      <div class="card"><div class="ico">🕹</div><b>Any console, one lobby</b><p>NES to PS1 in the browser; PS2, GameCube, Switch, Xbox and more stream from real emulators on your PC.</p></div>
+      <div class="card"><div class="ico">🪺</div><b>Your Flock</b><p>A friends list with invites and messages that follows you across your PC, phone and handheld.</p></div>
+      <div class="card"><div class="ico">📺</div><b>Made for streaming</b><p>An OBS overlay with the game, the players and your chat; viewers queue up and take turns in the seats.</p></div>
+      <div class="card"><div class="ico">🎉</div><b>Parties and events</b><p>The Pond: guests scan a QR code and play your picked games on their own phones. Cabinets and LAN parties too.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2><small>What do I do?</small>Playing in four steps</h2>
+    <ol class="steps">
+      <li><b>Download and unzip</b><span>Get the latest release and open the folder for your system (Windows, Linux, macOS or Docker).</span></li>
+      <li><b>Start it</b><span>Double-click <code>launch.bat</code> on Windows (<code>./launch.sh</code> on Linux, <code>RetroDuck.command</code> on a Mac). It installs what it needs, checking every download, and opens your hub.</span></li>
+      <li><b>Add your games</b><span>Put the games you own in <code>roms/&lt;console&gt;</code>, or point RetroDuck at the folders they're already in.</span></li>
+      <li><b>Open a lobby and send the link</b><span>Pick a game, press <i>Copy invite link</i>, send it. Same Wi-Fi works right away; the free Internet link works for friends anywhere.</span></li>
+    </ol>
+    <p class="small" style="text-align:left">RetroDuck comes with no games, BIOS files or keys. Only play games you own.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2><small>Join from anything</small>Every screen is a way in</h2>
+    <table>
+      <tr><th>Device</th><th>How</th></tr>
+      <tr><td>💻 Any browser</td><td>Open the invite link. Chrome or Edge work best; a keyboard or any controller.</td></tr>
+      <tr><td>🦢 Android phone</td><td><b>Swan</b>: a phone in a clamp controller becomes a RetroDuck handheld. Scan the lobby's QR and you're in. <span class="tag">alpha</span></td></tr>
+      <tr><td>📺 TV box</td><td><b>Swan</b> on Android TV and Google TV boxes, with a Bluetooth controller. <span class="tag">new</span></td></tr>
+      <tr><td>🎮 Wi-Fi handheld</td><td><b>DuckOs</b>: R36S, Anbernic, Miyoo, TrimUI and more (ArkOS, ROCKNIX, KNULLI, muOS, Onion, spruceOS, MinUI). Take Flock invites and be a controller. <span class="tag">alpha</span></td></tr>
+      <tr><td>🐦 Old Android device</td><td><b>Sparrow</b>: a 300 KB controller app for old or fake-spec phones and tablets (Android 5.0+). <span class="tag">alpha</span></td></tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2><small>How it works</small>Your PC hosts, browsers play</h2>
+    <p>The <b>hub</b> runs on your PC: a small web server that keeps the lobbies and introduces players. The game goes
+      <b>straight between the players</b> (WebRTC, like a video call), so the hub never carries the video. Accounts are
+      keys kept on each player's own device: no passwords, no server database to leak. The owner's tools only answer
+      to your own computer.</p>
+    <div class="btns" style="justify-content:flex-start;margin-top:22px">
+      <a class="btn main" href="https://github.com/ZephyrianYT/Universal-Multiplayer-JS-Emu/releases/latest">Get RetroDuck</a>
+      <a class="btn alt" href="https://github.com/ZephyrianYT/Universal-Multiplayer-JS-Emu#readme">Read the README</a>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap">
+  RetroDuck is free and made by Zephyrian ·
+  <a href="https://ko-fi.com/zephyrian">Support it on Ko-fi</a> ·
+  <a href="https://www.youtube.com/@Zephyrian1st">YouTube</a><br>
+  GPL-3.0. RetroDuck isn't affiliated with the emulators, launchers or websites it works with.
+</footer>
+</body>
+</html>

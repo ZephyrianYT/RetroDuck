@@ -1121,6 +1121,19 @@ Swan (separate download, `Swan-alpha-<date>.apk`) is a client: everything it doe
 - **On the phone only** (0.5.3), nothing sent to a hub: the home row (order, hidden emulators, added apps: package names only), 📺 app size and safe area, 🖼 bezels (Bezel Project PNGs per screen shape; the game is fitted into the picture's see-through screen like the hub's own bezels), the 🔌 Dock check (Android's USB host feature, external displays once attached, input devices, USB devices counted by kind: no names or serial numbers) and the 🎮 controller pairing guides.
 - **Nearby on this Wi-Fi**: Swan listens to the hubs' LAN beacons (`239.255.43.21:37115`, about 6 s, with a multicast lock) and lists open Ponds (`pond: {title}`, sent while the Pond is open) and lobbies, always at the packet's source address.
 
+### 🦆🎮 Handhelds, old devices and TVs (0.5.4)
+
+All three are clients of the hub's normal routes; nothing in the hub changed for them.
+
+- **DuckOs** (`DuckOs-0.1.0-alpha.1.zip`, one C program of ~70 KB per CPU: `duckos-aarch64`, `duckos-armhf`, both glibc 2.17 + libdl, SDL2 loaded at run time or `/dev/fb0`). Signs in with the same Ed25519 handshake as Swan, keeps the Flock socket (`/ws`, `{t:"friends"}`), and joins a lobby as a **controller-only player** (`join` with `pad: true`, then `{t:"pad", seq, v:[24 values]}` on change and every 150 ms; the host page gets them as `pad-in`, only from a seated, unmuted player). No video goes to the handheld.
+  - **Doors per system** (copy the folder's contents to the card): `arkos` (Ports > Install DuckOs replaces ArkOS's `emulationstation.sh` with a hook; the original is kept as `.duckbak`; hold A at boot, a file `duckos/off`, or a missing DuckOs = EmulationStation), `es` (a Port), `muos` (`MUOS/application/DuckOs/mux_launch.sh`), `miyoo` (`App/DuckOs/config.json`, Onion / spruceOS / stock; TrimUI uses `Apps/`), `minui` (`Tools/<platform>/DuckOs.pak`).
+  - **Games tab**: reads the system's own list and starts games the way that system does: EmulationStation `es_systems.cfg` (`%ROM%` quoted, Batocera tokens filled), muOS `ROMS/` + `core.json`, Miyoo/Onion/TrimUI `Emu(s)/*/config.json`, MinUI `Roms/<Name> (TAG)` + its paks. DuckOs writes the command to `/tmp/duckos-launch.sh` and exits; `duckos.sh` runs it and starts DuckOs again.
+  - **Files on the card**: `duck.json` (the account; also `duck.json.bak`), `hub.txt` (one hub per line; Settings > Hub switches), `flock.txt`, `pad.txt` (`<linux key code> <retropad id>` fixes; `--keys` prints codes), `duckos.log`.
+  - **Weak Wi-Fi**: connect 3 s / read-write 4 s limits, a ping after 15 s of quiet, reopen after 30 s, lobby rejoined by itself (10 tries) with the seat taken back.
+  - **Never stuck**: SELECT + START held 3 s = back to the system; no buttons found = back after 20 s; 3 quick crashes = back to the system.
+- **🐦 Sparrow** (`Swan/OldDevices/Sparrow-alpha-<date>.apk`, Android 5.0+, 32/64-bit, ~300 KB): the controller part of Swan for slow or fake-spec devices (lobby list from the LAN beacons, typed hub address or invite link, on-screen or Bluetooth pad) plus a Device check (real chip, RAM, Android version).
+- **📺 Swan on a TV**: `LEANBACK_LAUNCHER` + a TV banner, touchscreen and leanback marked not required, so Android TV / Google TV boxes list it in the Apps row. Pure Kotlin (no `.so`), so 64-bit-only boxes such as the Google TV Streamer install it. Sideload: Developer options (click the OS build 7 times), allow Unknown sources for the installing app, then Send Files to TV, a USB stick + file manager, Downloader, or `adb install`.
+
 ## 10. Docker and NAS
 
 The image contains the server, `core/` and `public/` only. It has no Python, launcher window or native emulators.

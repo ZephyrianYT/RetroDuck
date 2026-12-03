@@ -1,6 +1,30 @@
-# Fix log: 1.41.0 (RetroDuck 0.5.2)
+# Fix log: 1.42.0 (RetroDuck 0.5.3)
 
-Sections 1-9 are the fixes up to 1.19.0. Section 10 covers 1.25.0 (released as 0.3.1), section 11 covers 1.26.0 (released as 0.3.3), sections 12 and 13 cover 1.26.1 and 1.26.2 (both released together as 0.3.5), section 14 covers 1.26.3 (released as 0.3.6), section 15 covers 1.27.0 (released as 0.3.7), section 16 covers 1.30.0 (released as 0.4.1) section 17 covers 1.31.0 (released as 0.4.3) and section 18 covers 1.32.0 to 1.33.2 (released as 0.4.3.2 to 0.4.4.2) section 19 covers 1.33.3 (released as RetroDuck 0.4.4.3), section 20 covers 1.34.0 and 1.35.0 (released together as RetroDuck 0.4.6; 1.33.4 / 0.4.4.4 added features only, see CHANGELOG.md), section 21 covers 1.36.0 (released as RetroDuck 0.4.7), section 22 covers 1.37.0 (released as RetroDuck 0.4.8) section 23 covers 1.38.0 (released as RetroDuck 0.4.9), section 24 covers 1.40.0 (released as RetroDuck 0.5.1) and section 25 covers 1.41.0 (released as RetroDuck 0.5.2).
+Sections 1-9 are the fixes up to 1.19.0. Section 10 covers 1.25.0 (released as 0.3.1), section 11 covers 1.26.0 (released as 0.3.3), sections 12 and 13 cover 1.26.1 and 1.26.2 (both released together as 0.3.5), section 14 covers 1.26.3 (released as 0.3.6), section 15 covers 1.27.0 (released as 0.3.7), section 16 covers 1.30.0 (released as 0.4.1) section 17 covers 1.31.0 (released as 0.4.3) and section 18 covers 1.32.0 to 1.33.2 (released as 0.4.3.2 to 0.4.4.2) section 19 covers 1.33.3 (released as RetroDuck 0.4.4.3), section 20 covers 1.34.0 and 1.35.0 (released together as RetroDuck 0.4.6; 1.33.4 / 0.4.4.4 added features only, see CHANGELOG.md), section 21 covers 1.36.0 (released as RetroDuck 0.4.7), section 22 covers 1.37.0 (released as RetroDuck 0.4.8) section 23 covers 1.38.0 (released as RetroDuck 0.4.9), section 24 covers 1.40.0 (released as RetroDuck 0.5.1), section 25 covers 1.41.0 (released as RetroDuck 0.5.2) and section 26 covers 1.42.0 (released as RetroDuck 0.5.3).
+
+## 26. 1.42.0 (RetroDuck 0.5.3)
+
+Fixed in this release:
+
+- **The same account on two devices showed up twice, or stayed online after one device closed.** *Cause:* the hub
+  treated every open page as its own flockmate, so a phone and a PC signed in as you were two entries for your friends,
+  and the one that closed could leave a ghost. *Change:* the hub folds all of an account's pages into one flockmate
+  (online if any device is, away or idle only when all are, the Flock List is every device's list together), and
+  *Find a Flockmate* shows each account once.
+- **Appear offline on one device didn't hide you.** *Cause:* your other devices still announced you. *Change:* any
+  device set to *Appear offline* hides the whole account.
+- **IMs and invites reached only one of your devices.** *Change:* they go to every device; what you send from one
+  shows on the others, and joining a lobby from one clears that invite on the rest.
+- **Moving your account didn't bring your friends.** *Cause:* the Flock List lived only in the browser. *Change:*
+  account backups (PC and Swan) carry it, and importing adds those flockmates without removing anyone. The sign-in
+  page now accepts backups up to 200 KB (it stopped at 10 KB), so a backup with a big Flock loads.
+- **A Pond on another subnet couldn't be reached from a friend's Swan.** *Change:* *Share a Pond* relays a checked
+  link through the hub (only a Pond or hub address, never shown on screen).
+- **A site in the default Off Site list asked not to be passed on.** *Change:* check3.gg (UniVersus) is out of the
+  default Card Games list; its own page says it's a personal copy. Your own `offsite-games.json` can still list it.
+- The Swan contract test now also pins the Flock messages, Swan's copies of the hub themes and the theme API Swan uses
+  (85 checks), and a new live test (`tests/flock-multidevice-live-test.mjs`, 25 checks) runs three devices of one
+  account against a test hub.
 
 ## 25. 1.41.0 (RetroDuck 0.5.2)
 

@@ -444,7 +444,8 @@ another PC.
 
 - **Make account**: type a name. The browser creates an **Ed25519 key pair** (TweetNaCl) and keeps it in its own storage. Your account ID is the `#XXXX-XXXX-…` shown in the top bar.
 - **Sign-in**: automatic. The server sends a one-time challenge, the browser signs it, and the server checks the signature and sets a 30-day cookie.
-- **Export account** downloads a backup file, and **Import backup** on the sign-in page restores it on another device or browser. Clearing browser data without a backup loses the account, and its saves and settings.
+- **Export account** downloads a backup file, and **Import backup** on the sign-in page restores it on another device or browser. Since 0.5.3 the backup also carries your **Flock List**: importing it adds those flockmates (nobody is removed, ignored people stay out; at most 200 flockmates and 30 groups) and Swan reads and writes the same file (also plain `flock.json`).
+- **The same account on several devices** (a phone, a PC, a laptop) is one person to everyone else: see *One account, many devices* under [Flock List](#flock-list-messenger). Clearing browser data without a backup loses the account, and its saves and settings.
 - **Switch account** goes to the sign-in page, where 🗑 removes an account from this browser. Accounts that fail their own checks are marked **Damaged**.
 - If `ACCESS_PASSWORD` is set, each account is asked for that code once.
 
@@ -487,6 +488,8 @@ Below the ping legend in **Hosting now**, **Check for Emus** asks the hub which 
 - **✔ green**: the emulator's program was found, so its consoles can be hosted.
 - **✖ red**: not found. The emulator's folder is empty, or doesn't have the expected `.exe`.
 - **✖ "folder not recognized"**: a folder in `emulators/` that doesn't match any known emulator. Rename it, or register the emulator in the Apps tab.
+
+- **🏹 Quiver Launcher** (owner, on the hub's computer): [Quiver](https://quiverlauncher.com) installs and updates PC ports and recompilations. Not found: a **Get Quiver** link. Found: **Open Quiver** opens it so you can install, update or remove games there yourself, and **Add N to PC games** adds what it installed to RetroDuck's PC games. Those games start through Quiver (`--launch`), so its cloud saves keep working. RetroDuck only reads Quiver's list of installed games and never changes Quiver or its files. It looks for Quiver in `emulators/quiver/` (a portable copy), the usual install folders, AppImages and Flatpak. Quiver is its own project and isn't connected to RetroDuck (see [Outside projects](#outside-projects)).
 
 The summary reads *N of M loaded*, and the owner also sees the emulators folder path. The check runs `apps.py status`, so it needs Python on the hub PC. Any signed-in player can run it.
 
@@ -624,7 +627,9 @@ The **Lobby Browser** tab (next to *Play*) is one table of every lobby: this hub
 - **Instant messages**: typing indicator, smileys and the duck emotes, Warn, Block, Invite, Join and Get Info in each IM window. IMs that arrive during a match stay minimized with a small pop-up. History lives in this tab only (`sessionStorage`, 100 lines per flockmate).
 - **You**: away message (with saved presets; an automatic reply goes out at most once per 2 minutes per person), a profile, a flock icon (emoji), sounds and pop-ups on or off, **Appear offline**.
 - **Limits** (on the hub): 10 IMs per 10 s, 1000 characters each. **Warn** works like the classic one: +10% per warning (once per 5 minutes per sender), it drops 1% a minute, and at 50% that person can send one IM per 5 s.
-- **Privacy**: your list lives in your browser, per account (export the account to move it). The page sends it over its own socket; the hub keeps it in memory only while the page is open and stores nothing. Flockmates on other hubs don't show.
+- **One account, many devices** (0.5.3): the hub folds every open page of one account into one flockmate. You're online if any device is, away or idle only when all of them are, and hidden when any device has *Appear offline*; your list is all your devices' lists together. IMs and invites reach every device, what you send from one shows on the others (`im-echo`), joining from one clears that invite on the rest (`invite-done`), and *Find a Flockmate* lists each account once.
+- **Share a Pond** (from Swan's 🪺 menu): pass a Pond you can open to a flockmate who can't see it (another subnet, no Wi-Fi beacon). The hub relays only `http(s)` links to `/`, `/index.html` or `/pond.html` with at most one `join` or `invite` parameter, no user name or `#`, 300 characters at most, 4 a minute; the flockmate gets an **Open** button (no referrer), never the address on screen.
+- **Privacy**: your list lives in your browser, per account (account backups carry it). The page sends it over its own socket; the hub keeps it in memory only while the page is open and stores nothing. Flockmates on other hubs don't show.
 
 ### 🦆 RetroDuck look (0.4.4.3)
 
@@ -1111,6 +1116,9 @@ Swan (separate download, `Swan-alpha-<date>.apk`) is a client: everything it doe
 - On leaving (background, lock, focus loss) Swan fires the page's `blur`, which releases every held key; the hub's input stall guard covers a dropped connection.
 - **One way in for everything** (0.5.2): QR results, *Share > Swan* (any app's text: the first link in it), *Paste invite* and `retroduck://` links go through one router: hub and lobby links to the join prompt, MommaDock invite links (`?invite=`) to that Pond's board as a visitor (`{t:"view", invite}` on `/tether`), SeaDuck relay lists (`au=turn:…`) to the SeaDuck check.
 - **Flock invites without the page**: while Swan is on screen with no hub page open, it opens the hub's presence socket (`/ws`, the hub cookie) to the last-used hub and sends `{t:"friends", ids, hidden, findable}` with the Flock list it copied from that hub page's `rh-settings`. A mutual flockmate's `{t:"invite"}` becomes a join prompt. Nothing is sent when the list is empty or you appear offline.
+- **🪺 Flock menu** (0.5.3): Swan keeps the presence socket (`/ws`) on the 3 hubs you used last, with your Flock per account (the same list on every hub, carried by backups), and shows who's online, IMs (`im-echo` keeps your devices in step), invites and *Share a Pond* (`{t:"pondlink"}`, same URL check as the hub).
+- **🎨 Themes** (0.5.3): Swan's palettes are generated from `public/style.css` and `theme.js` (`tools/gen_hub_themes.py` in the Swan source; `tests/swan-contract-test.mjs` fails when a hub theme changes and Swan wasn't regenerated). *Match my hub* reads `rh-settings` (`theme`, `themeAuto`, `customTheme`) from the hub page; *Hub pages use Swan's theme* (off by default) sets it through the page's `RH.Theme`. Custom themes share the hub's `RH-THEME:` codes. The RetroDuck theme's pixel heading font isn't in Swan (its license is for RetroDuck only).
+- **On the phone only** (0.5.3), nothing sent to a hub: the home row (order, hidden emulators, added apps: package names only), 📺 app size and safe area, 🖼 bezels (Bezel Project PNGs per screen shape; the game is fitted into the picture's see-through screen like the hub's own bezels), the 🔌 Dock check (Android's USB host feature, external displays once attached, input devices, USB devices counted by kind: no names or serial numbers) and the 🎮 controller pairing guides.
 - **Nearby on this Wi-Fi**: Swan listens to the hubs' LAN beacons (`239.255.43.21:37115`, about 6 s, with a multicast lock) and lists open Ponds (`pond: {title}`, sent while the Pond is open) and lobbies, always at the packet's source address.
 
 ## 10. Docker and NAS
@@ -1410,5 +1418,9 @@ What doesn't work out of the box, in one place (details are in the sections link
 RetroDuck contains **no games, BIOS files, firmware or keys**. Only play games you own and dump your own system files. ROMs never leave the owner's server or the host's computer.
 
 GPL-3.0. See [LICENSE](LICENSE). Bundles [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) 4.2.3 (GPL-3.0) in `public/data` and [TweetNaCl.js](https://github.com/dchest/tweetnacl-js) 1.0.3 (public domain) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 (MIT, (c) 2009 Kazuhiko Arase) in `public/vendor`. The YouTube chat reader follows the approach of [youtube-chat](https://github.com/LinaTsukusu/youtube-chat) (MIT, (c) 2021 LinaTsukusu). Emulator cores and native emulators are licensed by their own authors.
+
+### Outside projects
+
+RetroDuck and the other Project Duck apps are **not affiliated with, endorsed by or connected to** the outside projects they work with: the emulators, Quiver Launcher, Archipelago, the sites in Off Site Games (such as Dueling Nexus) and the others named in these docs. RetroDuck is only a wrapper: it links to them, or starts programs you installed yourself, and never ships, changes or hosts their files. Their names belong to their owners, and each one has its own license, rules and support. For help with one of them, ask its own makers; for help with RetroDuck, ask here.
 
 Release notes: [CHANGELOG.md](CHANGELOG.md).

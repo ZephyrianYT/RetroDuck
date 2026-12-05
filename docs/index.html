@@ -4,121 +4,1547 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RetroDuck: play retro games with your friends from a link</title>
-<meta name="description" content="RetroDuck: run it on your PC, send a link, and your friends play your retro games with you in their browser. Co-op, races, ghosts. Free and open source.">
+<meta name="description" content="Run RetroDuck on your PC, send a link, and your friends play your retro games with you in their browser. Co-op, races, ghosts, streaming, phones, TV boxes and handhelds. Free and open source.">
+<meta name="theme-color" content="#151021">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RetroDuck: your retro games, your friends, one link">
+<meta property="og:description" content="Run it on your PC, send a link, play together in the browser. Nothing for friends to install, and your games never leave your PC.">
+<meta property="og:url" content="https://zephyrianyt.github.io/RetroDuck/">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <style>
-  :root { --bg: #0f141c; --panel: #161d29; --row: #1e2736; --gold: #f5b027; --teal: #2ec4b6; --text: #e8edf5; --dim: #8a96a8; }
+  :root {
+    --bg: #151021; --bg-2: #1b1530; --panel: #211a38; --panel-2: #2a2147; --line: #352b57;
+    --text: #f1edfa; --dim: #a79fc0; --gold: #ffc21a; --on-gold: #2a1633; --purple: #8b3bf0;
+    --lilac: #c79bff; --teal: #35d0bd; --danger: #ff5c7a; --radius: 16px;
+  }
+  [data-theme="coal"] {
+    --bg: #141416; --bg-2: #1c1c20; --panel: #232328; --panel-2: #2c2c33; --line: #3a3a44;
+    --text: #f4f4f6; --dim: #a1a1aa; --gold: #f5b027; --on-gold: #18181b; --purple: #6366f1;
+    --lilac: #a5b4fc; --teal: #2dd4bf;
+  }
+  [data-theme="synthwave"] {
+    --bg: #120822; --bg-2: #1b0c33; --panel: #241242; --panel-2: #311959; --line: #4d2682;
+    --text: #fdf2ff; --dim: #d0a8e8; --gold: #ff2a85; --on-gold: #ffffff; --purple: #00e5ff;
+    --lilac: #80f2ff; --teal: #00e5ff;
+  }
+  [data-theme="pocket"] {
+    --bg: #0f1d14; --bg-2: #15281c; --panel: #1b3424; --panel-2: #23422e; --line: #31593f;
+    --text: #e6f7ea; --dim: #9bc4a7; --gold: #9bbc0f; --on-gold: #0f1d14; --purple: #4ea854;
+    --lilac: #b7e89b; --teal: #8bac0f;
+  }
+  [data-theme="netrunner"] {
+    --bg: #090608; --bg-2: #110b0e; --panel: #181014; --panel-2: #24161d; --line: #4f1d2b;
+    --text: #f7ecee; --dim: #c49aa3; --gold: #fcee0a; --on-gold: #090608; --purple: #ff2a55;
+    --lilac: #ff7b95; --teal: #00f0ff;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; transition: background .2s, color .2s; }
   a { color: var(--teal); }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 22px; }
-  header { padding: 72px 0 48px; text-align: center; }
-  .duck { font-size: 64px; line-height: 1; }
-  h1 { font-size: clamp(32px, 6vw, 54px); margin: 14px 0 10px; letter-spacing: -0.5px; }
-  h1 span { color: var(--gold); }
-  .lead { font-size: clamp(18px, 2.4vw, 22px); color: var(--dim); max-width: 720px; margin: 0 auto 30px; }
-  .btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-  .btn { display: inline-block; padding: 14px 26px; border-radius: 12px; font-weight: 700; text-decoration: none; }
-  .btn.main { background: var(--gold); color: #1a1205; }
-  .btn.alt { background: var(--row); color: var(--text); border: 1px solid #2c3850; }
-  .small { color: var(--dim); font-size: 14px; margin-top: 14px; }
-  section { padding: 44px 0; border-top: 1px solid #1c2433; }
-  h2 { font-size: 30px; margin: 0 0 8px; }
-  h2 small { display: block; font-size: 15px; color: var(--gold); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
-  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 22px; }
-  .card { background: var(--panel); border-radius: 14px; padding: 20px; border: 1px solid #1f2838; }
-  .card b { display: block; font-size: 19px; margin: 6px 0; }
-  .card .ico { font-size: 30px; }
-  .card p { margin: 0; color: var(--dim); }
-  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 14px; }
-  ol.steps li { counter-increment: s; background: var(--panel); border-radius: 14px; padding: 18px 20px 18px 74px; position: relative; }
-  ol.steps li::before { content: counter(s); position: absolute; left: 20px; top: 16px; width: 38px; height: 38px; border-radius: 50%;
-    background: var(--gold); color: #1a1205; font-weight: 800; display: grid; place-items: center; font-size: 19px; }
-  ol.steps b { display: block; }
-  ol.steps span { color: var(--dim); }
-  table { width: 100%; border-collapse: collapse; margin-top: 18px; }
-  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid #222c3d; vertical-align: top; }
-  th { color: var(--gold); font-weight: 600; }
-  td:first-child { white-space: nowrap; }
-  code { background: var(--row); padding: 2px 6px; border-radius: 6px; font-size: 15px; }
-  footer { padding: 40px 0 60px; color: var(--dim); font-size: 14px; text-align: center; border-top: 1px solid #1c2433; }
-  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #233047; color: var(--teal); margin-left: 6px; vertical-align: middle; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--gold); color: var(--on-gold); padding: 8px 14px; border-radius: 8px; z-index: 10; }
+  .skip:focus { left: 8px; }
+
+  /* Nav */
+  nav { position: sticky; top: 0; z-index: 20; background: rgba(21,16,33,.92); backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  [data-theme="coal"] nav { background: rgba(20,20,22,.92); }
+  [data-theme="synthwave"] nav { background: rgba(18,8,34,.92); }
+  [data-theme="pocket"] nav { background: rgba(15,29,20,.92); }
+  [data-theme="netrunner"] nav { background: rgba(9,6,8,.92); }
+  nav .wrap { display: flex; align-items: center; gap: 16px; height: 62px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 800; font-size: 19px; flex: none; }
+  .brand svg { width: 34px; height: 34px; }
+  .navlinks { display: flex; gap: 18px; margin-left: auto; }
+  .navlinks a { color: var(--dim); text-decoration: none; font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .navlinks a:hover { color: var(--text); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 24px; border-radius: 12px; font-weight: 750;
+    text-decoration: none; transition: transform .12s, background .15s, border-color .15s; border: 0; cursor: pointer; font-family: inherit; font-size: 16px; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn.main { background: var(--gold); color: var(--on-gold); box-shadow: 0 6px 24px rgba(255,194,26,.22); }
+  .btn.alt { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+  .btn.sm { padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+  .btn.xs { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+  @media (max-width: 1060px) { .navlinks { display: none; } nav .btn.sm { margin-left: auto; } }
+
+  /* Hero */
+  .hero { padding: 64px 0 60px; background:
+      radial-gradient(800px 400px at 85% 10%, rgba(139,59,240,.28), transparent 70%),
+      radial-gradient(600px 300px at 10% 90%, rgba(53,208,189,.12), transparent 70%); }
+  .hero .wrap { display: grid; grid-template-columns: 1.05fr .95fr; gap: 44px; align-items: center; }
+  .hero .wrap > * { min-width: 0; }
+  .pill { max-width: 100%; display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line);
+    color: var(--text); padding: 6px 14px 6px 6px; border-radius: 999px; font-size: 14px; text-decoration: none; }
+  .pill b { flex: none; background: var(--purple); color: #fff; padding: 2px 10px; border-radius: 999px; font-size: 12px; letter-spacing: .5px; }
+  h1 { font-size: clamp(36px, 5.5vw, 58px); line-height: 1.06; margin: 18px 0 16px; letter-spacing: -1px; }
+  h1 span { color: var(--gold); white-space: nowrap; }
+  @media (max-width: 940px) { .hero .wrap { grid-template-columns: 1fr; gap: 52px; } .hero { padding-top: 40px; } }
+  .lead { font-size: clamp(18px, 2.2vw, 20px); color: var(--dim); max-width: 580px; margin: 0 0 26px; }
+  .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .small { color: var(--dim); font-size: 14px; }
+  .hero .small { margin-top: 16px; }
+
+  /* Interactive Hero Lobby Mock */
+  .mock { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 16px; position: relative;
+    box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+  .mock .mascot { position: absolute; width: 76px; height: 76px; right: 14px; top: -64px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.4)); pointer-events: none; }
+  .mock-top { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; font-size: 13px; color: var(--dim); flex-wrap: wrap; }
+  .mock-top i.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); display: inline-block; }
+  .mock-modes { display: flex; gap: 4px; margin-left: auto; background: var(--bg-2); padding: 3px; border-radius: 9px; border: 1px solid var(--line); }
+  .mock-mode { background: transparent; color: var(--dim); border: 0; padding: 4px 9px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .mock-mode.active { background: var(--gold); color: var(--on-gold); }
+  .screen-wrap { aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; position: relative; background: #142b66; border: 1px solid var(--line); }
+  canvas.hero-game { width: 100%; height: 100%; display: block; transition: transform .25s, filter .25s; }
+  .screen-hud { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; gap: 8px; }
+  .hud-badge { background: rgba(0,0,0,.68); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 6px;
+    font-family: ui-monospace, Consolas, monospace; backdrop-filter: blur(4px); }
+  .hud-badge.good { border: 1px solid rgba(53,208,189,.55); color: #8ff5e8; }
+  .hud-badge.warn { border: 1px solid rgba(255,194,26,.6); color: #ffe082; }
+  .effect-banner { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); background: rgba(21,16,33,.88);
+    border: 1px solid var(--gold); color: var(--gold); font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    white-space: nowrap; display: none; pointer-events: none; }
+  .effect-banner.show { display: block; }
+
+  .hero-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .dpad-mini { display: flex; gap: 4px; align-items: center; }
+  .pad-btn { background: var(--bg-2); color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px;
+    font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; user-select: none; }
+  .pad-btn:hover { border-color: var(--gold); }
+  .pad-btn:active, .pad-btn.pressed { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
+
+  .seats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  .seat { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 6px; font-size: 12px; text-align: center;
+    cursor: pointer; color: var(--text); font-family: inherit; transition: border-color .15s, transform .1s; position: relative; }
+  .seat:hover { border-color: var(--lilac); }
+  .seat b { display: block; font-size: 11px; color: var(--gold); letter-spacing: .8px; }
+  .seat.empty { color: var(--dim); border-style: dashed; }
+  .seat.empty:hover { border-color: var(--teal); color: var(--teal); }
+  .seat.muted { opacity: .6; border-color: var(--danger); }
+  .seat .seat-tag { display: block; font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+  .invite { display: flex; gap: 8px; align-items: center; background: var(--bg-2); border-radius: 10px; padding: 6px 6px 6px 12px; font-size: 13px; border: 1px solid var(--line); }
+  .invite code { flex: 1; min-width: 0; color: var(--lilac); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; padding: 0; }
+  .invite button { background: var(--gold); color: var(--on-gold); font-weight: 750; padding: 6px 12px; border-radius: 8px; font-size: 12px;
+    white-space: nowrap; border: 0; cursor: pointer; font-family: inherit; }
+  .invite button:hover { filter: brightness(1.06); }
+
+  /* Sections */
+  section { padding: 72px 0; }
+  section.tint { background: var(--bg-2); border-block: 1px solid var(--line); }
+  .kicker { color: var(--gold); font-size: 13px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; margin: 0 0 8px; }
+  h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -.5px; }
+  .intro { color: var(--dim); max-width: 720px; margin: 0; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin-top: 34px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .card .ico { font-size: 30px; line-height: 1; }
+  .card h3 { font-size: 19px; margin: 12px 0 6px; }
+  .card p { margin: 0; color: var(--dim); font-size: 16px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; padding: 3px 9px;
+    border-radius: 999px; background: rgba(139,59,240,.22); color: var(--lilac); margin-left: 6px; vertical-align: 3px; }
+  .tag.new { background: rgba(255,194,26,.16); color: var(--gold); }
+
+  /* Interactive Playground (#try) */
+  .sim-shell { margin-top: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+  .sim-tabs { display: flex; gap: 4px; padding: 10px 12px; background: var(--bg-2); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .sim-tab { background: transparent; color: var(--dim); border: 1px solid transparent; padding: 8px 14px; border-radius: 10px;
+    font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .sim-tab:hover { color: var(--text); background: var(--panel); }
+  .sim-tab.active { background: var(--gold); color: var(--on-gold); }
+  .sim-pane { display: none; padding: 22px; }
+  .sim-pane.active { display: block; }
+  .sim-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .sim-grid { grid-template-columns: 1fr; } }
+  .sim-box { background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .sim-box h3 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+  .game-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .game-pill { background: var(--panel); color: var(--dim); border: 1px solid var(--line); border-radius: 10px; padding: 6px 11px;
+    font-size: 13px; font-weight: 650; cursor: pointer; font-family: inherit; }
+  .game-pill.active { border-color: var(--gold); color: var(--gold); background: var(--panel-2); }
+
+  .fx-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .fx-btn { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px;
+    font-size: 12px; font-weight: 650; cursor: pointer; font-family: inherit; }
+  .fx-btn:hover { border-color: var(--teal); }
+  .fx-btn.active { background: var(--purple); color: #fff; border-color: var(--purple); }
+
+  .chat-log { height: 155px; overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .chat-line { line-height: 1.4; }
+  .chat-line .who { font-weight: 750; color: var(--gold); }
+  .chat-line.sys { color: var(--teal); font-style: italic; }
+  .chat-line .hub-badge { background: var(--purple); color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 4px; font-weight: 800; margin-right: 4px; }
+  .chat-form { display: flex; gap: 6px; }
+  .chat-form input { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 10px; font-size: 13px; font-family: inherit; }
+  .emote-bar { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+
+  .queue-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .queue-row { display: flex; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 9px; padding: 6px 10px; font-size: 13px; }
+  .offer-flash { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,194,26,.14); border: 1px solid var(--gold);
+    display: none; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+  .offer-flash.show { display: flex; }
+
+  /* Pond simulator */
+  .pond-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin-top: 12px; }
+  .pond-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .pond-card .sys { font-size: 11px; color: var(--gold); font-weight: 800; text-transform: uppercase; letter-spacing: .6px; }
+  .pond-card .title { font-weight: 750; font-size: 14px; }
+  .score-row { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; margin-top: 6px; }
+
+  /* Companion device frame (Swan / DuckOs) */
+  .device-shell { background: #0d0a16; border: 3px solid var(--line); border-radius: 22px; padding: 16px; transition: transform .25s; }
+  .device-shell.flipped { transform: rotate(180deg); }
+  .device-screen { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-height: 220px; }
+  .pkt-log { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--teal); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 10px; word-break: break-all; }
+
+  /* Theme picker cards */
+  .theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  .theme-opt { background: var(--bg-2); border: 2px solid var(--line); border-radius: 12px; padding: 12px; text-align: left; cursor: pointer;
+    color: var(--text); font-family: inherit; }
+  .theme-opt.active { border-color: var(--gold); }
+  .swatches { display: flex; gap: 5px; margin-bottom: 8px; }
+  .swatches i { width: 18px; height: 18px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,.2); }
+
+  /* Steps */
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 34px 0 0; display: grid; gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  ol.steps li { counter-increment: s; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  ol.steps li::before { content: counter(s); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+    background: var(--gold); color: var(--on-gold); font-weight: 850; font-size: 19px; margin-bottom: 12px; }
+  ol.steps b { display: block; font-size: 18px; margin-bottom: 4px; }
+  ol.steps span { color: var(--dim); font-size: 16px; }
+  code { background: var(--panel-2); padding: 2px 6px; border-radius: 6px; font-size: .9em; font-family: ui-monospace, Consolas, monospace; }
+
+  /* Modes */
+  .modes { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 34px; }
+  .mode { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; display: flex; flex-direction: column; }
+  .mode h3 { margin: 0 0 6px; font-size: 22px; }
+  .mode p { color: var(--dim); margin: 0 0 16px; flex: 1; }
+  .facts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .fact { font-size: 13px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
+  .fact.good { color: var(--teal); }
+  .mode.pick { border-color: var(--gold); }
+
+  /* Use cases */
+  h3.group { font-size: 18px; margin: 34px 0 0; color: var(--text); }
+  .uses { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 14px; }
+  .use { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .use .ico { font-size: 30px; line-height: 1; }
+  .use h3 { font-size: 19px; margin: 12px 0 6px; }
+  .use .scene { color: var(--gold); font-size: 15px; font-style: italic; margin: 0 0 10px; }
+  .use p { color: var(--dim); margin: 0; font-size: 16px; }
+
+  /* Devices */
+  .devices { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 34px; }
+  .device { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .device .ico { font-size: 34px; line-height: 1; }
+  .device h3 { margin: 12px 0 2px; font-size: 19px; }
+  .device .what { color: var(--gold); font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .device p { color: var(--dim); margin: 0; font-size: 16px; }
+
+  /* Systems table */
+  .table { overflow-x: auto; margin-top: 30px; border: 1px solid var(--line); border-radius: var(--radius); }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 16px; }
+  tr:last-child td { border-bottom: 0; }
+  th { color: var(--gold); font-weight: 700; background: var(--panel); font-size: 14px; letter-spacing: .5px; }
+  td:first-child { white-space: nowrap; font-weight: 650; }
+
+  /* How it works */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; margin-top: 30px; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+  .flow { display: grid; gap: 10px; }
+  .node { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .node b { display: block; }
+  .node span { color: var(--dim); font-size: 15px; }
+  .arrow { text-align: center; color: var(--dim); font-size: 14px; }
+  ul.ticks { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  ul.ticks li { padding-left: 36px; position: relative; color: var(--dim); }
+  ul.ticks li::before { content: "✓"; position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(53,208,189,.15); color: var(--teal); display: grid; place-items: center; font-weight: 900; font-size: 14px; }
+  ul.ticks b { color: var(--text); }
+
+  /* What's new */
+  .news { display: grid; gap: 16px; grid-template-columns: 1.3fr 1fr; margin-top: 30px; }
+  @media (max-width: 860px) { .news { grid-template-columns: 1fr; } }
+  .news .card ul { margin: 10px 0 0; padding-left: 20px; color: var(--dim); }
+  .news .card li { margin-bottom: 8px; }
+  .news .card li b { color: var(--text); }
+  .ver { font-family: ui-monospace, Consolas, monospace; color: var(--gold); font-size: 14px; }
+
+  /* FAQ */
+  .faq { margin-top: 30px; display: grid; gap: 10px; max-width: 860px; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 0 20px; }
+  summary { cursor: pointer; font-weight: 700; padding: 16px 0; list-style: none; display: flex; gap: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; margin-left: auto; color: var(--gold); font-size: 22px; line-height: 1; }
+  details[open] summary::after { content: "–"; }
+  details p { margin: 0 0 18px; color: var(--dim); }
+
+  /* CTA + footer */
+  .cta { text-align: center; padding: 84px 0; background: radial-gradient(700px 300px at 50% 0, rgba(139,59,240,.25), transparent 70%); }
+  .cta svg { width: 110px; height: 110px; }
+  .cta .btns { justify-content: center; margin-top: 24px; }
+  footer { padding: 36px 0 54px; color: var(--dim); font-size: 14px; border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: space-between; }
+  footer a { color: var(--dim); }
+  footer a:hover { color: var(--text); }
+  .flinks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 20px; right: 20px; z-index: 50; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--gold); border-radius: 12px; padding: 10px 16px; font-size: 14px; font-weight: 650;
+    box-shadow: 0 12px 32px rgba(0,0,0,.45); opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .2s, transform .2s; }
+  .toast.show { opacity: 1; transform: translateY(0); }
 </style>
 </head>
 <body>
-<header class="wrap">
-  <div class="duck">🦆</div>
-  <h1>Play retro games with your friends <span>from a link.</span></h1>
-  <p class="lead">You run RetroDuck on your PC. Your friends open the link in their browser. You play together:
-    co-op, races, or side by side as ghosts. Nothing for them to install, and your games never leave your PC.</p>
-  <div class="btns">
-    <a class="btn main" href="https://github.com/ZephyrianYT/Universal-Multiplayer-JS-Emu/releases/latest">Download RetroDuck</a>
-    <a class="btn alt" href="https://github.com/ZephyrianYT/Universal-Multiplayer-JS-Emu/blob/main/NEWBIE.md">Beginner's guide</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="duck" viewBox="0 0 256 256">
+    <path d="M218 112 C240 118 252 140 246 160 C236 158 226 146 214 132 Z" fill="#6420c9" stroke="#2a1633" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M40 150 C30 72 88 40 128 40 C168 40 226 72 216 150 C224 210 190 242 128 242 C66 242 32 210 40 150 Z" fill="#e8301f" stroke="#2a1633" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M70 186 C84 200 106 206 128 206 C150 206 172 200 186 186 C196 224 168 241 128 241 C88 241 60 224 70 186 Z" fill="#fff6f0"/>
+    <path d="M84 222 C96 216 104 226 112 220 C120 228 136 228 144 220 C152 226 160 216 172 222 C160 230 96 230 84 222 Z" fill="#e9d6d2"/>
+    <path d="M34 130 C28 60 84 28 128 28 C176 28 230 60 224 124 C190 104 160 98 128 98 C96 98 64 108 34 130 Z" fill="#8b3bf0" stroke="#2a1633" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M40 112 C70 94 100 88 128 88 C160 88 196 94 220 108 C196 100 160 96 128 96 C98 96 68 102 40 112 Z" fill="#6420c9"/>
+    <ellipse cx="98" cy="54" rx="22" ry="9" fill="#c79bff"/>
+    <ellipse cx="226" cy="116" rx="15" ry="13" fill="#8b3bf0" stroke="#2a1633" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="90" cy="134" rx="13" ry="16" fill="#2a1633"/>
+    <ellipse cx="166" cy="134" rx="13" ry="16" fill="#2a1633"/>
+    <ellipse cx="85" cy="127" rx="5" ry="5" fill="#ffffff"/>
+    <ellipse cx="161" cy="127" rx="5" ry="5" fill="#ffffff"/>
+    <ellipse cx="66" cy="158" rx="13" ry="7" fill="#ff8aa0"/>
+    <ellipse cx="190" cy="158" rx="13" ry="7" fill="#ff8aa0"/>
+    <path d="M88 156 C86 214 170 214 168 156 Z" fill="#ffc21a" stroke="#2a1633" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M100 160 C100 200 156 200 156 160 Z" fill="#a3183a"/>
+    <ellipse cx="128" cy="188" rx="18" ry="9" fill="#ff7096"/>
+    <path d="M80 152 C80 136 176 136 176 152 C176 164 152 170 128 170 C104 170 80 164 80 152 Z" fill="#ffc21a" stroke="#2a1633" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M96 158 C110 164 146 164 160 158 C150 166 106 166 96 158 Z" fill="#e08a00"/>
+    <ellipse cx="116" cy="146" rx="3" ry="2" fill="#e08a00"/>
+    <ellipse cx="140" cy="146" rx="3" ry="2" fill="#e08a00"/>
+  </symbol>
+</svg>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="#top"><svg aria-hidden="true"><use href="#duck"/></svg>RetroDuck</a>
+    <div class="navlinks">
+      <a href="#try">Try it</a>
+      <a href="#start">Get started</a>
+      <a href="#modes">Modes</a>
+      <a href="#uses">Use cases</a>
+      <a href="#devices">Devices</a>
+      <a href="#how">How it works</a>
+      <a href="#new">What's new</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a class="btn main sm" href="https://github.com/ZephyrianYT/RetroDuck/releases/latest">Download</a>
   </div>
-  <p class="small">Free and open source (GPL-3.0) · Windows, Linux (Bazzite, SteamOS), macOS, Docker · Android, TV boxes and handhelds</p>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <a class="pill" href="#new"><b>0.5.5</b> In-game Guide, Relay assist and the duck everywhere →</a>
+      <h1>Your retro games. Your friends. <span>One link.</span></h1>
+      <p class="lead">Run RetroDuck on your PC, send the link, and play together in the browser: co-op on one couch,
+        races, or side by side as ghosts. Nothing for friends to install, and your games never leave your PC.</p>
+      <div class="btns">
+        <a class="btn main" href="https://github.com/ZephyrianYT/RetroDuck/releases/latest">⬇ Download RetroDuck</a>
+        <a class="btn alt" href="#try">🎮 Try the interactive demo</a>
+        <a class="btn alt" href="https://github.com/ZephyrianYT/RetroDuck/blob/main/NEWBIE.md">🐣 Beginner's guide</a>
+      </div>
+      <p class="small">Free and open source (GPL-3.0) · Windows · Linux, Steam Deck, Bazzite · macOS · Docker / NAS</p>
+    </div>
+
+    <div class="mock" aria-label="Interactive RetroDuck lobby simulator">
+      <svg class="mascot" aria-hidden="true"><use href="#duck"/></svg>
+      <div class="mock-top">
+        <i class="dot"></i><i class="dot"></i><i class="dot"></i>
+        <span id="hero-status">Co-op lobby · 3 of 4 seats</span>
+        <div class="mock-modes" role="tablist" aria-label="Lobby mode">
+          <button type="button" class="mock-mode active" data-hero-mode="coop">Co-op</button>
+          <button type="button" class="mock-mode" data-hero-mode="ghost">Ghost</button>
+          <button type="button" class="mock-mode" data-hero-mode="race">Race</button>
+        </div>
+      </div>
+
+      <div class="screen-wrap">
+        <canvas class="hero-game" id="hero-canvas" width="480" height="270"></canvas>
+        <div class="screen-hud">
+          <span class="hud-badge good" id="hero-badge">P1 · P2 · P3 playing · WebRTC stream</span>
+          <span class="hud-badge warn" id="hero-timer" style="display:none">00:00.00</span>
+        </div>
+        <div class="effect-banner" id="hero-fx-banner"></div>
+      </div>
+
+      <div class="hero-controls">
+        <div class="dpad-mini" aria-label="Move P1 in demo">
+          <button type="button" class="pad-btn" id="btn-left">◀</button>
+          <button type="button" class="pad-btn" id="btn-jump">▲ Jump (Space)</button>
+          <button type="button" class="pad-btn" id="btn-right">▶</button>
+        </div>
+        <div class="dpad-mini">
+          <button type="button" class="pad-btn" id="btn-sound" title="Toggle retro sound">🔊 Sound: Off</button>
+          <button type="button" class="pad-btn" id="btn-hero-flip" title="Test viewer effect">🎲 !flip</button>
+        </div>
+      </div>
+
+      <div class="seats" id="hero-seats"></div>
+
+      <div class="invite">
+        <code id="hero-invite-url">http://yourname.local/?join=QUACK</code>
+        <button type="button" id="btn-copy-invite">Copy invite link</button>
+      </div>
+    </div>
+  </div>
 </header>
 
-<section>
+<main id="main">
+
+<section id="try" class="tint">
   <div class="wrap">
-    <h2><small>Why you should care</small>Your old games, your friends, no hassle.</h2>
-    <p>Playing old console games together online usually means everyone installs the same emulator, finds the same
-      file, sets up the same netplay settings and hopes it connects. RetroDuck turns all of that into one link.</p>
+    <p class="kicker">Interactive preview</p>
+    <h2>Try how RetroDuck feels before you download</h2>
+    <p class="intro">Click around a simulated hub: seat players, fire Streamer Mode chaos effects, open a Pond QR for phones,
+      or switch between Swan, DuckOs, and RetroDuck's built-in themes.</p>
+    <p class="small" style="margin-top:8px">A simulation in this page: the games, names, addresses and scores are made up, and nothing connects to a hub.</p>
+
+    <div class="sim-shell">
+      <div class="sim-tabs" role="tablist" aria-label="Interactive RetroDuck demos">
+        <button type="button" class="sim-tab active" data-sim-tab="lobby">🛋 Host &amp; Streamer Mode</button>
+        <button type="button" class="sim-tab" data-sim-tab="pond">🌊 The Pond (Event QR)</button>
+        <button type="button" class="sim-tab" data-sim-tab="companions">🦢 Swan &amp; 🎮 DuckOs</button>
+        <button type="button" class="sim-tab" data-sim-tab="themes">🎨 Themes</button>
+      </div>
+
+      <!-- TAB 1: Host & Streamer Mode -->
+      <div class="sim-pane active" id="pane-lobby">
+        <div class="sim-grid">
+          <div class="sim-box">
+            <h3>
+              <span>1. Pick a game to host</span>
+              <span class="small" id="sim-console-type">Browser core (EmulatorJS)</span>
+            </h3>
+            <div class="game-pills" id="sim-games"></div>
+
+            <div class="sim-box" style="background:var(--panel); margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <strong id="sim-picked-title">Pond Party 64</strong>
+                  <div class="small" id="sim-picked-meta">Nintendo 64 · Co-op Netplay · ROM stays on your PC</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="btn alt xs" id="btn-toggle-streamer">📺 Streamer Mode: ON</button>
+                  <button type="button" class="btn main xs" id="btn-rotate-seats">↻ Rotate seats</button>
+                </div>
+              </div>
+
+              <div class="queue-list" id="sim-queue"></div>
+
+              <div class="offer-flash" id="sim-offer">
+                <span>🎟 <b>You're up, Alex!</b> A seat opened in the line.</span>
+                <button type="button" class="btn main xs" id="btn-take-seat">Take controller (A)</button>
+              </div>
+            </div>
+
+            <div>
+              <strong style="font-size:14px;">🎲 Viewer Effects (Stream chat chaos · <span id="sim-points">12</span> pts)</strong>
+              <div class="fx-row" id="sim-fx-buttons"></div>
+            </div>
+          </div>
+
+          <div class="sim-box">
+            <h3>
+              <span>💬 Lobby &amp; Stream Chat</span>
+              <span class="small">Try <code>!flip</code> or <code>!points</code></span>
+            </h3>
+            <div class="chat-log" id="sim-chat-log" aria-live="polite"></div>
+            <form class="chat-form" id="sim-chat-form">
+              <input type="text" id="sim-chat-input" maxlength="120" placeholder="Type a message or !flip / !mirror / !bw…">
+              <button type="submit" class="btn main xs">Send</button>
+            </form>
+            <div class="emote-bar" id="sim-emotes">
+              <span class="small" style="align-self:center; margin-right:4px;">Duck emotes:</span>
+              <button type="button" class="pad-btn" data-emote=":happy:">🦆😊</button>
+              <button type="button" class="pad-btn" data-emote=":shades:">🦆🕶️</button>
+              <button type="button" class="pad-btn" data-emote=":cheer:">🦆🎉</button>
+              <button type="button" class="pad-btn" data-emote=":wow:">🦆😮</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: The Pond -->
+      <div class="sim-pane" id="pane-pond">
+        <div class="sim-grid">
+          <div class="sim-box">
+            <h3>
+              <span>🌊 Pond Event Page (<code>/pond.html</code>)</span>
+              <button type="button" class="btn main xs" id="btn-pond-toggle">Pond is OPEN</button>
+            </h3>
+            <p class="small">Guests scan the QR code and play only the browser games you picked—never native consoles or the rest of your library.</p>
+            <div class="pond-cards" id="pond-cards"></div>
+          </div>
+          <div class="sim-box">
+            <h3>
+              <span>🏆 High Score Board</span>
+              <button type="button" class="btn alt xs" id="btn-verified-only">✔ Verified only: OFF</button>
+            </h3>
+            <div class="small" id="pond-score-game">Feather Quest (SNES) · CRC32: 1A2B3C4D</div>
+            <div id="pond-scores"></div>
+            <form class="chat-form" id="pond-score-form" style="margin-top:10px;">
+              <input type="number" id="pond-score-val" min="1" max="999999" placeholder="Submit score (Unverified)…">
+              <button type="submit" class="btn main xs">Post</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Swan & DuckOs -->
+      <div class="sim-pane" id="pane-companions">
+        <div class="sim-grid">
+          <div class="sim-box">
+            <h3>
+              <span>Companion Device Preview</span>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn main xs" id="btn-dev-swan">🦢 Swan (Android)</button>
+                <button type="button" class="btn alt xs" id="btn-dev-duckos">🎮 DuckOs (Handheld)</button>
+              </div>
+            </h3>
+
+            <div class="device-shell" id="device-shell">
+              <div class="device-screen" id="device-screen"></div>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;" id="device-actions"></div>
+          </div>
+
+          <div class="sim-box">
+            <h3><span>How it talks to your hub</span></h3>
+            <div id="device-explain" class="small" style="line-height:1.55;"></div>
+            <div class="pkt-log" id="device-pkt"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: Themes -->
+      <div class="sim-pane" id="pane-themes">
+        <div class="sim-box">
+          <h3>
+            <span>🎨 RetroDuck Themes (applied live to this page)</span>
+            <button type="button" class="btn alt xs" id="btn-theme-random">🎲 Surprise me</button>
+          </h3>
+          <p class="small">Every browser remembers its own theme, and you can share custom themes with an <code>RH-THEME:</code> code.</p>
+          <div class="theme-grid" id="theme-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <p class="kicker">Why RetroDuck</p>
+    <h2>Old games with friends, without the setup night.</h2>
+    <p class="intro">Playing old console games together online usually means everyone installs the same emulator,
+      finds the same file, matches netplay settings and hopes it connects. RetroDuck turns all of that into one link.</p>
     <div class="grid">
-      <div class="card"><div class="ico">🔗</div><b>One link, they're in</b><p>Friends join from a browser on a PC, phone or tablet. No account to make, nothing to download.</p></div>
-      <div class="card"><div class="ico">🔒</div><b>Your games stay yours</b><p>In co-op, friends get a video stream, never the game file. Nothing is ever uploaded anywhere.</p></div>
-      <div class="card"><div class="ico">🕹</div><b>Any console, one lobby</b><p>NES to PS1 in the browser; PS2, GameCube, Switch, Xbox and more stream from real emulators on your PC.</p></div>
-      <div class="card"><div class="ico">🪺</div><b>Your Flock</b><p>A friends list with invites and messages that follows you across your PC, phone and handheld.</p></div>
-      <div class="card"><div class="ico">📺</div><b>Made for streaming</b><p>An OBS overlay with the game, the players and your chat; viewers queue up and take turns in the seats.</p></div>
-      <div class="card"><div class="ico">🎉</div><b>Parties and events</b><p>The Pond: guests scan a QR code and play your picked games on their own phones. Cabinets and LAN parties too.</p></div>
+      <div class="card"><div class="ico">🔗</div><h3>One link, they're in</h3><p>Friends join from a browser on a PC, phone or tablet. Pick a name and play: no account to make, nothing to download.</p></div>
+      <div class="card"><div class="ico">🔒</div><h3>Your games stay yours</h3><p>In co-op, friends get a video stream, never the game file. Nothing is uploaded anywhere, and there's no server database.</p></div>
+      <div class="card"><div class="ico">🕹</div><h3>Every console, one lobby</h3><p>NES to PS1 run right in the browser. PS2, GameCube, Wii U, Switch, Xbox 360 and more run in real emulators on your PC and stream to friends.</p></div>
+      <div class="card"><div class="ico">🏁</div><h3>Race your friends</h3><p>Ghost mode shows everyone's run side by side; Race adds one timer, splits and results. RetroAchievements, save states and voice chat built in.</p></div>
+      <div class="card"><div class="ico">📺</div><h3>Made for streaming</h3><p>An OBS overlay with the game, the players and your chat. Viewers scan a QR, wait in line, take turns in the seats and spend points on chaos.</p></div>
+      <div class="card"><div class="ico">🪺</div><h3>Your Flock, everywhere</h3><p>A friends list with messages and invites that follows you across your PC, phone, TV box and handheld, counting you once.</p></div>
     </div>
   </div>
 </section>
 
-<section>
+<section id="start" class="tint">
   <div class="wrap">
-    <h2><small>What do I do?</small>Playing in four steps</h2>
+    <p class="kicker">Get started</p>
+    <h2>Playing in four steps</h2>
+    <p class="intro">About 15 minutes the first time. Never done anything like this? The
+      <a href="https://github.com/ZephyrianYT/RetroDuck/blob/main/NEWBIE.md">beginner's guide</a> goes one click at a time.</p>
     <ol class="steps">
-      <li><b>Download and unzip</b><span>Get the latest release and open the folder for your system (Windows, Linux, macOS or Docker).</span></li>
-      <li><b>Start it</b><span>Double-click <code>launch.bat</code> on Windows (<code>./launch.sh</code> on Linux, <code>RetroDuck.command</code> on a Mac). It installs what it needs, checking every download, and opens your hub.</span></li>
+      <li><b>Download and unzip</b><span>Get the latest release and open the folder for your system: Windows, Linux, macOS or Docker.</span></li>
+      <li><b>Start it</b><span><code>launch.bat</code> on Windows, <code>./launch.sh</code> on Linux, <code>RetroDuck.command</code> on a Mac. It fetches what it needs and checks every download.</span></li>
       <li><b>Add your games</b><span>Put the games you own in <code>roms/&lt;console&gt;</code>, or point RetroDuck at the folders they're already in.</span></li>
-      <li><b>Open a lobby and send the link</b><span>Pick a game, press <i>Copy invite link</i>, send it. Same Wi-Fi works right away; the free Internet link works for friends anywhere.</span></li>
+      <li><b>Open a lobby, send the link</b><span>Pick a game, press <i>Copy invite link</i>. Same Wi-Fi works right away; the free 🌍 Internet link reaches friends anywhere.</span></li>
     </ol>
-    <p class="small" style="text-align:left">RetroDuck comes with no games, BIOS files or keys. Only play games you own.</p>
+    <p class="small" style="margin-top:20px">RetroDuck comes with no games, BIOS files or keys. Only play games you own.</p>
   </div>
 </section>
 
-<section>
+<section id="modes">
   <div class="wrap">
-    <h2><small>Join from anything</small>Every screen is a way in</h2>
-    <table>
-      <tr><th>Device</th><th>How</th></tr>
-      <tr><td>💻 Any browser</td><td>Open the invite link. Chrome or Edge work best; a keyboard or any controller.</td></tr>
-      <tr><td>🦢 Android phone</td><td><b>Swan</b>: a phone in a clamp controller becomes a RetroDuck handheld. Scan the lobby's QR and you're in. <span class="tag">alpha</span></td></tr>
-      <tr><td>📺 TV box</td><td><b>Swan</b> on Android TV and Google TV boxes, with a Bluetooth controller. <span class="tag">new</span></td></tr>
-      <tr><td>🎮 Wi-Fi handheld</td><td><b>DuckOs</b>: R36S, Anbernic, Miyoo, TrimUI and more (ArkOS, ROCKNIX, KNULLI, muOS, Onion, spruceOS, MinUI). Take Flock invites and be a controller. <span class="tag">alpha</span></td></tr>
-      <tr><td>🐦 Old Android device</td><td><b>Sparrow</b>: a 300 KB controller app for old or fake-spec phones and tablets (Android 5.0+). <span class="tag">alpha</span></td></tr>
-    </table>
+    <p class="kicker">Three ways to play</p>
+    <h2>Pick a mode when you host</h2>
+    <p class="intro">Not sure? Co-op. It's like sitting on your couch together, and friends don't need the game.</p>
+    <div class="modes">
+      <div class="mode pick"><h3>🛋 Co-op</h3><p>One game runs on your PC and streams to everyone. Friends' controllers drive players 2 to 4. Join first, take a seat when one is free.</p>
+        <div class="facts"><span class="fact good">Friends don't need the game</span><span class="fact">A little lag far away</span></div></div>
+      <div class="mode"><h3>👻 Ghost</h3><p>Everyone plays their own copy side by side, and the others show as see-through ghosts over yours. Great for single-player games.</p>
+        <div class="facts"><span class="fact">Each needs their own copy</span><span class="fact good">No lag</span></div></div>
+      <div class="mode"><h3>🏁 Race / Speedrun</h3><p>Ghost mode plus one shared timer, splits and results. Alone, it's a speedrun timer with personal bests.</p>
+        <div class="facts"><span class="fact">Each needs their own copy</span><span class="fact good">No lag</span></div></div>
+    </div>
+    <p class="small" style="margin-top:18px">Also: 🔀 <b>Shuffle</b> jumps between 2 to 8 games at random, right where you left each one.</p>
   </div>
 </section>
 
-<section>
+<section id="uses" class="tint">
   <div class="wrap">
-    <h2><small>How it works</small>Your PC hosts, browsers play</h2>
-    <p>The <b>hub</b> runs on your PC: a small web server that keeps the lobbies and introduces players. The game goes
-      <b>straight between the players</b> (WebRTC, like a video call), so the hub never carries the video. Accounts are
-      keys kept on each player's own device: no passwords, no server database to leak. The owner's tools only answer
-      to your own computer.</p>
-    <div class="btns" style="justify-content:flex-start;margin-top:22px">
-      <a class="btn main" href="https://github.com/ZephyrianYT/Universal-Multiplayer-JS-Emu/releases/latest">Get RetroDuck</a>
-      <a class="btn alt" href="https://github.com/ZephyrianYT/Universal-Multiplayer-JS-Emu#readme">Read the README</a>
+    <p class="kicker">Who it's for</p>
+    <h2>Six ways people use RetroDuck</h2>
+    <p class="intro">From a couch night with friends who've never touched an emulator to a stream where viewers take the seats.</p>
+    <h3 class="group">🏠 At home</h3>
+    <div class="uses">
+      <article class="use"><div class="ico">🛋</div><h3>Online couch co-op with non-gamer friends</h3>
+        <p class="scene">You have the PC and the games; your friends have a browser.</p>
+        <p>Open a co-op lobby and send the link or QR. Friends pick a name and take a seat with their own controller, keyboard or phone. No emulators, BIOS files or port forwarding for them, and the games and saves stay on your PC.</p></article>
+      <article class="use"><div class="ico">🎮</div><h3>Your handheld as a Wi-Fi controller</h3>
+        <p class="scene">PS2 or GameCube on the PC, you on the couch with an R36S or Miyoo.</p>
+        <p>The PC runs the heavy emulator; DuckOs on the handheld sends only your buttons (a few dozen bytes), so a cheap handheld joins the game without running it. Watch the game on the TV or monitor.</p></article>
+      <article class="use"><div class="ico">📺</div><h3>Living-room party, not enough controllers</h3>
+        <p class="scene">Four friends, two gamepads.</p>
+        <p>Put the lobby's QR on the TV. Guests join from their phones with touch controls, or with Swan in a clamp controller, alongside the USB and Bluetooth pads in the room. Use the Pond to let them pick from games you chose.</p></article>
+    </div>
+    <h3 class="group">🎤 For creators and events</h3>
+    <div class="uses">
+      <article class="use"><div class="ico">📡</div><h3>Viewers drop into your stream</h3>
+        <p class="scene">Chat wants to play, and you want to stay in control.</p>
+        <p>Streamer Mode puts a join QR on the OBS overlay and a <code>!join</code> command in chat. Viewers queue up; you rotate seats, keep the winner, mute a player or send them back to the line, all without restarting the game. The overlay never shows addresses or account IDs.</p></article>
+      <article class="use"><div class="ico">🕹</div><h3>LAN parties, cabinets and game nights</h3>
+        <p class="scene">A room full of screens and a door full of guests.</p>
+        <p>Stations turn each monitor into a walk-up cabinet with its own controller. The MommaDock shows every PC on the board and starts their stations. The Pond's QR at the door lets guests play the chosen browser games on their own phones. It can all run offline.</p></article>
+      <article class="use"><div class="ico">🧪</div><h3>Playtesting a local-multiplayer PC game</h3>
+        <p class="scene">A small team wants outside testers without sending them the build.</p>
+        <p>Add the build as a PC game, open a co-op lobby and send testers the link. They play from the browser with their own controllers; the build only runs on your PC, and the testers get a video stream.</p></article>
+    </div>
+    <p class="small" style="margin-top:18px">Pond, stations, MommaDock, Swan and DuckOs are new and still marked alpha. Showing games to the public? Make sure you have the rights to the games you put on screen.</p>
+  </div>
+</section>
+
+<section id="devices">
+  <div class="wrap">
+    <p class="kicker">Join from anything</p>
+    <h2>Every screen is a way in</h2>
+    <p class="intro">A browser is all a friend needs. The apps add what a browser can't do: a clamp controller,
+      a TV remote, a pocket handheld.</p>
+    <div class="devices">
+      <div class="device"><div class="ico">💻</div><h3>Any browser</h3><div class="what">PC, Mac, phone, tablet</div>
+        <p>Open the invite link. Chrome or Edge work best, with a keyboard, touch controls or any controller.</p></div>
+      <div class="device"><div class="ico">🦢</div><h3>Swan <span class="tag">alpha</span></h3><div class="what">Android phones</div>
+        <p>A phone in a clamp controller becomes a RetroDuck handheld. Scan the lobby's QR and you're in, signed in with the same account as your PC.</p></div>
+      <div class="device"><div class="ico">📺</div><h3>Swan on TV <span class="tag new">new</span></h3><div class="what">Android TV, Google TV boxes</div>
+        <p>Shows up in the TV's Apps row and works with the remote or a Bluetooth controller.</p></div>
+      <div class="device"><div class="ico">🎮</div><h3>DuckOs <span class="tag new">new</span></h3><div class="what">Wi-Fi handhelds</div>
+        <p>R36S, Anbernic, Miyoo, TrimUI and more (ArkOS, ROCKNIX, KNULLI, muOS, Onion, spruceOS, MinUI). A 70 KB add-on: take Flock invites and be a controller.</p></div>
+      <div class="device"><div class="ico">🐦</div><h3>Sparrow <span class="tag new">new</span></h3><div class="what">Old Android devices</div>
+        <p>300 KB for old or fake-spec phones and tablets (Android 5.0+): a controller, plus a check of what the device really is.</p></div>
+    </div>
+    <p class="small" style="margin-top:18px">Swan, DuckOs and Sparrow are alphas: built and tested on a PC and the Android emulator, not yet on many real devices. Tell us how it goes.</p>
+  </div>
+</section>
+
+<section id="systems" class="tint">
+  <div class="wrap">
+    <p class="kicker">Pick your system</p>
+    <h2>One download, a folder for each system</h2>
+    <p class="intro">The release zip holds one folder per system. Open only yours: it has just that system's launchers,
+      its own step-by-step guide, and an updater that installs its own package.</p>
+    <div class="table">
+      <table>
+        <tr><th>Folder</th><th>For</th><th>Start with</th><th>Guide</th></tr>
+        <tr><td>🪟 RetroDuckWindows</td><td>Windows 10 / 11</td><td><code>launch.bat</code></td><td><a href="https://github.com/ZephyrianYT/RetroDuck/blob/main/docs/systems/Windows.md">Windows guide</a></td></tr>
+        <tr><td>🐧 RetroDuckLinux</td><td>Bazzite, SteamOS, Fedora, Ubuntu, Arch</td><td><code>./launch.sh</code></td><td><a href="https://github.com/ZephyrianYT/RetroDuck/blob/main/docs/systems/Linux.md">Linux guide</a></td></tr>
+        <tr><td>🍎 RetroDuckMac</td><td>macOS</td><td><code>RetroDuck.command</code></td><td><a href="https://github.com/ZephyrianYT/RetroDuck/blob/main/docs/systems/Mac.md">Mac guide</a></td></tr>
+        <tr><td>🐳 RetroDuckDocker</td><td>NAS, Unraid, home server, VPS</td><td><code>docker compose up -d --build</code></td><td><a href="https://github.com/ZephyrianYT/RetroDuck/blob/main/docs/systems/Docker.md">Docker guide</a></td></tr>
+        <tr><td>🦢 Swan</td><td>Android phones and TV boxes (<code>OldDevices</code> = Sparrow)</td><td>the APK</td><td>in the folder</td></tr>
+        <tr><td>🎮 DuckOs</td><td>Wi-Fi handhelds</td><td><code>DuckOs-0.1.0-alpha.2.zip</code></td><td>in the folder</td></tr>
+      </table>
     </div>
   </div>
 </section>
 
-<footer class="wrap">
-  RetroDuck is free and made by Zephyrian ·
-  <a href="https://ko-fi.com/zephyrian">Support it on Ko-fi</a> ·
-  <a href="https://www.youtube.com/@Zephyrian1st">YouTube</a><br>
-  GPL-3.0. RetroDuck isn't affiliated with the emulators, launchers or websites it works with.
+<section id="how">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2>Your PC hosts, browsers play</h2>
+    <div class="split">
+      <div class="flow">
+        <div class="node"><b>🦆 The hub, on your PC</b><span>A small web server with your library. It keeps the lobbies and introduces players. You start and stop it from the RetroDuck window.</span></div>
+        <div class="arrow" aria-hidden="true">↓ introduces ↓</div>
+        <div class="node"><b>🎮 The players' browsers</b><span>The game goes straight between players (WebRTC, like a video call), so the hub never carries the video and it's as fast as your connections allow.</span></div>
+        <div class="arrow" aria-hidden="true">↓ big consoles ↓</div>
+        <div class="node"><b>🖥 Real emulators on your PC</b><span>PS2 and newer run in a real emulator the hub starts for you; your browser shares its window, and it streams like any co-op game.</span></div>
+      </div>
+      <ul class="ticks">
+        <li><b>Your games never leave your PC.</b> Co-op sends a video stream. Ghost and Race only compare a checksum to make sure everyone has the same game.</li>
+        <li><b>No accounts on a server.</b> Your account is a key kept on your own device: no passwords, no database to leak. Keep a backup with Export account.</li>
+        <li><b>Your PC isn't opened up.</b> The owner's tools (emulators, library folders, the OBS overlay) only answer to your own computer.</li>
+        <li><b>Nothing for friends to install</b>, so there's nothing on their side to update or trust.</li>
+        <li><b>The honest trade-off:</b> in co-op, far-away friends feel some delay. That's what Ghost and Race are for.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="more" class="tint">
+  <div class="wrap">
+    <p class="kicker">When you want more</p>
+    <h2>From one desk to a LAN party</h2>
+    <p class="intro">The party features are off until you switch them on; a normal hub works exactly as before.</p>
+    <div class="grid">
+      <div class="card"><div class="ico">🌊</div><h3>The Pond</h3><p>Guests scan a QR code and play the games you picked on their own phones. They never see the rest of your library.</p></div>
+      <div class="card"><div class="ico">🖥</div><h3>Stations</h3><p>One full-screen game window per monitor, each with its own controller. Turn a PC into an arcade cabinet, or four.</p></div>
+      <div class="card"><div class="ico">👑</div><h3>MommaDock</h3><p>One board for every RetroDuck on the network, at a LAN party or on your NAS. Starts and stops each PC's stations.</p></div>
+      <div class="card"><div class="ico">🩹</div><h3>Patches, hacks and co-op mods</h3><p>Translations, randomizers, 2-4 player N64 hacks and Archipelago links, applied to a copy, never the original.</p></div>
+      <div class="card"><div class="ico">🎨</div><h3>Themes and big screen</h3><p>Pick a look or make and share your own, plus a TV launcher you drive with a controller.</p></div>
+      <div class="card"><div class="ico">🔗</div><h3>Link play</h3><p>GBA link cable, Four Swords GBA screens and Xbox 360 System Link rooms.</p></div>
+    </div>
+    <p class="small" style="margin-top:18px">Every feature in detail: the <a href="https://github.com/ZephyrianYT/RetroDuck#readme">README</a> and the
+      <a href="https://github.com/ZephyrianYT/RetroDuck/blob/main/README-ADVANCED.md">advanced guide</a>.</p>
+  </div>
+</section>
+
+<section id="new">
+  <div class="wrap">
+    <p class="kicker">What's new</p>
+    <h2>RetroDuck 0.5.5: a menu in every game</h2>
+    <p class="intro">A menu inside every browser game, steadier loading, help for a friend on a weak connection, and the duck on every app. On 0.5.2, 0.5.3 or 0.5.4? Just press
+      <b>Update</b>: your settings, library, saves and keys stay.</p>
+    <div class="news">
+      <div class="card">
+        <span class="ver">0.5.5 · December 2026</span>
+        <ul>
+          <li><b>☰ In-game Guide</b> in every browser game: save and load, controls, 4:3 / 16:9 / integer, CRT shaders, scanlines and a speed graph. Open it with ☰, the <code>`</code> key or Select + Start.</li>
+          <li><b>Steadier loading:</b> real progress, and a wrong file gets a clear message instead of a black screen.</li>
+          <li><b>🪿 Relay assist:</b> a teammate with a good connection can pass the game on to a friend on a weak one (both opt in).</li>
+          <li><b>🌐 Web layers</b> on the stream overlay: your alerts box or chat widget, placed like the PNG pictures.</li>
+          <li><b>🦆 The duck everywhere:</b> new icons for Swan, Sparrow and DuckOs, and Swan's screens slide as blades.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="ver">Earlier</span>
+        <ul>
+          <li><b>0.5.4:</b> DuckOs alpha for Wi-Fi handhelds, Sparrow for old Android devices, Swan on Android TV and Google TV.</li>
+          <li><b>0.5.3:</b> your Flock on every device (one account counts once), Quiver Launcher games, Swan themes, bezels and controller guides.</li>
+          <li><b>0.5.2:</b> one download per system, EmuDeck on Linux, Deep scan for emulators.</li>
+          <li><b>0.5.1:</b> Swan alpha, a stream join QR and a <code>!join</code> chat bot.</li>
+          <li><b>0.5.0:</b> the Virtual Couch: controllers follow seats, guests play with no account.</li>
+        </ul>
+        <p class="small" style="margin:6px 0 0"><a href="https://github.com/ZephyrianYT/RetroDuck/blob/main/CHANGELOG.md">Full changelog →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="tint">
+  <div class="wrap">
+    <p class="kicker">Questions</p>
+    <h2>Before you ask</h2>
+    <div class="faq">
+      <details><summary>Is it free?</summary><p>Yes. RetroDuck is free and open source under GPL-3.0. If it brings you and your friends some fun, you can <a href="https://ko-fi.com/zephyrian">support it on Ko-fi</a>.</p></details>
+      <details><summary>Do my friends need the game?</summary><p>Not in Co-op: they get a video stream and send their buttons. In Ghost and Race each player runs their own copy, so each needs the game.</p></details>
+      <details><summary>Does it come with games?</summary><p>No. RetroDuck has no games, BIOS files or keys. Use copies of games you own. The older consoles (NES, SNES, Genesis, Game Boy, PlayStation…) need nothing else; newer ones need an emulator you install and the BIOS or keys you supply.</p></details>
+      <details><summary>Do I need a server, or to open ports on my router?</summary><p>No. Your own PC is the hub. Friends on your Wi-Fi join right away, and the free 🌍 Internet link (a Cloudflare tunnel, no account) reaches friends anywhere without touching your router.</p></details>
+      <details><summary>Will there be lag?</summary><p>In Co-op, every press travels to the host and the picture travels back, so friends far away feel a little delay; lowering the 📶 Stream quality helps. Ghost and Race have no lag at all, because each player runs the game on their own device.</p></details>
+      <details><summary>Is it safe to run on my PC?</summary><p>The owner's tools only answer to your own computer, your library is locked behind an owner password, and accounts are keys on each device, not passwords on a server. Every download the launcher makes is checked first.</p></details>
+      <details><summary>Does it work on Steam Deck, Bazzite or a Mac?</summary><p>Yes. On Linux run <code>./launch.sh</code>; it finds Flatpak emulators, AppImages and EmuDeck. On a Mac double-click <code>RetroDuck.command</code>. A few emulators (Xenia, Project64, TeknoParrot) are Windows only.</p></details>
+      <details><summary>Something isn't working</summary><p>The <a href="https://github.com/ZephyrianYT/RetroDuck/blob/main/NEWBIE.md#when-something-goes-wrong">beginner's guide</a> and the <a href="https://github.com/ZephyrianYT/RetroDuck#need-help">README's help table</a> cover the usual suspects. Still stuck? <a href="https://github.com/ZephyrianYT/RetroDuck/issues">Open an issue</a>.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap">
+    <svg aria-hidden="true"><use href="#duck"/></svg>
+    <h2>Grab a controller. Send the link.</h2>
+    <p class="intro" style="margin:0 auto">Free, open source, and ready in about 15 minutes.</p>
+    <div class="btns">
+      <a class="btn main" href="https://github.com/ZephyrianYT/RetroDuck/releases/latest">⬇ Download RetroDuck 0.5.5</a>
+      <a class="btn alt" href="https://github.com/ZephyrianYT/RetroDuck">View on GitHub</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>RetroDuck is free and made by <b>Zephyrian</b>. Duck mascot by Owen Brew (DefiancesKings).<br>
+      GPL-3.0. RetroDuck isn't affiliated with the emulators, launchers or websites it works with.</div>
+    <div class="flinks">
+      <a href="https://github.com/ZephyrianYT/RetroDuck">GitHub</a>
+      <a href="https://github.com/ZephyrianYT/RetroDuck/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://ko-fi.com/zephyrian">☕ Ko-fi</a>
+      <a href="https://www.youtube.com/@Zephyrian1st">▶ YouTube</a>
+    </div>
+  </div>
 </footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  // Toast helper
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2400);
+  }
+
+  // Synthesized retro audio (Web Audio API, user-gesture gated)
+  var audioCtx = null;
+  var soundOn = false;
+  function beep(freq, dur, type) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || 'square';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.1));
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + (dur || 0.1));
+    } catch (e) {}
+  }
+
+  // Hero interactive game + lobby state
+  var heroState = {
+    mode: 'coop', // coop | ghost | race
+    seats: [
+      { slot: 'P1', name: 'You', empty: false, muted: false },
+      { slot: 'P2', name: 'Mia', empty: false, muted: false },
+      { slot: 'P3', name: 'Sam', empty: false, muted: false },
+      { slot: 'P4', name: 'free', empty: true, muted: false }
+    ],
+    fx: null, // flip | mirror | bw | negative | tiny
+    raceStart: Date.now(),
+    p1: { x: 110, y: 170, vx: 0, vy: 0, onGround: true },
+    keys: { left: false, right: false }
+  };
+
+  var canvas = document.getElementById('hero-canvas');
+  var ctx = canvas.getContext('2d');
+  var t0 = Date.now();
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var heroVisible = true, heroQueued = false;
+  function scheduleHero() {
+    if (heroQueued || !heroVisible || document.hidden) return;
+    heroQueued = true;
+    requestAnimationFrame(tickHero);
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      heroVisible = entries[0].isIntersecting;
+      scheduleHero();
+    }).observe(canvas);
+  }
+  document.addEventListener('visibilitychange', scheduleHero);
+
+  function renderHeroSeats() {
+    var container = document.getElementById('hero-seats');
+    container.innerHTML = '';
+    var taken = 0;
+    heroState.seats.forEach(function (s, idx) {
+      if (!s.empty) taken++;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'seat' + (s.empty ? ' empty' : '') + (s.muted ? ' muted' : '');
+      var sub = s.empty ? 'click to sit' : (s.muted ? 'muted' : (idx === 0 ? 'host' : 'seated'));
+      btn.innerHTML = '<b>' + s.slot + '</b>' + s.name + '<span class="seat-tag">' + sub + '</span>';
+      btn.addEventListener('click', function () {
+        if (s.empty) {
+          s.empty = false;
+          s.name = 'Guest';
+          s.muted = false;
+          beep(660, 0.08);
+          showToast('P4 seated! Virtual Xbox pad plugged in.');
+        } else if (idx > 0) {
+          if (!s.muted) {
+            s.muted = true;
+            beep(330, 0.08);
+            showToast(s.name + ' muted (inputs released).');
+          } else {
+            s.empty = true;
+            s.name = 'free';
+            s.muted = false;
+            beep(240, 0.1);
+            showToast(s.slot + ' left seat (virtual pad unplugged).');
+          }
+        } else {
+          showToast('P1 is the host on this PC.');
+        }
+        renderHeroSeats();
+        updateHeroHud();
+      });
+      container.appendChild(btn);
+    });
+    document.getElementById('hero-status').textContent =
+      (heroState.mode === 'coop' ? 'Co-op' : heroState.mode === 'ghost' ? 'Ghost' : 'Race') +
+      ' lobby · ' + taken + ' of 4 seats';
+  }
+
+  function updateHeroHud() {
+    var badge = document.getElementById('hero-badge');
+    var timerEl = document.getElementById('hero-timer');
+    var active = heroState.seats.filter(function (s) { return !s.empty; }).map(function (s) { return s.slot; }).join(' · ');
+    if (heroState.mode === 'coop') {
+      badge.textContent = active + ' playing · WebRTC stream';
+      badge.className = 'hud-badge good';
+      timerEl.style.display = 'none';
+    } else if (heroState.mode === 'ghost') {
+      badge.textContent = 'GHOST MODE · same game checked (CRC32)';
+      badge.className = 'hud-badge warn';
+      timerEl.style.display = 'none';
+    } else {
+      badge.textContent = 'RACE · 3-2-1 GO! · Hub-synced clock';
+      badge.className = 'hud-badge good';
+      timerEl.style.display = 'inline-block';
+    }
+  }
+
+  function applyHeroFx(fxName, who) {
+    heroState.fx = heroState.fx === fxName ? null : fxName;
+    var banner = document.getElementById('hero-fx-banner');
+    canvas.style.transform = '';
+    canvas.style.filter = '';
+    if (!heroState.fx) {
+      banner.classList.remove('show');
+      return;
+    }
+    var labels = {
+      flip: 'Upside down',
+      mirror: 'Mirror',
+      bw: 'Black & white',
+      negative: 'Negative colors',
+      tiny: 'Tiny screen'
+    };
+    if (heroState.fx === 'flip') canvas.style.transform = 'scaleY(-1)';
+    if (heroState.fx === 'mirror') canvas.style.transform = 'scaleX(-1)';
+    if (heroState.fx === 'tiny') canvas.style.transform = 'scale(0.58)';
+    if (heroState.fx === 'bw') canvas.style.filter = 'grayscale(1)';
+    if (heroState.fx === 'negative') canvas.style.filter = 'invert(1)';
+    banner.textContent = '🎲 ' + (labels[heroState.fx] || heroState.fx) + ' · by ' + (who || 'Mia');
+    banner.classList.add('show');
+    beep(520, 0.09);
+  }
+
+  document.querySelectorAll('[data-hero-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('[data-hero-mode]').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      heroState.mode = btn.getAttribute('data-hero-mode');
+      if (heroState.mode === 'race') heroState.raceStart = Date.now();
+      beep(580, 0.07);
+      renderHeroSeats();
+      updateHeroHud();
+    });
+  });
+
+  document.getElementById('btn-hero-flip').addEventListener('click', function () {
+    applyHeroFx('flip', 'Chat');
+  });
+
+  document.getElementById('btn-sound').addEventListener('click', function () {
+    soundOn = !soundOn;
+    this.textContent = soundOn ? '🔊 Sound: On' : '🔊 Sound: Off';
+    if (soundOn) beep(740, 0.08);
+  });
+
+  function jumpP1() {
+    if (heroState.p1.onGround) {
+      heroState.p1.vy = -6.8;
+      heroState.p1.onGround = false;
+      beep(440, 0.09);
+    }
+  }
+
+  document.getElementById('btn-left').addEventListener('mousedown', function () { heroState.keys.left = true; });
+  document.getElementById('btn-left').addEventListener('mouseup', function () { heroState.keys.left = false; });
+  document.getElementById('btn-left').addEventListener('mouseleave', function () { heroState.keys.left = false; });
+  document.getElementById('btn-left').addEventListener('touchstart', function (e) { e.preventDefault(); heroState.keys.left = true; });
+  document.getElementById('btn-left').addEventListener('touchend', function () { heroState.keys.left = false; });
+
+  document.getElementById('btn-right').addEventListener('mousedown', function () { heroState.keys.right = true; });
+  document.getElementById('btn-right').addEventListener('mouseup', function () { heroState.keys.right = false; });
+  document.getElementById('btn-right').addEventListener('mouseleave', function () { heroState.keys.right = false; });
+  document.getElementById('btn-right').addEventListener('touchstart', function (e) { e.preventDefault(); heroState.keys.right = true; });
+  document.getElementById('btn-right').addEventListener('touchend', function () { heroState.keys.right = false; });
+
+  document.getElementById('btn-jump').addEventListener('click', jumpP1);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.key === 'ArrowLeft') heroState.keys.left = true;
+    if (e.key === 'ArrowRight') heroState.keys.right = true;
+    if (e.code === 'Space' && document.activeElement === document.body) {
+      e.preventDefault();
+      jumpP1();
+    }
+  });
+  document.addEventListener('keyup', function (e) {
+    if (e.key === 'ArrowLeft') heroState.keys.left = false;
+    if (e.key === 'ArrowRight') heroState.keys.right = false;
+  });
+
+  document.getElementById('btn-copy-invite').addEventListener('click', function () {
+    var url = document.getElementById('hero-invite-url').textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).catch(function () {});
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    beep(880, 0.07);
+    showToast('Invite link copied: ' + url);
+  });
+
+  // Hero retro canvas loop
+  function tickHero() {
+    heroQueued = false;
+    var now = Date.now();
+    var sec = reduceMotion ? 0 : (now - t0) / 1000;
+    if (heroState.mode === 'race') {
+      var elapsed = (now - heroState.raceStart) / 1000;
+      var m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+      var s = (elapsed % 60).toFixed(2).padStart(5, '0');
+      document.getElementById('hero-timer').textContent = m + ':' + s;
+    }
+
+    // Physics for P1
+    var p1 = heroState.p1;
+    if (heroState.keys.left) p1.x -= 3.2;
+    if (heroState.keys.right) p1.x += 3.2;
+    p1.x = Math.max(20, Math.min(436, p1.x));
+    p1.vy += 0.38;
+    p1.y += p1.vy;
+    if (p1.y >= 170) {
+      p1.y = 170;
+      p1.vy = 0;
+      p1.onGround = true;
+    }
+
+    // Draw retro scene
+    var grad = ctx.createLinearGradient(0, 0, 0, 270);
+    grad.addColorStop(0, '#2c62d8');
+    grad.addColorStop(0.72, '#5a94f5');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 480, 270);
+
+    // Clouds
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    var c1 = (sec * 14) % 540 - 60;
+    var c2 = ((sec * 9) + 260) % 540 - 60;
+    ctx.beginPath(); ctx.roundRect(c1, 42, 76, 22, 11); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(c2, 68, 58, 18, 9); ctx.fill();
+
+    // Floating ? blocks
+    [192, 226, 260].forEach(function (bx, i) {
+      var bob = Math.sin(sec * 3 + i) * 2;
+      ctx.fillStyle = '#f2c14e';
+      ctx.fillRect(bx, 96 + bob, 28, 28);
+      ctx.strokeStyle = '#8a5a2b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, 96 + bob, 28, 28);
+      ctx.fillStyle = '#8a5a2b';
+      ctx.fillRect(bx + 5, 108 + bob, 18, 3);
+    });
+
+    // Grass & ground
+    ctx.fillStyle = '#3db04a';
+    ctx.fillRect(0, 198, 480, 16);
+    ctx.fillStyle = '#8a5a2b';
+    ctx.fillRect(0, 214, 480, 56);
+
+    // Draw players
+    var colors = ['#e8301f', '#35d0bd', '#8b3bf0', '#ffc21a'];
+    heroState.seats.forEach(function (seat, idx) {
+      if (seat.empty) return;
+      var px, py;
+      if (idx === 0) {
+        px = p1.x;
+        py = p1.y;
+      } else {
+        px = 190 + idx * 54 + Math.sin(sec * (1.8 + idx * 0.4) + idx) * 24;
+        var hop = Math.max(0, Math.sin(sec * (2.6 + idx * 0.5) + idx)) * 22;
+        py = 170 - hop;
+      }
+      ctx.save();
+      if (heroState.mode !== 'coop' && idx > 0) ctx.globalAlpha = 0.48;
+      ctx.fillStyle = colors[idx];
+      ctx.beginPath();
+      ctx.roundRect(px, py, 24, 28, [6, 6, 0, 0]);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(seat.slot, px + 6, py - 5);
+      ctx.restore();
+    });
+
+    scheduleHero();
+  }
+
+  renderHeroSeats();
+  updateHeroHud();
+  scheduleHero();
+  setTimeout(function () { wireTabs('[data-hero-mode]'); wireTabs('[data-sim-tab]'); }, 0);
+
+  // Tab rows: roles, aria-selected and arrow keys (both the hero mode row and the demo tabs)
+  function wireTabs(selector, onPick) {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll(selector));
+    function sync() {
+      tabs.forEach(function (t) {
+        var on = t.classList.contains('active');
+        t.setAttribute('role', 'tab');
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+      });
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { setTimeout(sync, 0); });
+      t.addEventListener('keydown', function (e) {
+        var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+        if (j === null) return;
+        e.preventDefault();
+        var next = tabs[(j + tabs.length) % tabs.length];
+        next.focus();
+        next.click();
+      });
+    });
+    sync();
+  }
+  document.querySelectorAll('[data-sim-tab]').forEach(function (t) {
+    var id = 'pane-' + t.getAttribute('data-sim-tab');
+    t.id = 'tab-' + t.getAttribute('data-sim-tab');
+    t.setAttribute('aria-controls', id);
+    var pane = document.getElementById(id);
+    pane.setAttribute('role', 'tabpanel');
+    pane.setAttribute('aria-labelledby', t.id);
+  });
+
+  // ==========================================================
+  // Interactive Playground Tabs (#try)
+  // ==========================================================
+  document.querySelectorAll('[data-sim-tab]').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var target = tab.getAttribute('data-sim-tab');
+      document.querySelectorAll('[data-sim-tab]').forEach(function (t) { t.classList.remove('active'); });
+      document.querySelectorAll('.sim-pane').forEach(function (p) { p.classList.remove('active'); });
+      tab.classList.add('active');
+      document.getElementById('pane-' + target).classList.add('active');
+      beep(620, 0.05);
+    });
+  });
+
+  // Tab 1: Host & Streamer Mode
+  var sampleGames = [
+    { id: 'pp64', title: 'Pond Party 64', sys: 'Nintendo 64', type: 'Browser core (EmulatorJS)' },
+    { id: 'fq', title: 'Feather Quest', sys: 'SNES', type: 'Browser core (EmulatorJS)' },
+    { id: 'qr', title: 'Quack Rush', sys: 'Genesis', type: 'Browser core (EmulatorJS)' },
+    { id: 'pk', title: 'Puddle Kart', sys: 'GameCube (Dolphin)', type: 'Native emulator on host PC' },
+    { id: 'bb', title: 'Bread Brawl', sys: 'PS2 (PCSX2)', type: 'Native emulator on host PC' }
+  ];
+  var pickedGame = sampleGames[0];
+  var streamerOn = true;
+  var streamPoints = 12;
+  var queueNames = ['Alex', 'Jordan', 'Taylor', 'Casey'];
+
+  function renderSimGames() {
+    var box = document.getElementById('sim-games');
+    box.innerHTML = '';
+    sampleGames.forEach(function (g) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'game-pill' + (pickedGame.id === g.id ? ' active' : '');
+      b.textContent = g.title;
+      b.addEventListener('click', function () {
+        pickedGame = g;
+        document.getElementById('sim-picked-title').textContent = g.title;
+        document.getElementById('sim-console-type').textContent = g.type;
+        document.getElementById('sim-picked-meta').textContent = g.sys + ' · Co-op Netplay · ROM stays on your PC';
+        addChatLine('HUB', 'Host switched game to ' + g.title + ' (' + g.sys + ').', true);
+        beep(540, 0.06);
+        renderSimGames();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function renderQueue() {
+    var qEl = document.getElementById('sim-queue');
+    qEl.innerHTML = '';
+    if (!streamerOn) {
+      qEl.innerHTML = '<div class="small">Streamer Mode is off — anyone with the link can take an open seat directly.</div>';
+      return;
+    }
+    queueNames.forEach(function (name, i) {
+      var row = document.createElement('div');
+      row.className = 'queue-row';
+      row.innerHTML = '<span><b>#' + (i + 1) + '</b> ' + name + ' (waiting in line)</span><span class="small">watching stream</span>';
+      qEl.appendChild(row);
+    });
+  }
+
+  document.getElementById('btn-toggle-streamer').addEventListener('click', function () {
+    streamerOn = !streamerOn;
+    this.textContent = '📺 Streamer Mode: ' + (streamerOn ? 'ON' : 'OFF');
+    document.getElementById('sim-offer').classList.remove('show');
+    renderQueue();
+    beep(480, 0.06);
+  });
+
+  document.getElementById('btn-rotate-seats').addEventListener('click', function () {
+    if (!streamerOn) {
+      showToast('Turn on Streamer Mode to rotate seats from the queue.');
+      return;
+    }
+    var nextUp = queueNames.shift();
+    queueNames.push(heroState.seats[1].name);
+    heroState.seats[1].name = nextUp;
+    heroState.seats[1].empty = false;
+    document.getElementById('sim-offer').classList.add('show');
+    renderQueue();
+    renderHeroSeats();
+    addChatLine('HUB', '↻ Seats rotated! ' + nextUp + ' is up next.', true);
+    beep(700, 0.1);
+  });
+
+  document.getElementById('btn-take-seat').addEventListener('click', function () {
+    document.getElementById('sim-offer').classList.remove('show');
+    beep(880, 0.09);
+    showToast('Seat claimed! Controller inputs active.');
+  });
+
+  var fxSpecs = [
+    { id: 'flip', label: '🙃 !flip (2 pts)', cost: 2 },
+    { id: 'mirror', label: '🪞 !mirror (2 pts)', cost: 2 },
+    { id: 'bw', label: '🎞 !bw (1 pt)', cost: 1 },
+    { id: 'negative', label: '🌈 !negative (2 pts)', cost: 2 },
+    { id: 'tiny', label: '🔍 !tiny (2 pts)', cost: 2 }
+  ];
+
+  function renderFxButtons() {
+    var row = document.getElementById('sim-fx-buttons');
+    row.innerHTML = '';
+    fxSpecs.forEach(function (fx) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'fx-btn' + (heroState.fx === fx.id ? ' active' : '');
+      b.textContent = fx.label;
+      b.addEventListener('click', function () {
+        triggerChatEffect(fx.id, 'You', fx.cost);
+      });
+      row.appendChild(b);
+    });
+  }
+
+  function triggerChatEffect(fxId, who, cost) {
+    if (heroState.fx !== fxId && streamPoints < cost) {
+      addChatLine('HUB', 'Not enough chat points (need ' + cost + ').', true);
+      return;
+    }
+    if (heroState.fx !== fxId) streamPoints -= cost;
+    document.getElementById('sim-points').textContent = streamPoints;
+    applyHeroFx(fxId, who);
+    renderFxButtons();
+    addChatLine('HUB', who + ' triggered !' + fxId + ' on the game stream.', true);
+  }
+
+  function addChatLine(who, text, isSys) {
+    var log = document.getElementById('sim-chat-log');
+    var line = document.createElement('div');
+    line.className = 'chat-line' + (isSys ? ' sys' : '');
+    if (isSys) {
+      line.innerHTML = '<span class="hub-badge">HUB</span>' + escapeHtml(text);
+    } else {
+      line.innerHTML = '<span class="who">' + escapeHtml(who) + ':</span> ' + escapeHtml(text);
+    }
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  document.getElementById('sim-chat-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = document.getElementById('sim-chat-input');
+    var val = inp.value.trim();
+    if (!val) return;
+    inp.value = '';
+    addChatLine('You', val, false);
+    var cmd = val.toLowerCase();
+    if (cmd === '!points') {
+      addChatLine('HUB', 'You have ' + streamPoints + ' chat points.', true);
+    } else {
+      var match = fxSpecs.find(function (f) { return cmd === '!' + f.id; });
+      if (match) triggerChatEffect(match.id, 'You', match.cost);
+    }
+  });
+
+  document.querySelectorAll('[data-emote]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.getAttribute('data-emote');
+      addChatLine('You', code + ' ' + btn.textContent, false);
+      beep(640, 0.05);
+    });
+  });
+
+  renderSimGames();
+  renderQueue();
+  renderFxButtons();
+  addChatLine('HUB', 'Lobby opened for Pond Party 64. Type !flip or !points to test stream chat.', true);
+
+  // Tab 2: The Pond
+  var pondOpen = true;
+  var verifiedOnly = false;
+  var pondGames = [
+    { title: 'Feather Quest', sys: 'SNES', crc: '1A2B3C4D', scores: [{ who: 'Mia', val: 48200, v: true }, { who: 'Sam', val: 41900, v: false }] },
+    { title: 'Breadcrumb Bros.', sys: 'SNES', crc: '5E6F7A8B', scores: [{ who: 'Sam', val: 92400, v: false }, { who: 'Alex', val: 81000, v: true }] },
+    { title: 'Quack Rush', sys: 'Genesis', crc: '9C0D1E2F', scores: [{ who: 'You', val: 125400, v: true }] },
+    { title: 'Egg Stacker', sys: 'Game Boy', crc: '3A4B5C6D', scores: [{ who: 'Mia', val: 194500, v: true }, { who: 'Jordan', val: 112000, v: false }] }
+  ];
+  var activePondIdx = 0;
+
+  function renderPond() {
+    var cards = document.getElementById('pond-cards');
+    cards.innerHTML = '';
+    if (!pondOpen) {
+      cards.innerHTML = '<div class="small" style="grid-column:1/-1; padding:14px 0;">The Pond is closed. Guests see "The Pond is closed" and lose library access immediately.</div>';
+    } else {
+      pondGames.forEach(function (g, i) {
+        var card = document.createElement('div');
+        card.className = 'pond-card';
+        card.innerHTML = '<span class="sys">' + g.sys + '</span><span class="title">' + g.title + '</span>';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn ' + (activePondIdx === i ? 'main' : 'alt') + ' xs';
+        btn.textContent = '🏆 Scores (' + g.scores.length + ')';
+        btn.addEventListener('click', function () {
+          activePondIdx = i;
+          renderPond();
+          beep(560, 0.06);
+        });
+        card.appendChild(btn);
+        cards.appendChild(card);
+      });
+    }
+    renderPondScores();
+  }
+
+  function renderPondScores() {
+    var g = pondGames[activePondIdx];
+    document.getElementById('pond-score-game').textContent = g.title + ' (' + g.sys + ') · CRC32: ' + g.crc;
+    var list = document.getElementById('pond-scores');
+    list.innerHTML = '';
+    var rows = g.scores.slice().sort(function (a, b) { return b.val - a.val; });
+    if (verifiedOnly) rows = rows.filter(function (r) { return r.v; });
+    if (!rows.length) {
+      list.innerHTML = '<div class="small" style="margin-top:8px;">No matching scores yet.</div>';
+      return;
+    }
+    rows.forEach(function (r, idx) {
+      var row = document.createElement('div');
+      row.className = 'score-row';
+      row.innerHTML = '<span>#' + (idx + 1) + ' <b>' + escapeHtml(r.who) + '</b></span><span>' +
+        r.val.toLocaleString() + ' <span class="small">' + (r.v ? '✔ Verified' : 'Unverified') + '</span></span>';
+      list.appendChild(row);
+    });
+  }
+
+  document.getElementById('btn-pond-toggle').addEventListener('click', function () {
+    pondOpen = !pondOpen;
+    this.textContent = pondOpen ? 'Pond is OPEN' : 'Pond is CLOSED';
+    this.className = 'btn ' + (pondOpen ? 'main' : 'alt') + ' xs';
+    beep(pondOpen ? 680 : 320, 0.08);
+    renderPond();
+  });
+
+  document.getElementById('btn-verified-only').addEventListener('click', function () {
+    verifiedOnly = !verifiedOnly;
+    this.textContent = '✔ Verified only: ' + (verifiedOnly ? 'ON' : 'OFF');
+    renderPondScores();
+  });
+
+  document.getElementById('pond-score-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = document.getElementById('pond-score-val');
+    var v = parseInt(inp.value, 10);
+    if (!v || v < 1) return;
+    pondGames[activePondIdx].scores.push({ who: 'You', val: v, v: false });
+    inp.value = '';
+    beep(760, 0.08);
+    renderPond();
+  });
+
+  renderPond();
+
+  // Tab 3: Swan & DuckOs
+  var compMode = 'swan'; // swan | duckos
+  var swanFlipped = false;
+  var duckOsFw = 'ArkOS / dArkOS (R36S)';
+  var duckOsBtn = 'Idle';
+
+  function renderCompanion() {
+    var shell = document.getElementById('device-shell');
+    var screen = document.getElementById('device-screen');
+    var actions = document.getElementById('device-actions');
+    var explain = document.getElementById('device-explain');
+    var pkt = document.getElementById('device-pkt');
+    shell.className = 'device-shell' + (compMode === 'swan' && swanFlipped ? ' flipped' : '');
+
+    if (compMode === 'swan') {
+      screen.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+        '<b>🦢 Swan · Clamp Controller Mode</b><span class="small">Landscape · Dim-on-play</span></div>' +
+        '<div style="background:var(--bg-2); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px;">' +
+        '<div class="small">Flock online: <b>Mia</b> (in Pond Party 64) · <b>Sam</b> (idle)</div>' +
+        '<div style="margin-top:6px;">📡 Wi-Fi Beacon found: <b>Living Room Hub</b> (192.168.1.42:8080)</div></div>' +
+        '<div class="small">Hold <b>Select + Start</b> for the Guide · Buzzes when your seat is up.</div>';
+      actions.innerHTML = '';
+      var bFlip = document.createElement('button');
+      bFlip.type = 'button';
+      bFlip.className = 'btn alt xs';
+      bFlip.textContent = '🔄 Am I upside down? (Flip)';
+      bFlip.addEventListener('click', function () { swanFlipped = !swanFlipped; renderCompanion(); beep(520, 0.06); });
+      var bQr = document.createElement('button');
+      bQr.type = 'button';
+      bQr.className = 'btn main xs';
+      bQr.textContent = '📷 Simulate QR Join';
+      bQr.addEventListener('click', function () { showToast('Swan signed in with Ed25519 key & seated!'); beep(820, 0.09); });
+      actions.appendChild(bFlip);
+      actions.appendChild(bQr);
+
+      explain.innerHTML = '<b>Swan (Android &amp; Android TV / Google TV)</b> signs in using the same Ed25519 challenge-response handshake as the browser, listens to LAN UDP multicast beacons (<code>239.255.43.21:37115</code>), and opens the hub\'s lobby with <code>?join=CODE&amp;sit=1</code>.';
+      pkt.textContent = 'retroduck://join?host=192.168.1.42&port=8080&room=QUACK&sit=1';
+    } else {
+      screen.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+        '<b>🎮 DuckOs 0.1.0-alpha.2</b><span class="small">70 KB C binary · ' + escapeHtml(duckOsFw) + '</span></div>' +
+        '<div style="background:var(--bg-2); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px;">' +
+        '<div>✔ Signed in as <b>You (#A4F2-91C0)</b> · Controller-only mode</div>' +
+        '<div class="small" style="margin-top:4px;">No video stream downloaded — watching host\'s TV! Last input: <b>' + escapeHtml(duckOsBtn) + '</b></div></div>' +
+        '<div class="small">Hold <b>SELECT + START</b> for 3s to return to ' + escapeHtml(duckOsFw) + '.</div>';
+      actions.innerHTML = '';
+      ['ArkOS / dArkOS (R36S)', 'ROCKNIX / KNULLI', 'muOS', 'Onion / Miyoo', 'MinUI'].forEach(function (fw) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn ' + (duckOsFw === fw ? 'main' : 'alt') + ' xs';
+        b.textContent = fw.split(' ')[0];
+        b.addEventListener('click', function () { duckOsFw = fw; renderCompanion(); beep(500, 0.05); });
+        actions.appendChild(b);
+      });
+      var bPad = document.createElement('button');
+      bPad.type = 'button';
+      bPad.className = 'btn main xs';
+      bPad.textContent = '🎮 Send A-button packet';
+      bPad.addEventListener('click', function () {
+        duckOsBtn = 'Button A (32767)';
+        beep(740, 0.06);
+        renderCompanion();
+      });
+      actions.appendChild(bPad);
+
+      explain.innerHTML = '<b>DuckOs</b> runs on top of your handheld\'s existing firmware without touching ROMs or saves. It joins lobbies with <code>pad: true</code> and sends tiny 24-value RetroPad packets over WebSocket—ideal for weak handheld Wi-Fi.';
+      pkt.textContent = '{"t":"pad","seq":42,"v":[0,0,0,0,0,0,0,0,' + (duckOsBtn === 'Idle' ? '0' : '32767') + ',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}';
+    }
+  }
+
+  document.getElementById('btn-dev-swan').addEventListener('click', function () {
+    compMode = 'swan';
+    this.className = 'btn main xs';
+    document.getElementById('btn-dev-duckos').className = 'btn alt xs';
+    renderCompanion();
+  });
+  document.getElementById('btn-dev-duckos').addEventListener('click', function () {
+    compMode = 'duckos';
+    this.className = 'btn main xs';
+    document.getElementById('btn-dev-swan').className = 'btn alt xs';
+    renderCompanion();
+  });
+  renderCompanion();
+
+  // Tab 4: Themes
+  var themes = [
+    { id: 'retroduck', name: 'RetroDuck (Default)', colors: ['#151021', '#211a38', '#ffc21a', '#8b3bf0'] },
+    { id: 'coal', name: 'Coal', colors: ['#141416', '#232328', '#f5b027', '#6366f1'] },
+    { id: 'synthwave', name: 'Synthwave', colors: ['#120822', '#241242', '#ff2a85', '#00e5ff'] },
+    { id: 'pocket', name: 'Pocket (Handheld)', colors: ['#0f1d14', '#1b3424', '#9bbc0f', '#4ea854'] },
+    { id: 'netrunner', name: 'NetRunner', colors: ['#090608', '#181014', '#fcee0a', '#ff2a55'] }
+  ];
+  var currentTheme = 'retroduck';
+
+  function setTheme(id) {
+    currentTheme = id;
+    if (id === 'retroduck') {
+      document.documentElement.removeAttribute('data-theme');
+    } else {
+      document.documentElement.setAttribute('data-theme', id);
+    }
+    try { localStorage.setItem('retroduck-site-theme', id); } catch (e) {}
+    renderThemes();
+  }
+
+  function renderThemes() {
+    var grid = document.getElementById('theme-grid');
+    grid.innerHTML = '';
+    themes.forEach(function (t) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'theme-opt' + (currentTheme === t.id ? ' active' : '');
+      btn.innerHTML = '<div class="swatches">' + t.colors.map(function (c) {
+        return '<i style="background:' + c + '"></i>';
+      }).join('') + '</div><b>' + t.name + '</b>';
+      btn.addEventListener('click', function () {
+        setTheme(t.id);
+        beep(660, 0.06);
+        showToast('Theme switched to ' + t.name);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  document.getElementById('btn-theme-random').addEventListener('click', function () {
+    var pool = themes.filter(function (t) { return t.id !== currentTheme; });
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    setTheme(pick.id);
+    beep(720, 0.07);
+    showToast('Surprise theme: ' + pick.name);
+  });
+
+  try {
+    var savedTheme = localStorage.getItem('retroduck-site-theme');
+    if (savedTheme && themes.some(function (t) { return t.id === savedTheme; })) currentTheme = savedTheme;
+  } catch (e) {}
+  setTheme(currentTheme);
+})();
+</script>
 </body>
 </html>

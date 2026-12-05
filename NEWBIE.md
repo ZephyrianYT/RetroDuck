@@ -16,9 +16,9 @@ Something not working? Jump to [When something goes wrong](#when-something-goes-
 
 ## Which download?
 
-RetroDuck 0.5.4 comes as **one folder per system**: open the `RetroDuckWindows`, `RetroDuckLinux`, `RetroDuckMac` or
+RetroDuck 0.5.5 comes as **one folder per system**: open the `RetroDuckWindows`, `RetroDuckLinux`, `RetroDuckMac` or
 `RetroDuckDocker` folder and its `README-<System>.md` guide. This guide follows Windows; the steps in the other guides
-are the same apart from how you start it. **Already on 0.5.2 or 0.5.3?** Just press **Update…** in the RetroDuck window: your
+are the same apart from how you start it. **Already on 0.5.2, 0.5.3 or 0.5.4?** Just press **Update…** in the RetroDuck window: your
 settings, games and accounts stay. Coming from 0.5.1 or older: download it by hand (your old RetroDuck says so) and copy
 your `.env`, `cache`, library files, `roms`, `bios` and `emulators` over from the old folder.
 
@@ -38,7 +38,7 @@ your `.env`, `cache`, library files, `roms`, `bios` and `emulators` over from th
 
 ### Step 1. Unzip RetroDuck into a folder you'll keep
 
-1. Download `RetroDuck0.5.4.zip` and open its `RetroDuckWindows` folder.
+1. Download `RetroDuck0.5.5.zip` and open its `RetroDuckWindows` folder.
 2. Right-click it > **Extract All…** and pick a folder you'll keep, for example `C:\Games\RetroDuck`.
    Don't run it from inside the zip, and don't leave it somewhere you clean out, like Downloads.
 
@@ -102,6 +102,8 @@ Your games are private: only you (the **owner**) can see the whole library.
 1. Click your game and open a lobby (a **lobby** is a room for one game; friends join it later).
 2. Start the game.
 3. Plug in a controller, or use the keyboard.
+4. Need a menu? Press **☰ Guide** (or the **`** key above Tab, or hold **Select + Start**): save, load, controls,
+   picture size, old-TV look and more. Press it again to go back to the game.
 
 The **first time** you play each console, RetroDuck downloads that console's emulator piece (a "core") from the
 internet. After that it's saved on your PC.
@@ -150,8 +152,11 @@ type it. Both only work on your own network.
 - **📺 Big screen**: ☰ Menu > 📺 Big screen turns the hub into a launcher made for a TV and a controller.
 - **Let family play on their own phones**: use the [Pond](#part-5-the-pond-guests-play-on-their-own-phones). They see
   only the games you pick, never your whole library.
-- **Updates**: in the RetroDuck window, **Server → Check for updates**. Your games, accounts and settings are kept,
-  and every replaced file is backed up first.
+- **Updates**: in the RetroDuck window, **Server → Check for updates**, or ☰ Guide → ⚙ System → **Update & Restart**.
+  Your games, accounts and settings are kept, every replaced file is backed up first, and a failed update is undone
+  by itself.
+- **Moving RetroDuck to another drive**: ☰ Guide → ⚙ System → **Move RetroDuck**. It copies, checks and test-starts
+  the new copy before it deletes the old folder.
 
 ---
 
@@ -329,7 +334,7 @@ NAS](README-ADVANCED.md#10-docker-and-nas).
 2. **First start.** Swan asks **"Am I upside down?"**: if the screen is the wrong way round in your clamp, press Yes and it flips. Then press **A** on the welcome screen and follow the **calibration** (let go of the sticks, roll them around, press each button when asked). No controller yet? Choose *Skip / Calibrate later*.
 3. **Bring your account.** On the PC: RetroDuck sign-in > your account > **Save backup**. Send that file to the phone, then in Swan: ⚙ **Settings > Import a backup file**. (Or make a new account in Swan.) Keep that file private: it *is* your account (and it brings your Flock List along).
 4. **Join a game.** Press **X** (or the QR button at the top) and scan the lobby's join QR on the TV or the host's screen. Got the invite in Discord or a text instead? **Share** it to Swan, or copy it and press **Paste invite**. A Pond on the same Wi-Fi shows up by itself under *Look again*, and a flockmate's invite pops up while Swan is open. Swan signs you in by itself: nothing to type.
-5. **Quick Menu.** Hold **Select + Start** (or press both sticks in) any time: flip the screen, take a seat, scan again, or go back to Swan.
+5. **Guide.** Hold **Select + Start** (or press both sticks in) any time: take a seat, open the game's own menu, flip the screen, scan again, or go back to Swan. **LB / RB** move between Swan's screens.
 6. **Make it yours** (⚙ Settings): **🎨 Theme** (the same themes as RetroDuck), **📺 Display** (make Swan bigger for a TV, or add a border if the TV cuts off the edges), **🖼 Bezels** (a frame around games you play on the phone), **🔌 Dock check** (can this phone use a USB-C hub or show on a TV?) and **🎮 Connect a controller** (pairing steps for Xbox One, PS4, Switch Pro and Joy-Con). On the home row, **Arrange** moves or hides cards and **Add an app** puts any app there.
 7. **Your friends.** The 🪺 button at the top is your **Flock**: who's online, messages and invites. Your account counts once on every device, so friends don't see you twice.
 
@@ -350,7 +355,7 @@ NAS](README-ADVANCED.md#10-docker-and-nas).
 
 ### DuckOs on a Wi-Fi handheld (R36S, Anbernic, Miyoo, TrimUI…)
 
-1. Unzip `DuckOs-0.1.0-alpha.1.zip` (the `DuckOs` folder of the download).
+1. Unzip `DuckOs-0.1.0-alpha.2.zip` (the `DuckOs` folder of the download).
 2. Open the folder for the system your handheld runs: `arkos`, `es` (ROCKNIX, KNULLI, Batocera…), `muos`, `miyoo`
    (Onion, spruceOS) or `minui`. Copy **what's inside it** onto the handheld's card.
 3. Put your hub's address in `hub.txt` on the card (`http://<your PC's address>:8080`) and connect Wi-Fi in the

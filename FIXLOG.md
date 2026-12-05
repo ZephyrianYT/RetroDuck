@@ -1,6 +1,30 @@
-# Fix log: 1.42.0 (RetroDuck 0.5.3)
+# Fix log: 1.44.0 (RetroDuck 0.5.5)
 
-Sections 1-9 are the fixes up to 1.19.0. Section 10 covers 1.25.0 (released as 0.3.1), section 11 covers 1.26.0 (released as 0.3.3), sections 12 and 13 cover 1.26.1 and 1.26.2 (both released together as 0.3.5), section 14 covers 1.26.3 (released as 0.3.6), section 15 covers 1.27.0 (released as 0.3.7), section 16 covers 1.30.0 (released as 0.4.1) section 17 covers 1.31.0 (released as 0.4.3) and section 18 covers 1.32.0 to 1.33.2 (released as 0.4.3.2 to 0.4.4.2) section 19 covers 1.33.3 (released as RetroDuck 0.4.4.3), section 20 covers 1.34.0 and 1.35.0 (released together as RetroDuck 0.4.6; 1.33.4 / 0.4.4.4 added features only, see CHANGELOG.md), section 21 covers 1.36.0 (released as RetroDuck 0.4.7), section 22 covers 1.37.0 (released as RetroDuck 0.4.8) section 23 covers 1.38.0 (released as RetroDuck 0.4.9), section 24 covers 1.40.0 (released as RetroDuck 0.5.1), section 25 covers 1.41.0 (released as RetroDuck 0.5.2) and section 26 covers 1.42.0 (released as RetroDuck 0.5.3).
+Sections 1-9 are the fixes up to 1.19.0. Section 10 covers 1.25.0 (released as 0.3.1), section 11 covers 1.26.0 (released as 0.3.3), sections 12 and 13 cover 1.26.1 and 1.26.2 (both released together as 0.3.5), section 14 covers 1.26.3 (released as 0.3.6), section 15 covers 1.27.0 (released as 0.3.7), section 16 covers 1.30.0 (released as 0.4.1) section 17 covers 1.31.0 (released as 0.4.3) and section 18 covers 1.32.0 to 1.33.2 (released as 0.4.3.2 to 0.4.4.2) section 19 covers 1.33.3 (released as RetroDuck 0.4.4.3), section 20 covers 1.34.0 and 1.35.0 (released together as RetroDuck 0.4.6; 1.33.4 / 0.4.4.4 added features only, see CHANGELOG.md), section 21 covers 1.36.0 (released as RetroDuck 0.4.7), section 22 covers 1.37.0 (released as RetroDuck 0.4.8) section 23 covers 1.38.0 (released as RetroDuck 0.4.9), section 24 covers 1.40.0 (released as RetroDuck 0.5.1), section 25 covers 1.41.0 (released as RetroDuck 0.5.2), section 26 covers 1.42.0 (released as RetroDuck 0.5.3), section 27 covers 1.43.0 (released as RetroDuck 0.5.4) and section 28 covers 1.44.0 (released as RetroDuck 0.5.5).
+
+## 28. 1.44.0 (RetroDuck 0.5.5)
+
+No bug fixes in the hub; it adds the in-game Guide, steadier loading, Relay assist, overlay web layers, Update & Restart and Move RetroDuck (see CHANGELOG.md). Fixed in DuckOs while building this release:
+
+- **A `duck.json` holding only a name lost that name** (0.1.0-alpha.1, not yet on any device). *Cause:* the alpha.1 safety change set aside any `duck.json` without a key as broken, so a starter file `{"name":"…"}` became `duck.json.broken-<time>` and the duck was called "Duck". *Change:* a file with a name and no key keeps the name and gets a new key; a file with a broken key is still set aside and the duck comes back from `duck.json.bak`. *Found by:* the full hub test (`flock/tests/duckos_c_test.py`), which alpha.1 had not re-run.
+
+Checked: DuckOs hub test 14/14 on a test hub; a name-only `duck.json` signs in with that name; a broken one is set aside and the same key comes back from `.bak`. Swan and Sparrow APKs: same signing certificate as 0.5.4, so they install over it. Not tested: any real handheld, phone or TV.
+
+## 27. 1.43.0 (RetroDuck 0.5.4)
+
+No changes in the hub. Fixed in DuckOs before its first alpha (found by reading the code; none of it ever shipped):
+
+- **A hub that didn't answer froze the handheld's screen** for up to two minutes. *Cause:* no time limits on connecting, reading or writing. *Change:* connecting gives up after 3 s, reads and writes after 4 s, and sending waits instead of spinning.
+- **A dropped hub could end DuckOs at once.** *Cause:* on Linux, writing to a closed connection stops the program (SIGPIPE). *Change:* that signal is ignored and sends are made so it isn't raised.
+- **A weak Wi-Fi drop left the lobby silently dead.** *Change:* a quiet connection is pinged after 15 s and reopened after 30 s; a lost lobby is rejoined by itself (10 tries) and the seat is taken back; when the Flock won't connect three times DuckOs signs in again.
+- **A broken `duck.json` was replaced by a new account.** *Change:* it's kept as `duck.json.broken-<time>`, the duck comes back from `duck.json.bak`, and every save is flushed to the card before it counts.
+- **A long Flock list could write past the end of a buffer** (64 flockmates with long ids). *Change:* a bigger buffer that is never overrun.
+- **No way out when no buttons were found** (DuckOs as the ArkOS start screen). *Change:* DuckOs keeps looking for them and goes back to the OS after 20 s; holding SELECT + START for 3 s in the menu also goes back.
+- **The ArkOS installer could leave an empty start-up script** if the card was full or the write was cut short. *Change:* it checks the program runs first, writes the hook to a side file, checks it, then swaps it in with one rename; uninstall only restores a backup that is really ArkOS's own.
+- **Game file names could break the launch command** (a newline, or `$( )` in `%BASENAME%`). *Change:* such files are skipped or cleaned, and a command that would be cut off is refused.
+- **The handheld builds needed a newer system than some stock firmware has.** *Change:* both need only glibc 2.17, with large-file support for big ROM folders on 32-bit devices; the start script tries the 64-bit and 32-bit builds and several folders until one runs.
+
+Checked: DuckOs game-list test (EmulationStation, muOS, Miyoo/Onion/TrimUI, MinUI on fake cards) all pass; Ed25519 test passes; a hub that isn't there gives up in 4 s; a broken `duck.json` comes back with the same key. Not tested: the full hub test with the new network code, any real handheld, Sparrow or Swan on a real TV.
 
 ## 26. 1.42.0 (RetroDuck 0.5.3)
 
@@ -155,7 +179,7 @@ Found while testing (fixed before release):
 
 ## 20. 1.34.0 and 1.35.0 (RetroDuck 0.4.6)
 
-Words used here (duck, duckling, station, MommaDock, node): [README, The RetroDuck family](README.md#the-retroduck-family).
+Words used here (duck, duckling, station, MommaDock, node): [README, The RetroDuck family](README.md#-the-retroduck-family).
 
 - **`stop.py` ignored its arguments**: `python stop.py --help`, or any typo, stopped the running hub. *Change:* real
   options (`--instance NAME`, `--all`, `--list`); an unknown option prints the help and stops nothing; a bad duckling

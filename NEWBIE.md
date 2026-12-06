@@ -16,9 +16,9 @@ Something not working? Jump to [When something goes wrong](#when-something-goes-
 
 ## Which download?
 
-RetroDuck 0.5.5 comes as **one folder per system**: open the `RetroDuckWindows`, `RetroDuckLinux`, `RetroDuckMac` or
+RetroDuck 0.5.6 comes as **one folder per system**: open the `RetroDuckWindows`, `RetroDuckLinux`, `RetroDuckMac` or
 `RetroDuckDocker` folder and its `README-<System>.md` guide. This guide follows Windows; the steps in the other guides
-are the same apart from how you start it. **Already on 0.5.2, 0.5.3 or 0.5.4?** Just press **Update…** in the RetroDuck window: your
+are the same apart from how you start it. **Already on 0.5.2, 0.5.3, 0.5.4 or 0.5.5?** Just press **Update…** in the RetroDuck window: your
 settings, games and accounts stay. Coming from 0.5.1 or older: download it by hand (your old RetroDuck says so) and copy
 your `.env`, `cache`, library files, `roms`, `bios` and `emulators` over from the old folder.
 
@@ -38,7 +38,7 @@ your `.env`, `cache`, library files, `roms`, `bios` and `emulators` over from th
 
 ### Step 1. Unzip RetroDuck into a folder you'll keep
 
-1. Download `RetroDuck0.5.5.zip` and open its `RetroDuckWindows` folder.
+1. Download `RetroDuck0.5.6.zip` and open its `RetroDuckWindows` folder.
 2. Right-click it > **Extract All…** and pick a folder you'll keep, for example `C:\Games\RetroDuck`.
    Don't run it from inside the zip, and don't leave it somewhere you clean out, like Downloads.
 

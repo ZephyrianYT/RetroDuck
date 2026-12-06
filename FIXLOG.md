@@ -1,6 +1,15 @@
-# Fix log: 1.44.0 (RetroDuck 0.5.5)
+# Fix log: 1.45.0 (RetroDuck 0.5.6)
 
-Sections 1-9 are the fixes up to 1.19.0. Section 10 covers 1.25.0 (released as 0.3.1), section 11 covers 1.26.0 (released as 0.3.3), sections 12 and 13 cover 1.26.1 and 1.26.2 (both released together as 0.3.5), section 14 covers 1.26.3 (released as 0.3.6), section 15 covers 1.27.0 (released as 0.3.7), section 16 covers 1.30.0 (released as 0.4.1) section 17 covers 1.31.0 (released as 0.4.3) and section 18 covers 1.32.0 to 1.33.2 (released as 0.4.3.2 to 0.4.4.2) section 19 covers 1.33.3 (released as RetroDuck 0.4.4.3), section 20 covers 1.34.0 and 1.35.0 (released together as RetroDuck 0.4.6; 1.33.4 / 0.4.4.4 added features only, see CHANGELOG.md), section 21 covers 1.36.0 (released as RetroDuck 0.4.7), section 22 covers 1.37.0 (released as RetroDuck 0.4.8) section 23 covers 1.38.0 (released as RetroDuck 0.4.9), section 24 covers 1.40.0 (released as RetroDuck 0.5.1), section 25 covers 1.41.0 (released as RetroDuck 0.5.2), section 26 covers 1.42.0 (released as RetroDuck 0.5.3), section 27 covers 1.43.0 (released as RetroDuck 0.5.4) and section 28 covers 1.44.0 (released as RetroDuck 0.5.5).
+Sections 1-9 are the fixes up to 1.19.0. Section 10 covers 1.25.0 (released as 0.3.1), section 11 covers 1.26.0 (released as 0.3.3), sections 12 and 13 cover 1.26.1 and 1.26.2 (both released together as 0.3.5), section 14 covers 1.26.3 (released as 0.3.6), section 15 covers 1.27.0 (released as 0.3.7), section 16 covers 1.30.0 (released as 0.4.1) section 17 covers 1.31.0 (released as 0.4.3) and section 18 covers 1.32.0 to 1.33.2 (released as 0.4.3.2 to 0.4.4.2) section 19 covers 1.33.3 (released as RetroDuck 0.4.4.3), section 20 covers 1.34.0 and 1.35.0 (released together as RetroDuck 0.4.6; 1.33.4 / 0.4.4.4 added features only, see CHANGELOG.md), section 21 covers 1.36.0 (released as RetroDuck 0.4.7), section 22 covers 1.37.0 (released as RetroDuck 0.4.8) section 23 covers 1.38.0 (released as RetroDuck 0.4.9), section 24 covers 1.40.0 (released as RetroDuck 0.5.1), section 25 covers 1.41.0 (released as RetroDuck 0.5.2), section 26 covers 1.42.0 (released as RetroDuck 0.5.3), section 27 covers 1.43.0 (released as RetroDuck 0.5.4), section 28 covers 1.44.0 (released as RetroDuck 0.5.5) and section 29 covers 1.45.0 (released as RetroDuck 0.5.6).
+
+## 29. 1.45.0 (RetroDuck 0.5.6)
+
+Mostly new stream features (see CHANGELOG.md). Fixed and hardened while building them:
+
+- **Overlay web layers and the gamepadviewer frame stayed empty.** *Cause:* the overlay page is cross-origin isolated (COEP `require-corp`), so the browser refused frames from sites that don't opt in. *Change:* those frames load as credentialless frames; there are now 3 web layers instead of 2.
+- **Hardening:** a web layer can't point at `localhost.` (trailing dot); folder paths sent to the Guide's path tools can't start with `-`; Move RetroDuck refuses a folder with a junction or symlink inside (it would have copied what the link points to).
+
+Checked: every test in `tests/` passes on a fresh test hub (overlay studio, live, web layers, broadcast, wizard, streamer overlay, trust, relay assist, seats, Swan contract, MommaDock / SeaDuck / Tether). Not tested: a real second PC, real OBS, real cameras, a real tunnel, a real handheld for Duck View.
 
 ## 28. 1.44.0 (RetroDuck 0.5.5)
 

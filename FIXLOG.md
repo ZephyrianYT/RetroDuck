@@ -1,6 +1,30 @@
-# Fix log: 1.45.0 (RetroDuck 0.5.6)
+# Fix log: 1.47.0 (RetroDuck 0.6.0)
 
-Sections 1-9 are the fixes up to 1.19.0. Section 10 covers 1.25.0 (released as 0.3.1), section 11 covers 1.26.0 (released as 0.3.3), sections 12 and 13 cover 1.26.1 and 1.26.2 (both released together as 0.3.5), section 14 covers 1.26.3 (released as 0.3.6), section 15 covers 1.27.0 (released as 0.3.7), section 16 covers 1.30.0 (released as 0.4.1) section 17 covers 1.31.0 (released as 0.4.3) and section 18 covers 1.32.0 to 1.33.2 (released as 0.4.3.2 to 0.4.4.2) section 19 covers 1.33.3 (released as RetroDuck 0.4.4.3), section 20 covers 1.34.0 and 1.35.0 (released together as RetroDuck 0.4.6; 1.33.4 / 0.4.4.4 added features only, see CHANGELOG.md), section 21 covers 1.36.0 (released as RetroDuck 0.4.7), section 22 covers 1.37.0 (released as RetroDuck 0.4.8) section 23 covers 1.38.0 (released as RetroDuck 0.4.9), section 24 covers 1.40.0 (released as RetroDuck 0.5.1), section 25 covers 1.41.0 (released as RetroDuck 0.5.2), section 26 covers 1.42.0 (released as RetroDuck 0.5.3), section 27 covers 1.43.0 (released as RetroDuck 0.5.4), section 28 covers 1.44.0 (released as RetroDuck 0.5.5) and section 29 covers 1.45.0 (released as RetroDuck 0.5.6).
+Sections 1-9 are the fixes up to 1.19.0. Section 10 covers 1.25.0 (released as 0.3.1), section 11 covers 1.26.0 (released as 0.3.3), sections 12 and 13 cover 1.26.1 and 1.26.2 (both released together as 0.3.5), section 14 covers 1.26.3 (released as 0.3.6), section 15 covers 1.27.0 (released as 0.3.7), section 16 covers 1.30.0 (released as 0.4.1) section 17 covers 1.31.0 (released as 0.4.3) and section 18 covers 1.32.0 to 1.33.2 (released as 0.4.3.2 to 0.4.4.2) section 19 covers 1.33.3 (released as RetroDuck 0.4.4.3), section 20 covers 1.34.0 and 1.35.0 (released together as RetroDuck 0.4.6; 1.33.4 / 0.4.4.4 added features only, see CHANGELOG.md), section 21 covers 1.36.0 (released as RetroDuck 0.4.7), section 22 covers 1.37.0 (released as RetroDuck 0.4.8) section 23 covers 1.38.0 (released as RetroDuck 0.4.9), section 24 covers 1.40.0 (released as RetroDuck 0.5.1), section 25 covers 1.41.0 (released as RetroDuck 0.5.2), section 26 covers 1.42.0 (released as RetroDuck 0.5.3), section 27 covers 1.43.0 (released as RetroDuck 0.5.4), section 28 covers 1.44.0 (released as RetroDuck 0.5.5), section 29 covers 1.45.0 (released as RetroDuck 0.5.6), section 30 covers 1.46.0 (released as RetroDuck 0.5.7) and section 31 covers 1.47.0 (released as RetroDuck 0.6.0).
+
+## 31. 1.47.0 (RetroDuck 0.6.0)
+
+Mostly new features (see CHANGELOG.md). What was checked or hardened on the way:
+
+- **Older hosts and the new input frame.** Guests send the longer v2 controller frame (analog triggers, motion, touch) only to a host that says it reads it, and only while one of those values is set. An older host never sees one (it would count it as garbage and could cut the guest off). Relays and Tether docks keep carrying v1.
+- **Motion server (DSU) stays on this computer.** It listens on `127.0.0.1:26760` only, answers only this computer, checks every packet's CRC, caps clients, starts only on the first motion from a guest, and stays off with one log line when DS4Windows / BetterJoy already use the port. Web-page lobbies never feed it.
+- **Arcade encoder keys and browser shortcuts.** Ctrl and Alt count as arcade buttons only as the key itself (P1 button 1 / 2) and only with the setting on; Ctrl+C and friends still work.
+- **Lag map privacy.** Only account IDs, milliseconds and loss % go in or out (no addresses, names or lobbies), only for signed-in members of that Pond, 12 IDs per question, entries fade after 30 minutes, and nothing goes over Pond links.
+- **Relay budget** is checked by the hub itself (one lobby while seated, two while watching), not only by the host's page.
+- **Setup downloads** (`setup/getstuff.py`, `/api/get/*`): owner only, on the hub's own computer (loopback address, localhost Host, not cross-site, no proxy headers, custom header on POST). Downloads only from each item's official host over HTTPS, redirects checked before connecting; publisher SHA-256 or a clean Defender scan required; zip and 7z entries with absolute, drive or `..` paths, links and junctions refused; 400 MB cap; emulator folders with the user's own files never touched. Found while testing: the hub's game list didn't show new free games until restart (now refreshed when a download job ends), and the sign-in page dropped the installer's owner link on its way back (kept now, only that exact form).
+- **One-time owner link** (`/api/owner/claim`): a random 24-byte token from `launch.py --setup` in the hub's environment only (removed before any emulator or app starts), opened as a `#claim=` fragment (never sent to servers or logs), used once, within 30 minutes, only while `ADMIN_KEYS` is empty, and only from this computer with the custom header; a forged Host (DNS rebinding) or another site's request is refused.
+
+Checked: tests/getstuff-test.mjs (offline + test hub, 44 checks), real downloads of melonDS, PPSSPP, Flycast, Dolphin, RetroArch + 15 cores, C-BIOS and the free games into a scratch folder (all found by apps.py), 121 browser-console files, tests/dsu-test.mjs 40/40, tests/tvmode-test.mjs 20/20, tests/vformation-test.mjs 28/28, relay-assist (with a test hub, new budget checks), pond-federation, mommadock-admin, tether-fanout, input-transport, trust, seaduck, Swan contract 88/88. Not tested: real wheels, encoders, phones sending motion, emulators reading the motion server, a real Xbox / PlayStation / TV, relays between real homes.
+
+## 30. 1.46.0 (RetroDuck 0.5.7)
+
+Mostly the simple pass (see CHANGELOG.md). Fixed and hardened while building it:
+
+- **The hub quit on Linux with IPv6 switched off.** *Cause:* the start check asked `::1` even when the system has no IPv6, timed out, and reported the port as taken. *Change:* when IPv6 can't be used, only `127.0.0.1` is asked.
+- **Docker download:** its guides linked to the emulator notes (`emulators/README.md` and others) that weren't in the Docker package. They are now.
+- **Hardening:** the setup wizard's free-space check (`/api/space`) answers only the owner on the hub's own computer, refuses anything that came through a proxy or tunnel, and returns numbers only (no folder paths); its folder count never follows links and stops after 90 s. Updating an older install moves the old top-level docs out with a backup, so a rollback puts them back.
+
+Checked: tests/welcome-test.mjs 28/28 and the Swan contract 88/88 on a test hub; every per-system download has no broken links; update + rollback on a copy of a 0.5.6 install. Not tested: real Linux, Mac and Docker machines; real phones, TV boxes and handhelds.
 
 ## 29. 1.45.0 (RetroDuck 0.5.6)
 
@@ -8,6 +32,8 @@ Mostly new stream features (see CHANGELOG.md). Fixed and hardened while building
 
 - **Overlay web layers and the gamepadviewer frame stayed empty.** *Cause:* the overlay page is cross-origin isolated (COEP `require-corp`), so the browser refused frames from sites that don't opt in. *Change:* those frames load as credentialless frames; there are now 3 web layers instead of 2.
 - **Hardening:** a web layer can't point at `localhost.` (trailing dot); folder paths sent to the Guide's path tools can't start with `-`; Move RetroDuck refuses a folder with a junction or symlink inside (it would have copied what the link points to).
+
+- **DuckOs: a big hub message split over several WebSocket frames could be read as text** (alpha.2). *Cause:* a binary continuation frame went to the text handler. *Change:* continuation frames keep the type of the frame that started the message (alpha.3, needed for Duck View's pictures). *Found by:* `flock/tests/duckos_view_test.py`.
 
 Checked: every test in `tests/` passes on a fresh test hub (overlay studio, live, web layers, broadcast, wizard, streamer overlay, trust, relay assist, seats, Swan contract, MommaDock / SeaDuck / Tether). Not tested: a real second PC, real OBS, real cameras, a real tunnel, a real handheld for Duck View.
 

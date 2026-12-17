@@ -23,7 +23,7 @@ Nothing for friends to install, and your games never leave your PC.</p>
 
 <p align="center">🪟 Windows · 🐧 Linux / Steam Deck / Bazzite · 🍎 macOS · 🐳 Docker / NAS · 🦢 Android · 📺 TV boxes · 🎮 Wi-Fi handhelds</p>
 
-> **New in RetroDuck 0.5.6:** 🎬 the **Overlay Studio**: one window for your whole stream (game, overlay, cameras, widgets) with a setup wizard and a join QR you can drag anywhere; 📡 a **second PC** shows the overlay and the game in its OBS with no capture card; 🦆📺 **Duck View** puts the game on DuckOs handhelds. (0.5.5 brought the in-game ☰ Guide, Relay assist and web layers on the overlay.)
+> **New in RetroDuck 0.6.0:** 📥 a **one-click installer** (*Install RetroDuck*) whose setup wizard downloads emulators from their official sites, free games and free BIOS replacements, each checked first; 🎮 **Controllers 2.0** (wheel + pedals as one player, analog triggers, phone motion and touch for Wii / Switch / 3DS games, 4-player arcade encoders); 📺 **TV & console browsers** (📱 invite QR, a Back-button guard, PlayStation / Xbox browser fixes); 🪿 **V-Formation** (smarter relays from the Pond's lag map). (0.5.7 brought the setup wizard and the simple view.)
 
 ## ✨ Why you'll love it
 
@@ -55,7 +55,7 @@ Never done anything like this? [NEWBIE.md](NEWBIE.md) walks you through it, one 
 | --- | --- | --- |
 | 💻 **Any browser** | Open the invite link. Chrome or Edge, keyboard or any controller. | ✅ |
 | 🦢 **Swan** (Android) | A phone in a clamp controller becomes a RetroDuck handheld: scan the lobby's QR and you're in. Also on Android TV / Google TV boxes. | 🧪 alpha |
-| 🎮 **DuckOs** | Wi-Fi handhelds (R36S, Anbernic, Miyoo, TrimUI…): take Flock invites and be a controller. | 🧪 alpha |
+| 🎮 **DuckOs** | Wi-Fi handhelds (R36S, Anbernic, Miyoo, TrimUI…): take Flock invites, be a controller and see the game (🦆📺 Duck View). | 🧪 alpha |
 | 🐦 **Sparrow** | Old or fake-spec Android phones and tablets (Android 5.0+, 300 KB): be a controller. | 🧪 alpha |
 
 ---
@@ -116,7 +116,7 @@ RetroDuck grew from one hub into a small family of parts that work together, fro
 
 ## 📦 Pick your system
 
-The all-systems download `RetroDuck0.5.6.zip` has one folder per system. Open **only yours**: each has just the launchers for
+The all-systems download `RetroDuck0.6.0.zip` has one folder per system. Open **only yours**: each has just the launchers for
 that system and its own step-by-step guide, `README-<System>.md` (install, games, emulators, friends, OBS,
 **updating**, trouble).
 
@@ -127,7 +127,7 @@ that system and its own step-by-step guide, `README-<System>.md` (install, games
 | `RetroDuckMac` | macOS | `RetroDuck.command` | `RetroDuck.command` asks at start, or the window |
 | `RetroDuckDocker` | NAS, Unraid, home server, VPS | `docker compose up -d --build` | download the new Docker zip, rebuild |
 | `Swan` | Android phones in a clamp controller, Android TV boxes; `Swan/OldDevices` = 🐦 Sparrow for old devices | the APK | install the new APK over the old one |
-| `DuckOs` | Wi-Fi handhelds (ArkOS, ROCKNIX, muOS, Onion, MinUI…) | `DuckOs-0.1.0-alpha.2.zip` | copy the new DuckOs folder over the old one |
+| `DuckOs` | Wi-Fi handhelds (ArkOS, ROCKNIX, muOS, Onion, MinUI…) | `DuckOs-0.1.0-alpha.3.zip` | copy the new DuckOs folder over the old one |
 
 **Why separate?** Every system starts, finds emulators and updates differently (a Windows window, a Linux terminal
 on a read-only Bazzite, a Mac that blocks unsigned scripts, a container that must not rewrite itself). One mixed
@@ -185,9 +185,9 @@ Every emulator, its folder and its quirks: [emulators/README.md](emulators/READM
 
 Turn on **Streamer Mode** in a Co-op lobby: viewers wait in line and take turns in the seats (↻ Rotate, 👑 winner stays, optional turn timer), and 🎲 **viewer effects** let them spend points on things like inverted controls or an upside-down screen.
 
-For OBS: **☰ → 📺 OBS overlay** gives you one Browser Source URL with **the game itself**, the players, a clock, pop-ups and your **Twitch or YouTube chat** (read-only, no login), where chat can fire effects with `!flip`, `!mirror`… There's also a control dock for OBS and a 🪟 **pop-out window** for apps that capture a window instead. Full guide: [docs/OBS-STREAMING.md](docs/OBS-STREAMING.md).
+For OBS: **☰ → 📺 OBS overlay** opens the 🎬 **Overlay Studio** (new in 0.5.6): one window with **the game itself**, the players, a clock, pop-ups, up to 2 cameras, your alerts and your **Twitch or YouTube chat** (read-only, no login), where chat can fire effects with `!flip`, `!mirror`… Pick one of 5 ready scenes or 🎨 Custom, save up to 12 layouts, and copy one Browser Source URL for OBS; the first time, a short wizard sets up your channel, blocked words and the join QR. **📡 Second PC** (off until you switch it on): stream from another computer on your home network, game picture and sound included, no capture card. There's also a control dock for OBS and a 🪟 **pop-out window** for apps that capture a window instead. Full guide: [docs/OBS-STREAMING.md](docs/OBS-STREAMING.md).
 
-**Join QR and chat bot (new in 0.5.1).** The overlay can show a **join QR** while seats are open: viewers scan it and land in your lobby **taking a seat** (or the line, when it's full). Pick a preset in the OBS dialog (🔳 **Bottom-Left QR**, 🛋 **Couch**, 🕹 **Arcade**, or 🎨 **Custom**, where the customizer lets you move every box and add up to 3 PNG pictures and, **new in 0.5.5**, 2 web layers such as an alerts box or a chat widget), press **Force QR** to show it any time, and copy the ready-made **`!join`** command for Nightbot or StreamElements. Both use your hub's **public address** (🌍 Internet link), never your home address.
+**Join QR and chat bot (new in 0.5.1).** The overlay can show a **join QR** while seats are open: viewers scan it and land in your lobby **taking a seat** (or the line, when it's full). Drag it anywhere on the Studio's stage (it snaps to corners and never covers the game) or pick a corner; **Persistent** keeps a small QR badge in game while a seat is open (new in 0.5.6). 🎨 **Custom** lets you move every box and add up to 3 PNG pictures and 3 web layers such as an alerts box or a chat widget. Press **Force QR** to show it any time, and copy the ready-made **`!join`** command for Nightbot or StreamElements. Both use your hub's **public address** (🌍 Internet link), never your home address.
 
 ---
 
@@ -214,9 +214,9 @@ already runs (it never replaces your emulators, games or saves). Sign in with yo
 | Onion, spruceOS, stock Miyoo / TrimUI | `miyoo` | Apps > **DuckOs** |
 | MinUI / NextUI | `minui` | Tools > **DuckOs** |
 
-It's in the `DuckOs` folder of the download (`DuckOs-0.1.0-alpha.2.zip` + its README). Stuck? Hold SELECT + START
+It's in the `DuckOs` folder of the download (`DuckOs-0.1.0-alpha.3.zip` + its README). Stuck? Hold SELECT + START
 for 3 s and you're back in your own system. The handheld's Wi-Fi is weak, so DuckOs sends only your buttons (a few
-dozen bytes). *Alpha: built and tested on a PC, not yet on a real handheld; send `duckos.log` if something goes wrong.*
+dozen bytes); **🦆📺 Duck View** (new in 0.5.6, alpha.3) shows a friend's browser game on the handheld's screen as small pictures (no sound yet; Settings → Duck View turns it off). *Alpha: built and tested on a PC, not yet on a real handheld; send `duckos.log` if something goes wrong.*
 
 **🐦 Sparrow** is for old or fake-spec Android devices (that "16 GB, Android 15" tablet that turned out to be a 2017
 chip): Android 5.0+, 300 KB, a controller for RetroDuck lobbies plus a check of what the device really is. In

@@ -1,5 +1,66 @@
 # Changelog
 
+## 1.47.0 - 2026-12-16
+
+Released as **RetroDuck 0.6.0**: the next big update the community asked for once they'd played enough of 0.5.
+Three parts: **🎮 Controllers 2.0** (wheels + pedals as one player, analog triggers, phone motion and touch for
+Wii / Switch / 3DS games through a motion server, 4-player arcade encoders), **📺 TV & console browsers** (invite QR on
+the TV, a Back-button guard, PlayStation and Xbox browser fixes) and **🪿 V-Formation** (relay assist learns from the
+Pond's lag map and gives everyone a relay budget). Plus a **📥 one-click installer**: double-click *Install RetroDuck*
+and the setup wizard downloads emulators (official sites only), free games and free BIOS replacements for you, each
+checked first. New options sit behind ⚙ Show advanced features; nothing new is switched on for you except the QR and
+the Back guard.
+
+📥 **One-click install + Get emulators & free games** (community: "a single click installer that walks us through it"):
+- **Install RetroDuck** (`Install RetroDuck.bat` on Windows, `install.sh` on Linux, `Install RetroDuck.command` on Mac): checks Python and Node.js (asks first, official sites, every download checked), offers the desktop shortcut, starts RetroDuck and opens the setup wizard with a **one-time owner link**, so whoever runs it on that PC is the owner right away (no digging the owner password out of `.env`). The link works once, for 30 minutes, only on that computer and only while no owner key is set.
+- New wizard step **📥 Get emulators & free games** (also ☰ Menu > 📥 Get emulators & free games, owner on the hub's own PC):
+  - **PC emulators** from each project's own official download: PCSX2, Dolphin, PPSSPP, melonDS, Azahar, Cemu, RPCS3, xemu, Xenia Canary, Flycast, VBA-M, shadPS4, Vita3K, RetroArch + the RetroArch cores RetroDuck uses. Windows gets all of them; Linux gets the AppImages that projects publish; macOS links to each site. They go into `emulators/<name>/`, only when that folder is empty, and RetroDuck finds them at once. A folder with your own emulator is never touched; updating RetroDuck's own copy unpacks over it and keeps your settings and saves.
+  - **Free games** whose authors allow sharing (GPL / zlib homebrew: Libbet and the Magic Floor, µCity, Nova the Squirrel, Thwaite, Concentration Room, and the 240p Test Suite for GB / NES / GBA), into your library's `free-games` folder with an ABOUT file naming each license and source.
+  - **Free BIOS**: C-BIOS (the open-source MSX BIOS) for RetroArch's blueMSX core. The wizard lists the free BIOS replacements already built into emulators (PlayStation in the browser, DS, Dreamcast, GBA, Amiga) and links Sony's own free PS3 and PS Vita system software pages. Never offered: console BIOS / key / firmware dumps, commercial games, and Switch emulators (their main projects were shut down after legal action; one you install yourself still works).
+  - **Browser consoles for offline play**: download every browser-console part now (about 130 MB, the same pinned checksums as on first use) for LAN parties without internet.
+  - **Every download is checked**: only HTTPS from the project's own site (redirects too); the publisher's SHA-256 must match (GitHub publishes one for each release file, games and BIOS are pinned); a file with no published checksum (Dolphin, RetroArch) must pass a Microsoft Defender scan, and Windows scans everything anyway. Archives with unsafe paths or links are refused. No message shows folder paths.
+
+🎮 **Controllers 2.0** (first part of 0.6.0):
+- 🔗 **Group controllers** (Settings > Sound, controls & stream > 🔗 Group, advanced): a wheel, its pedals and a shifter are separate USB devices and used to take P1, P2 and P3. Tick them, press *Make one player*, and they share one seat. Saved in this browser only.
+- 🏁 **Analog triggers**: L2/R2 now carry how far they're pressed (real triggers, and wheel pedals learned in 🎸 Instruments as analog L2/R2), for guests too. The virtual Xbox / Linux pads get the full 0-255 range instead of on/off.
+- 📳 **Phone motion + 👆 touch** for Wii, Wii U, Switch, DS and 3DS hosts: guests on a phone tap 📳 Motion to send tilt and turns, and a tap on the game picture counts as a touch screen press. Off until tapped; iPhones ask first.
+- 🎮 **Motion server (DSU / cemuhook)**: the host's hub passes those to Cemu, Dolphin, Ryujinx and Azahar on `127.0.0.1:26760` (this computer only). It starts on the first motion from a guest and stays off if DS4Windows / BetterJoy already use that port. Set the emulator's motion source to "DSU / CemuhookUDP" on 127.0.0.1:26760 once; RetroDuck never changes emulator settings by itself.
+- 🕹 **Arcade encoder keys** (Settings, advanced): MAME's default keys, so one I-PAC / Xin-Mo style encoder drives up to 4 players (buttons 1-6, coin, start per player), with ⇄ Swap P1/P2.
+- Input frame v2 (24 RetroPad values + an 11-value tail): sent only to hosts that read it and only while a tail value is set, so older hosts, relays and Tether docks keep getting v1.
+- Not tested yet with real wheels, pedals, encoders, phones or emulators reading DSU (motion axis directions may need flipping).
+
+📺 **TV & console browsers** (0.6.0 part C):
+- 📱 **Invite QR**: a 📱 QR button in the lobby and in the game bar shows the invite link as a big QR code (the lobby password is never in it). On TVs, consoles and the big screen, the lobby shows a small QR by itself.
+- ↩ **Back guard**: in a lobby or a game, the first Back press (Circle on PlayStation, B on Xbox, a TV remote's Back, a mouse's back button) only warns; a second one within 3 s leaves properly, with the same questions as the Leave button.
+- 🎮 **PlayStation browser**: its controller only sends arrows + ✕ (Enter), so ✕ is now the jump / confirm button for P1 instead of Start. One-time tip explains the limits.
+- 🎮 **Xbox browser**: asks Edge for real controller input where it supports it, plus a one-time tip about game controls.
+- TVs and consoles get bigger buttons and a clear focus ring (`<html data-screen>`).
+- Not tested on a real Xbox, PlayStation, smart TV or TV box (detection is by browser name only).
+
+🪿 **V-Formation** (0.6.0 part B, grows Relay Assist):
+- **Lag map on the Pond**: when your hub has a MommaDock and you're a member of its Pond, the host page shares how fast the links in its lobby were (account IDs + milliseconds only, no addresses) and reads what the Pond already knows. Relay assist then tries a pair that is known to be fast first and skips pairs known to be slow or lossy. Members only; entries fade after 30 minutes; never sent to linked Ponds.
+- **Relay budget per person**: nobody is asked to relay in more lobbies than they can carry: 1 while they play, 2 while they watch. The hub checks it across all its lobbies, and the Pond's lag map adds lobbies on other hubs of the Pond.
+- Same trust rules as before: own duck key (never a Guest Pass), both players opt in, the host switches it on. With Tether on, the MommaDock already passes the stream to everyone (no re-encode), so guest relays stay off there.
+- Not tested on real networks yet (all checks ran on one PC).
+
+## 1.46.0 - 2026-12-13
+
+Released as **RetroDuck 0.5.7**: the simple release. The community said RetroDuck had become too complicated, so every
+part of it now starts simple: a short **setup wizard** on first start (with how much space emulators and games need),
+a **simple view** with the advanced features one switch away (nothing was removed), plainer names, and downloads that
+open with one **START-HERE.txt**. Swan, Sparrow, DuckOs and MommaDock got the same treatment.
+
+- 🧭 **Setup wizard + simple view** (community: "too complicated"). New users get a short click-through: how much space RetroDuck, emulators and games need (with this PC's free space), what you want to do (join / host / stream), your game folders, which emulators are ready, and how friends join. Reopen it from ☰ Menu > 🧭 Setup wizard. The hub starts in a **simple view**; ☰ > ⚙ Show advanced features brings back streaming tools, link cable, races, shuffle, instruments, cheats and the rest (nothing was removed). Existing users keep everything and get a one-time hint.
+- 🏷 Plainer names: 🌊 **Open games** (the Pond), 👥 **Friends** (your Flock List).
+- 📦 Per-system downloads open with a short **START-HERE.txt** (what to double-click, the space it needs); the long docs moved into `docs/`. Updating an older install tidies the old copies away (and a rollback puts them back).
+
+- 🐛 **☰ Guide fixes.** With EmulatorJS's own ⛶ fullscreen button the Guide opened invisibly (only the player box was fullscreen) and held every controller, so the game looked frozen: it now follows that fullscreen box and draws above its menu bar. Opening it right after closing it could hide it a moment later; the slide-in sometimes skipped or half-drew on slower browsers; older browsers without `color-mix()` (TV boxes, old Android WebViews) drew the tabs see-through. All fixed.
+- 🕹 **Fight sticks / arcade pads.** 🎸 Instruments (and Guide > Controls > 🕹 Set up a controller's buttons) has a **Fight stick** setup: press the stick directions and each button once and they land where an official Xbox / PlayStation fight stick has them (top row X Y RB LB, bottom row A B RT LT). 3- and 4-button pads skip the extra buttons. Saved per device in this browser; works in lobbies and on the host's PC.
+- 🦢 **Swan 0.5.7 / 🐦 Sparrow 0.2.2:** the same setup wizard (with the phone's free space) and simple mode; plain names first; join cards no longer show IP addresses.
+- 🦆🎮 **DuckOs 0.1.0-alpha.5:** a setup wizard driven by the pad (find your games PC on the Wi-Fi, join or watch), a simple menu, stricter checks on everything it reads from the network, and an optional `access.txt` for hubs with an access code.
+- 🐛 **Linux with IPv6 switched off** (some TV boxes and servers): the hub no longer quits with a false "port 8080 is already used on ::1".
+- 📺 **TV-box appliance mode (experimental, off unless `RD_BOX=1` on Linux):** a first-run screen for Wi-Fi, Bluetooth controllers, storage and power on a Linux TV box that boots straight into Big Screen. Only the box's own screen can use it.
+
 ## 1.45.0 - 2026-12-06
 
 Released as **RetroDuck 0.5.6**: the stream release. The 📺 OBS overlay button now opens the **Overlay Studio**, one window for the whole stream (game, overlay, cameras, widgets) with a first-run setup wizard and a smarter join QR; a **second PC** can show the overlay *and* the game itself in its OBS without a capture card; and DuckOs handhelds get a first look at the game with **Duck View**. Coming from 0.5.2 to 0.5.5: just press **Update** (your settings, library, saves and keys stay).
@@ -11,6 +72,7 @@ Released as **RetroDuck 0.5.6**: the stream release. The 📺 OBS overlay button
 - 🎬 **Overlay Studio (new): one window for the whole stream.** `/overlay/studio` (OBS overlay > Streamer Mode > 🎬 Studio, or the customizer) puts the game (the RetroDuck browser game, or an emulator window you pick), the RetroDuck overlay, up to 2 cameras (16:9, 4:3, square or circle; solid, neon, animated gradient or CRT borders) and up to 3 widget frames (alerts, events, chat) on one 1920x1080 stage, so OBS only captures one window. Edit mode (drag + resize on a grid) and Play mode (F8), 5 looks (Classic, Arcade CRT, Glass, Cyberpunk, Broadcast) with colors and a font from your PC, test buttons (4-player join, game started, mock alert), profile export/import (.json) and a see-through Browser Source version (`transparent=1`). Controllers reach an emulator behind it when the emulator has background input on; keyboard keys are not forwarded.
 - 🐛 Fix: overlay web layers and the gamepadviewer frame were refused by the browser (the overlay is cross-origin isolated): they now load as credentialless frames. Web layers: 3 instead of 2.
 - 🦆📺 **Duck View (basic, new, not yet tested on a real handheld).** A DuckOs handheld in a lobby now sees the game too, not just the lobby screen: the host's page sends the browser game as small pictures (JPEG, up to 640x480, about 20 a second) over the hub connection the handheld already has, and DuckOs (0.1.0-alpha.3) shows them as big as the screen allows, with crisp whole-number scaling when it fits. Only the host can send them, only real JPEG pictures pass, at most 30 a second; a slow handheld skips pictures instead of falling behind, and buttons keep going to the host as before. Settings → Duck View turns it off. Browser games only for now (not native emulators), no sound yet.
+- 🦆🎮 **DuckOs 0.1.0-alpha.3** in the download (`DuckOs` folder): Duck View, and a big hub message that arrives in several WebSocket pieces is no longer misread.
 - 🔒 Hardening: an overlay web layer can't point at "localhost." (with a trailing dot) any more; folder paths sent to the Guide's path tools can't start with "-"; Move RetroDuck refuses to copy a folder that has a linked folder (junction / symlink) inside, which would have copied what the link points to.
 
 ## 1.44.0 - 2026-12-04

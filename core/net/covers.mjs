@@ -10,8 +10,14 @@ import fs from "node:fs";
 import path from "node:path";
 
 const BASE = "https://thumbnails.libretro.com/";
+// 2026-11-27: thumbnails.libretro.com went empty (every console folder answers 404). The same images live in
+// libretro's own GitHub repos (github.com/libretro-thumbnails/<playlist with spaces as _>), so those come first and
+// the old site is only a fallback.
+const GH_RAW = "https://raw.githubusercontent.com/libretro-thumbnails/";
+const GH_API = "https://api.github.com/repos/libretro-thumbnails/";
+const ghRepo = pl => encodeURIComponent(pl.replace(/ /g, "_"));
 const UA = "RetroHub (self-hosted game hub)";
-// Retro Hub console -> libretro playlist name. Game Boy / Color, Neo Geo Pocket (Color) and WonderSwan (Color) by extension.
+// RetroDuck console -> libretro playlist name. Game Boy / Color, Neo Geo Pocket (Color) and WonderSwan (Color) by extension.
 const PLAYLISTS = {
   nes: "Nintendo - Nintendo Entertainment System", snes: "Nintendo - Super Nintendo Entertainment System", n64: "Nintendo - Nintendo 64",
   gb: "Nintendo - Game Boy", gbc: "Nintendo - Game Boy Color", gba: "Nintendo - Game Boy Advance", nds: "Nintendo - Nintendo DS",
@@ -40,7 +46,8 @@ const REGION_PREF = ["(USA)", "(USA, Europe)", "(World)", "(Europe)", "(Japan, U
 const IMG_MAGIC = [[0x89, 0x50, 0x4e, 0x47], [0xff, 0xd8, 0xff], [0x52, 0x49, 0x46, 0x46]];   // png, jpeg, webp (RIFF)
 const imgExt = b => b[0] === 0x89 ? "png" : b[0] === 0xff ? "jpg" : b[0] === 0x52 && b.slice(8, 12).toString() === "WEBP" ? "webp" : null;
 
-export function createCovers({ cacheDir, log = console, onChange = () => {} }) {
+// download: false = only read the cache (a duckling reads the covers its main hub downloads).
+export function createCovers({ cacheDir, log = console, onChange = () => {}, download = true }) {
   const dir = path.join(cacheDir, "covers");
   fs.mkdirSync(dir, { recursive: true });
   const settingsFile = path.join(dir, "settings.json");
@@ -76,10 +83,28 @@ export function createCovers({ cacheDir, log = console, onChange = () => {} }) {
     if (e && Date.now() - e.at < 7 * 86400e3) return e.names;
     const f = path.join(dir, `_list-${safe(pl)}.json`);
     try { const st = fs.statSync(f); if (Date.now() - st.mtimeMs < 7 * 86400e3) { const names = JSON.parse(fs.readFileSync(f, "utf8")); listings.set(pl, { at: st.mtimeMs, names }); return names; } } catch {}
-    const r = await fetch(`${BASE}${encodeURIComponent(pl)}/Named_Boxarts/`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) });
-    if (!r.ok) throw new Error(`thumbnails.libretro.com answered ${r.status}`);
-    const html = await r.text();
-    const names = [...html.matchAll(/href="([^"?/]+)\.png"/g)].map(m => { try { return decodeURIComponent(m[1]); } catch { return null; } }).filter(Boolean);
+    let names = null;
+    // GitHub: the repo's top tree -> the Named_Boxarts folder's tree (2 API calls per console per week; GitHub
+    // allows 60 an hour without a token).
+    try {
+      const api = async u => {
+        const r = await fetch(u, { headers: { "User-Agent": UA, Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(30000) });
+        if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+        return r.json();
+      };
+      const top = await api(`${GH_API}${ghRepo(pl)}/git/trees/HEAD`);
+      const sub = (top.tree || []).find(t => t.path === "Named_Boxarts" && t.type === "tree");
+      if (sub) {
+        const tree = await api(`${GH_API}${ghRepo(pl)}/git/trees/${encodeURIComponent(sub.sha)}`);
+        names = (tree.tree || []).filter(t => t.type === "blob" && t.path.endsWith(".png")).map(t => t.path.slice(0, -4));
+      }
+    } catch (e) { log.warn?.(`Covers: GitHub list for ${pl}: ${e.message}`); }
+    if (!names) {
+      const r = await fetch(`${BASE}${encodeURIComponent(pl)}/Named_Boxarts/`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) });
+      if (!r.ok) throw new Error(`thumbnails.libretro.com answered ${r.status}`);
+      const html = await r.text();
+      names = [...html.matchAll(/href="([^"?/]+)\.png"/g)].map(m => { try { return decodeURIComponent(m[1]); } catch { return null; } }).filter(Boolean);
+    }
     try { fs.writeFileSync(f, JSON.stringify(names)); } catch {}
     listings.set(pl, { at: Date.now(), names });
     return names;
@@ -94,19 +119,24 @@ export function createCovers({ cacheDir, log = console, onChange = () => {} }) {
   async function fetchOne(g) {
     const pl = playlistFor(g.system, g.ext);
     if (!pl) return false;
-    const get = async n => {
-      const r = await fetch(`${BASE}${encodeURIComponent(pl)}/Named_Boxarts/${encodeURIComponent(thumbName(n))}.png`,
-        { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(20000) });
+    const one = async url => {
+      const r = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(20000) });
       if (!r.ok) return null;
       const buf = Buffer.from(await r.arrayBuffer());
       return buf.length < 8 * 1024 * 1024 && imgExt(buf) === "png" ? buf : null;
+    };
+    const get = async n => {
+      const file = encodeURIComponent(thumbName(n)) + ".png";
+      return await one(`${GH_RAW}${ghRepo(pl)}/HEAD/Named_Boxarts/${file}`).catch(() => null)
+        || await one(`${BASE}${encodeURIComponent(pl)}/Named_Boxarts/${file}`).catch(() => null);
     };
     let buf = await get(g.name);                              // exact No-Intro name: one request
     if (!buf) { const m = bestMatch(await listing(pl), g.name); if (m) buf = await get(m); }
     if (!buf) return false;
     fs.mkdirSync(coverDir(g.system), { recursive: true });
     const f = path.join(coverDir(g.system), `${safe(g.name)}.auto.png`);
-    fs.writeFileSync(f + ".tmp", buf); fs.renameSync(f + ".tmp", f);
+    const tmp = `${f}.${process.pid}.tmp`;          // per process: a duckling shares this cache folder
+    fs.writeFileSync(tmp, buf); fs.renameSync(tmp, f);
     dirLists.delete(safe(g.system));
     return true;
   }
@@ -127,7 +157,7 @@ export function createCovers({ cacheDir, log = console, onChange = () => {} }) {
   }
   // Called after each library scan with the games that still have no cover.
   function want(games) {
-    if (settings.auto !== "libretro") return;
+    if (!download || settings.auto !== "libretro") return;
     const queued = new Set(queue.map(g => `${g.system}/${g.name}`));
     for (const g of games) {
       const key = `${g.system}/${g.name}`;

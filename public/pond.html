@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RetroDuck · Pond</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/pond.css">
+  <script src="/theme.js"></script>
+</head>
+<body class="flash-page pond-page">
+  <header class="topbar">
+    <a class="brand" href="/pond.html" title="Pond home"><img class="brand-logo" src="/icon.svg" alt="" width="30" height="30">RetroDuck</a>
+    <span class="small muted">🌊 Pond</span>
+    <span class="spacer"></span>
+    <a class="btn small" id="pond-tv-btn" href="/pond.html?tv=1" hidden>📺 Show on a TV</a>
+    <a class="btn small" id="pond-hub" href="/" hidden>Hub</a>
+  </header>
+  <main class="wrap pond-wrap">
+    <h1 class="pond-title" id="pond-title">🌊 Pond</h1>
+    <p class="small muted" id="pond-who"></p>
+
+    <div class="msg" id="pond-closed" hidden>The Pond is closed right now. Ask the host to open it.</div>
+
+    <section class="card pond-join" id="pond-join" hidden>
+      <div class="pond-qr" id="pond-qr" role="img" aria-label="QR code for this page"></div>
+      <div class="pond-join-text">
+        <h2>Scan to play</h2>
+        <p class="small muted">Point your phone's camera at the code, or open:</p>
+        <p class="pond-url"><code id="pond-url"></code></p>
+        <button class="small" id="pond-copy" type="button">Copy link</button>
+        <p class="msg error small" id="pond-url-warn" hidden></p>
+      </div>
+    </section>
+
+    <section class="card" id="pond-lobbies-card" hidden>
+      <div class="card-head"><h2>Join a game</h2><span class="spacer"></span><span class="small muted" id="pond-live">…</span></div>
+      <ul class="list pond-lobbies" id="pond-lobbies"></ul>
+      <div class="empty" id="pond-lobbies-empty"><div class="empty-title">No open games yet</div>Start one below: friends can join it from here.</div>
+    </section>
+
+    <section class="card" id="pond-net-card" hidden>
+      <div class="card-head"><h2>On this network</h2><span class="spacer"></span><span class="small muted">other RetroDucks here</span></div>
+      <ul class="list pond-lobbies" id="pond-net"></ul>
+      <div class="empty" id="pond-net-empty"><div class="empty-title">Nothing else on this network yet</div>Rooms on other ducks (cabinets, laptops, other PCs) show up here by themselves.</div>
+    </section>
+
+    <section class="card" id="pond-mesh-card" hidden>
+      <div class="card-head"><h2 id="pond-mesh-title">🌐 Pond board</h2><span class="spacer"></span><span class="small muted" id="pond-mesh-live"></span><a class="btn small" id="pond-mesh-owner" hidden target="_blank" rel="noopener noreferrer">Owner panel ↗</a></div>
+      <ul class="list pond-lobbies" id="pond-mesh"></ul>
+      <div class="empty" id="pond-mesh-empty"><div class="empty-title">No listed lobbies</div>Hosts list theirs with 🌐 List on Pond in their lobby. Lobbies from linked Ponds show their Pond's name. ⭐ = someone on your Flock List.</div>
+      <details class="pond-mesh-admin" id="pond-mesh-admin" hidden>
+        <summary>Members (you are an admin of this Pond)</summary>
+        <p class="small muted" id="pond-mesh-key"></p>
+        <ul class="list" id="pond-mesh-members"></ul>
+        <div class="row"><input id="pond-mesh-add" placeholder="Account ID, e.g. ABCD-1234-ABCD-1234" maxlength="19" autocomplete="off"><button class="small" type="button" id="pond-mesh-add-btn">+ Add member</button></div>
+      </details>
+    </section>
+
+    <section class="card" id="pond-games-card" hidden>
+      <div class="card-head"><h2>Start a game</h2></div>
+      <p class="small muted">Plays on your own device: touch controls on a phone, keyboard or a controller on a laptop. Others can join your game.</p>
+      <div class="pond-games" id="pond-games"></div>
+      <div class="empty" id="pond-games-empty" hidden><div class="empty-title">No games picked yet</div></div>
+    </section>
+
+    <section class="card pond-owner" id="pond-owner" hidden>
+      <div class="card-head"><h2>🔑 Set up the Pond</h2><span class="spacer"></span><span class="small muted">only you see this</span></div>
+      <div class="row">
+        <label class="chip"><input type="checkbox" id="pond-on"> Pond is open</label>
+        <input class="grow" id="pond-name" maxlength="60" placeholder="Event name (e.g. Friday LAN)">
+        <button class="small" id="pond-name-save" type="button">Save name</button>
+      </div>
+      <p class="small muted">While the Pond is open, players who can't use your library see only the games below (browser games, played on their own device). Nothing else of your library is shared. Up to <span id="pond-max">60</span> games.</p>
+      <div class="row">
+        <input class="grow" id="pond-search" type="search" placeholder="Search your library to add games">
+      </div>
+      <ul class="list pond-results" id="pond-results"></ul>
+    </section>
+  </main>
+  <script src="/ui.js"></script>
+  <script src="/vendor/qrcode.js"></script>
+  <script src="/vendor/nacl-fast.min.js"></script>
+  <script src="/account.js"></script>
+  <script src="/tether.js"></script>
+  <script src="/pondlink.js"></script>
+  <script src="/pond.js"></script>
+</body>
+</html>

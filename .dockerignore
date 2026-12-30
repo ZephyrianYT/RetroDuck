@@ -1,14 +1,9 @@
-.git
-.gitignore
-.github
-roms
-cache
-node_modules
-.env
-run
-release
-*.bat
-*.sh
-*.py
-emulators
-!core/streaming/*.py
+# Only what the image needs is ever sent to Docker: passwords, games, caches and backups stay out by default.
+*
+!package.json
+!package-lock.json
+!server.mjs
+!CHANGELOG.md
+!core
+!public
+**/__pycache__

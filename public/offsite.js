@@ -1,6 +1,6 @@
 // Off Site Games tab: games that run on other websites (list from /api/offsite-games: the owner's
 // offsite-games.json, else core/offsite-games.json). Every entry is an "Offsite" link (ui.js offsite()): new tab,
-// no referrer, clearly marked as not part of Retro Hub.
+// no referrer, clearly marked as not part of RetroDuck.
 (function () {
   "use strict";
   const { Settings, offsite } = window.RH.UI;
@@ -8,7 +8,7 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let games = null, loading = null;
 
-  // The hub page's tabs (this file owns them): Play, Lobby Browser (app.js renders it), Off Site Games.
+  // The hub page's tabs (this file owns them): Play, 🌊 Pond (the lobby browser, app.js renders it), Off Site Games.
   const PANELS = { play: "hub-play", lobbies: "lobbies-panel", offsite: "offsite-panel" };
   const TABS = Object.keys(PANELS);
   function select(tab) {
@@ -37,6 +37,7 @@
       for (const c of cats) { const o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o); }
       sel.value = cats.includes(keep) ? keep : "";
       $("og-touch").closest("label").hidden = !games.some(g => g.touch);
+      $("og-mp").closest("label").hidden = !games.some(g => g.mp);
       render();
     } catch (e) {
       loading = null;
@@ -45,8 +46,8 @@
   }
 
   function render() {
-    const term = $("og-search").value.trim().toLowerCase(), cat = $("og-cat").value, touch = $("og-touch").checked;
-    const list = games.filter(g => (!cat || g.category === cat) && (!touch || g.touch)
+    const term = $("og-search").value.trim().toLowerCase(), cat = $("og-cat").value, touch = $("og-touch").checked, mp = $("og-mp").checked;
+    const list = games.filter(g => (!cat || g.category === cat) && (!touch || g.touch) && (!mp || g.mp)
       && (!term || g.name.toLowerCase().includes(term) || g.category.toLowerCase().includes(term)));
     $("og-count").textContent = list.length === games.length ? `${games.length} game${games.length === 1 ? "" : "s"}` : `${list.length} of ${games.length}`;
     if (!games.length) { $("og-list").innerHTML = '<div class="empty">No off site games in the list.</div>'; return; }
@@ -57,7 +58,7 @@
       byCat.get(g.category).push(g);
     }
     $("og-list").innerHTML = [...byCat].map(([c, gs]) => `<h3 class="sys-group og-cat">${esc(c)}</h3><div class="og-grid">${
-      gs.map(g => offsite({ href: g.url, label: g.name, note: [g.touch ? "📱 Phone / tablet friendly." : "", g.note].filter(Boolean).join(" ") })).join("")}</div>`).join("");
+      gs.map(g => offsite({ href: g.url, label: g.name, note: [g.mp ? "🌐 Online multiplayer (on its own servers)." : "", g.touch ? "📱 Phone / tablet friendly." : "", g.note].filter(Boolean).join(" ") })).join("")}</div>`).join("");
   }
 
   function init() {
@@ -73,8 +74,9 @@
     $("og-search").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => games && render(), 120); });
     $("og-cat").addEventListener("change", () => { Settings.set("ogCat", $("og-cat").value); if (games) render(); });
     $("og-touch").addEventListener("change", () => games && render());
+    $("og-mp").addEventListener("change", () => games && render());
     select(Settings.get("hubTab"));
-    // Clicking the Retro Hub title: back to the home screen (Play tab, top of the page). In a lobby app.js
+    // Clicking the RetroDuck title: back to the home screen (Play tab, top of the page). In a lobby app.js
     // replaces this with "leave the lobby?" first.
     const home = $("brand-home");
     if (home) home.onclick = e => {

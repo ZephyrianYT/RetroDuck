@@ -1,36 +1,47 @@
-# Settings come from a .env file next to this one (copy .env.example to .env and fill it in).
-# Unraid (Compose Manager plugin): change the build path and the two host folders, then Compose Up.
+# 🦆 RetroDuck in a container. You don't need to edit this file: your settings go in .env (see .env.example).
 #
-#   docker compose up -d --build                     # hub only (LAN / your own reverse proxy)
-#   docker compose --profile tunnel up -d --build    # hub + Cloudflare named tunnel (needs TUNNEL_TOKEN)
+#   sh docker-start.sh             makes .env (with an owner password) the first time, then starts RetroDuck
+#   docker compose up -d --build   the same by hand
+#   docker compose --profile tunnel up -d --build    also starts your Cloudflare named tunnel (TUNNEL_TOKEN)
+#
+# Changes of your own (Unraid br0, host networking...) go in docker-compose.override.yml: Docker adds it by itself and
+# updates never replace it. Examples: README-Docker.md.
 services:
   retro-hub:
-    build: .                      # Unraid: /mnt/user/appdata/retro-hub/src
-    image: retro-hub:1.24.0
-    # No build needed: delete the two lines above and use the published image instead:
-    # image: ghcr.io/<github-user>/<repo>:latest
+    build: .
+    image: retro-hub:local
     container_name: retro-hub
+    restart: unless-stopped
+    init: true
     ports:
-      - "8080:8080"
+      - "${HUB_PORT:-8080}:8080"
     volumes:
-      - ./roms:/roms:ro           # Unraid: /mnt/user/roms:/roms:ro   (your whole ROM share, read-only)
-      - ./cache:/cache            # Unraid: /mnt/user/appdata/retro-hub/cache
+      - ${ROMS_PATH:-./roms}:/roms:ro              # your games, read-only
+      - ${DATA_PATH:-retroduck-data}:/cache        # settings, covers, keys (a Docker volume, or a folder if you set one)
     environment:
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}     # "Unlock library" in the hub (8+ chars); players need no password
-      - ADMIN_KEYS=${ADMIN_KEYS:-}             # or your account ID(s): unlocks the library automatically
-      - ACCESS_PASSWORD=${ACCESS_PASSWORD:-}   # server-wide access code (empty = anyone with the link)
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+      - ADMIN_KEYS=${ADMIN_KEYS:-}
+      - ACCESS_PASSWORD=${ACCESS_PASSWORD:-}
       - LIBRARY_ACCESS=${LIBRARY_ACCESS:-admin}
       - MAX_PLAYERS=${MAX_PLAYERS:-4}
-      - PUBLIC_URL=${PUBLIC_URL:-}             # e.g. https://play.example.com (used in invite links)
-      - TRUST_PROXY=${TRUST_PROXY:-}           # set 1 when a proxy/tunnel in another container fronts the hub
+      - MOMMADOCK=${MOMMADOCK:-}
+      - LAN_PRESENCE=${LAN_PRESENCE:-}
+      - PUBLIC_URL=${PUBLIC_URL:-}
+      - TRUST_PROXY=${TRUST_PROXY:-}
+      - TETHER_URL=${TETHER_URL:-}
       - STUN_URLS=${STUN_URLS:-}
       - TURN_URL=${TURN_URL:-}
       - TURN_USERNAME=${TURN_USERNAME:-}
       - TURN_CREDENTIAL=${TURN_CREDENTIAL:-}
-    restart: unless-stopped
+    # Locked down: no admin rights, a read-only system, and limits so a problem here can't take the whole server down.
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: ${MEM_LIMIT:-2g}
 
-  # Cloudflare named tunnel. In the Cloudflare dashboard, give the tunnel a public hostname that points to
-  # the service http://retro-hub:8080, and set TUNNEL_TOKEN, PUBLIC_URL and TRUST_PROXY=1 in .env.
+  # Point the tunnel's public hostname at http://retro-hub:8080 in the Cloudflare dashboard.
   tunnel:
     image: cloudflare/cloudflared:latest
     profiles: ["tunnel"]
@@ -39,5 +50,12 @@ services:
     environment:
       - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}
     depends_on:
-      - retro-hub
+      retro-hub:
+        condition: service_healthy
     restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  retroduck-data:

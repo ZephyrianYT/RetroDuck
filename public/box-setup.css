@@ -1,0 +1,14 @@
+/* 🦆 RetroDuckOS first-run wizard (public/box-setup.js). Colors come from the hub theme (UI tokens). */
+body.box-setup { min-height: 100vh; display: grid; grid-template-rows: 1fr auto; }
+.bs-stage { display: grid; place-content: center; justify-items: center; gap: calc(var(--bu) * .9); padding: calc(var(--bu) * 2); text-align: center; }
+.bs-duck { width: calc(var(--bu) * 7); height: auto; filter: drop-shadow(0 .4em 1.2em color-mix(in srgb, var(--accent) 40%, transparent)); }
+.bs-title { margin: 0; font-size: calc(var(--bu) * 2.4); }
+.bs-text { margin: 0; max-width: 40em; color: var(--muted); font-size: calc(var(--bu) * 1.1); }
+.bs-acts { justify-content: center; }
+.bs-steps { list-style: none; display: flex; gap: calc(var(--bu) * .5); padding: 0; margin: calc(var(--bu) * 1.2) 0 0; flex-wrap: wrap; justify-content: center; }
+.bs-steps li { font-size: calc(var(--bu) * .8); padding: calc(var(--bu) * .3) calc(var(--bu) * .8); border-radius: 999px; border: 2px solid var(--line); color: var(--muted); }
+.bs-steps li.on { border-color: var(--accent); color: var(--text); }
+.bs-steps li.done { background: var(--surface-2); color: var(--text); }
+.bs-steps li.done::before { content: "✓ "; }
+@media (prefers-reduced-motion: no-preference) { .bs-duck { animation: bs-bob 2.4s ease-in-out infinite; } }
+@keyframes bs-bob { 50% { transform: translateY(-6px); } }

@@ -1,5 +1,5 @@
-// 🎸 Controllers & instruments: teach the hub what each part of a guitar or drum kit is (any brand: PS3, Wii,
-// Xbox 360, Rock Band / Guitar Hero dongles). The layout is saved per device in this browser (input.js reads it).
+// 🎸 Controllers & instruments: teach the hub what each part of a guitar, drum kit or dance mat is (any brand: PS3, Wii,
+// Xbox 360, Rock Band / Guitar Hero dongles, USB dance pads). The layout is saved per device in this browser (input.js reads it).
 // Parts are mapped like an Xbox 360 instrument, so on the host's PC (native emulators: RPCS3, PCSX2, Dolphin) the
 // player's virtual Xbox controller looks like a 360 guitar / drum kit. Setup per emulator: emulators/INSTRUMENTS.md.
 (function () {
@@ -21,7 +21,31 @@
       { label: "Bass (kick) pedal", id: 10 }, { label: "Orange cymbal (Guitar Hero kits)", id: 11, optional: true },
       { label: "Start", id: 3 }, { label: "Select / Back", id: 2, optional: true },
     ] },
+    // Dance mats: arrows on the D-pad (what PS1/PS2 DDR, Xbox DDR Ultramix and StepMania read), corners on the face buttons.
+    dance: { label: "💃 Dance mat", steps: [
+      { label: "Step on ◀ Left", id: 6 }, { label: "Step on ▼ Down", id: 5 }, { label: "Step on ▲ Up", id: 4 }, { label: "Step on ▶ Right", id: 7 },
+      { label: "Start", id: 3 }, { label: "Select / Back", id: 2, optional: true },
+      { label: "Top-left corner", id: 0, optional: true }, { label: "Top-right corner", id: 8, optional: true },
+      { label: "Bottom-left corner", id: 9, optional: true }, { label: "Bottom-right corner", id: 1, optional: true },
+    ] },
+    // Fight sticks / arcade pads (community 2026-12-09). Buttons land where an official Xbox / PlayStation fight stick
+    // puts them (top row X Y RB LB, bottom row A B RT LT), so any game or emulator already set up for those sticks
+    // just works. 3- and 4-button pads skip the optional ones. Encoders that send the stick as buttons or a "hat"
+    // axis are learned too (the 4 directions).
+    fight: { label: "🕹 Fight stick", steps: [
+      { label: "Stick ▲ Up", id: 4 }, { label: "Stick ▼ Down", id: 5 }, { label: "Stick ◀ Left", id: 6 }, { label: "Stick ▶ Right", id: 7 },
+      { label: "Top row, 1st button (Light Punch)", id: 1 }, { label: "Top row, 2nd button (Medium Punch)", id: 9 },
+      { label: "Top row, 3rd button (Heavy Punch)", id: 11, optional: true }, { label: "Top row, 4th button", id: 10, optional: true },
+      { label: "Bottom row, 1st button (Light Kick)", id: 0 }, { label: "Bottom row, 2nd button (Medium Kick)", id: 8 },
+      { label: "Bottom row, 3rd button (Heavy Kick)", id: 13, optional: true }, { label: "Bottom row, 4th button", id: 12, optional: true },
+      { label: "Start", id: 3 }, { label: "Select / Coin / Back", id: 2, optional: true },
+    ] },
   };
+  // Fight stick tester: the stick, then the two rows as they sit on the panel.
+  const FIGHT_SHOW = [4, 5, 6, 7, 1, 9, 11, 10, 0, 8, 13, 12, 3, 2];
+  const FIGHT_NAMES = { 4: "▲", 5: "▼", 6: "◀", 7: "▶", 1: "LP", 9: "MP", 11: "HP", 10: "Top 4", 0: "LK", 8: "MK", 13: "HK", 12: "Bottom 4", 3: "Start", 2: "Coin" };
+  // Dance pad tester: the 3x3 mat (corners and arrows; Start / Select next to it).
+  const MAT = [[0, "◤"], [4, "▲"], [8, "◥"], [6, "◀"], [-1, ""], [7, "▶"], [9, "◣"], [5, "▼"], [1, "◢"]];
   const PART_NAMES = { 0: "Green", 8: "Red", 9: "Yellow", 1: "Blue", 10: "Orange / Kick", 11: "Cymbal", 4: "Strum ↑", 5: "Strum ↓", 3: "Start", 2: "Star Power", 20: "Whammy" };
   const maps = () => { try { return JSON.parse(localStorage.getItem("rh-padmaps") || "{}") || {}; } catch { return {}; } };
   const saveMaps = m => { try { localStorage.setItem("rh-padmaps", JSON.stringify(m)); } catch {} window.dispatchEvent(new Event("rh-padmaps")); };
@@ -33,21 +57,28 @@
     dlg.className = "wide inst-dlg"; dlg.setAttribute("aria-labelledby", "inst-title");
     dlg.innerHTML = `
       <h2 id="inst-title">🎸 Controllers &amp; instruments</h2>
-      <p class="small muted">Guitar Hero / Rock Band guitars and drum kits: set them up once here and they work in lobbies (as your seat's controller)
+      <p class="small muted">Guitar Hero / Rock Band guitars, drum kits and USB dance mats: set them up once here and they work in lobbies (as your seat's controller)
         and on the host's PC as an Xbox 360-style instrument. <b>Xbox 360 instruments</b> usually work on <i>Automatic</i>. PS3, Wii and Rock Band
-        dongles need <b>Guitar</b> or <b>Drums</b>: you press each part once. Saved in this browser, per device.</p>
+        dongles need <b>Guitar</b> or <b>Drums</b>, and most dance mats need <b>Dance mat</b>: you press each part once. Saved in this browser, per device.
+        <b>Fight sticks / arcade pads</b> with the wrong buttons (or a stick that doesn't move): <b>🕹 Fight stick</b> puts them where an official Xbox / PS stick has them.</p>
       <ul class="list inst-list" id="inst-list"></ul>
       <div class="inst-wizard" id="inst-wizard" hidden>
         <div class="inst-step" id="inst-step"></div>
         <div class="small muted" id="inst-progress"></div>
         <div class="row"><button class="small" id="inst-skip" type="button">Skip</button><button class="small ghost" id="inst-cancel" type="button">Cancel</button></div>
       </div>
-      <div class="inst-test" id="inst-test" hidden><div class="sys-group">Test: press things</div><div class="inst-parts" id="inst-parts"></div></div>
+      <div class="inst-test" id="inst-test" hidden><div class="sys-group">Test: press things</div><div class="inst-parts" id="inst-parts"></div>
+        <div class="small muted inst-note" id="inst-note"></div></div>
       <p class="small muted">Rhythm games over a stream: friends see and hear the game a little late, so each player should run the game's own
-        audio / video calibration (lag) once. On the host's PC, set the emulator up for instruments: see <code>emulators/INSTRUMENTS.md</code>.</p>
-      <div class="row end" style="margin-top:12px"><button class="primary" id="inst-close" type="button">Done</button></div>`;
+        audio / video calibration (lag) once (dance games: the song offset / timing setting). Several players on one computer: <b>⏱ Lag test</b>
+        evens out slow and fast controllers. On the host's PC, set the emulator up for instruments: see <code>emulators/INSTRUMENTS.md</code>.</p>
+      <div class="row end" style="margin-top:12px"><button class="small ghost" id="inst-lag" type="button" hidden>⏱ Lag test</button><span class="spacer"></span><button class="primary" id="inst-close" type="button">Done</button></div>`;
     document.body.appendChild(dlg);
     dlg.querySelector("#inst-close").onclick = () => Modal.close(dlg);
+    // calibrate.js (hub page only): per-device tap offset, used to even out lag between players on one computer
+    const lag = dlg.querySelector("#inst-lag");
+    lag.hidden = !window.RH.Calibrate;
+    lag.onclick = () => { Modal.close(dlg); window.RH.Calibrate?.open({ onDone: () => open() }); };
     dlg.querySelector("#inst-cancel").onclick = () => stopWizard("Cancelled.");
     dlg.querySelector("#inst-skip").onclick = () => { if (wizard && wizard.steps[wizard.i].optional) advance(null); };
     dlg.querySelector("#inst-list").addEventListener("click", e => {
@@ -68,6 +99,8 @@
         <div class="small muted">Controller ${gp.index + 1} · ${gp.mapping === "standard" ? "standard layout" : "non-standard layout"} · ${kind ? PROFILES[kind].label : "Automatic"}</div></div>
         <button class="small" data-act="guitar" data-index="${gp.index}">🎸 Guitar</button>
         <button class="small" data-act="drums" data-index="${gp.index}">🥁 Drums</button>
+        <button class="small" data-act="dance" data-index="${gp.index}">💃 Dance mat</button>
+        <button class="small" data-act="fight" data-index="${gp.index}">🕹 Fight stick</button>
         ${kind ? `<button class="small ghost" data-act="auto" data-index="${gp.index}">Automatic</button>` : ""}
         <button class="small ghost" data-act="test" data-index="${gp.index}">Test</button></li>`;
     }).join("") : '<li class="small muted">No controller found. Plug it in (or its dongle) and press a button on it.</li>';
@@ -80,13 +113,40 @@
     const list = pads(), order = list.findIndex(p => p.id === selected);
     box.hidden = order < 0 || !!wizard;
     if (box.hidden) return;
-    const kind = maps()[selected]?.kind;
-    const show = kind === "drums" ? [8, 9, 1, 0, 10, 11, 3, 2] : [0, 8, 9, 1, 10, 4, 5, 3, 2, 20];
+    const map = maps()[selected], kind = map?.kind;
+    const show = kind === "drums" ? [8, 9, 1, 0, 10, 11, 3, 2] : kind === "fight" ? FIGHT_SHOW : [0, 8, 9, 1, 10, 4, 5, 3, 2, 20];
+    dlg.querySelector("#inst-note").textContent = kind === "dance" ? danceNote(map) : "";
+    const jumps = new Set();
     testPad = new Input.Pad(v => {
+      if (kind === "dance") {
+        // jumps = two arrows at once (◀+▶ is the one many mats can't send)
+        const on = [4, 5, 6, 7].filter(id => v[id]);
+        if (on.length >= 2) jumps.add(on.map(id => ({ 4: "▲", 5: "▼", 6: "◀", 7: "▶" }[id])).join(""));
+        dlg.querySelector("#inst-parts").innerHTML = `<div class="mat">${MAT.map(([id, t]) => `<span class="mat-cell${id < 0 ? " mid" : ""}${id >= 4 && id <= 7 ? " arrow" : ""}${id >= 0 && v[id] ? " on" : ""}">${t}</span>`).join("")}</div>
+          <div class="mat-side"><span class="inst-part${v[2] ? " on" : ""}">Select</span><span class="inst-part${v[3] ? " on" : ""}">Start</span>
+          <span class="small muted">${jumps.size ? "Jumps seen: " + esc([...jumps].join(" · ")) : "Try a jump (two arrows at once)."}</span></div>`;
+        return;
+      }
+      if (kind === "fight") {
+        dlg.querySelector("#inst-parts").innerHTML = show.map(id => `<span class="inst-part${v[id] ? " on" : ""}">${esc(FIGHT_NAMES[id])}</span>`).join("");
+        return;
+      }
       dlg.querySelector("#inst-parts").innerHTML = show.map(id => `<span class="inst-part${v[id] ? " on" : ""} p${id}">${esc(kind === "drums" && id === 10 ? "Kick" : PART_NAMES[id])}</span>`).join("");
     });
     testPad.onChange(new Array(Input.N).fill(0));
-    testDetach = Input.attachGamepads("ps3", o => (o === order ? testPad : null));
+    testDetach = Input.attachGamepads("ps3", o => (o === order ? testPad : null), { rawOrder: true });
+  }
+  // What the learned arrows say about jumps: separate buttons = every jump; a D-pad "hat" (one axis, resting
+  // above 1) = no ◀+▶ / ▲+▼; arrows sharing a plain axis = those pairs cancel out.
+  function danceNote(map) {
+    const arrows = (map.controls || []).filter(c => c.id >= 4 && c.id <= 7);
+    const retry = " If the mat has a mode switch (or a PC / 'button' mode on its adapter), try that and set it up again.";
+    if (!arrows.length) return "";
+    if (arrows.every(c => c.type === "button")) return "Arrows are separate buttons: every jump works.";
+    if (arrows.some(c => c.type === "axis" && c.rest > 1.05)) return "Arrows come in as a D-pad (hat): diagonal jumps work, but this mat can't send ◀+▶ or ▲+▼ together." + retry;
+    const axes = arrows.filter(c => c.type === "axis").map(c => c.index);
+    if (new Set(axes).size < axes.length) return "Some arrows share one axis, so ◀+▶ (or ▲+▼) cancel out." + retry;
+    return "";
   }
   // ---- learn wizard
   const snap = gp => ({ b: gp.buttons.map(b => typeof b === "object" ? (b.pressed || b.value > 0.5) : b > 0.5), a: gp.axes.slice() });

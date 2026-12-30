@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>RetroDuck · OBS overlay</title>
+  <!-- OBS Browser Source. Copy the URL from the hub (☰ > 📺 OBS overlay): http://localhost:<port>/overlay?key=...
+       Works only on the hub's own computer. Options: layout=corner|bar|frame|game|vertical|projector (game + 4 seat cards + scrolling Up next bar), look=sharp|crt, inputs=1 (controller display), pos=tl|tr|bl|br, aspect=4:3|16:9,
+       video=0 (no game picture), audio=0 (no game sound), fit=cover, cam=0, chat=0 (no chat hole), chatbox=0,
+       clock=0, queue=0, toasts=0, code=1 (show the room code), mute=1 (no pop-up tones), scale=0.5-3, room=CODE, demo=1.
+       bezel=1 (The Bezel Project art around the game: corner, bar and game layouts), theme=0 (classic colors, not the hub theme).
+       popout=1: a pop-out capture window (bg=transparent|green|magenta|black, flipX=1, flipY=1, w=, h=; game sound off unless audio=1).
+       Streamer Mode: preset=qr|couch|arcade|custom (Bottom-Left QR / Couch = bar + controllers / Arcade = projector / your own layout),
+       qr=1 (the join QR, shown while seats are open and the game hasn't started, or always with Force QR), pads=1 (this PC's own
+       controllers in the controller display), gpv=1 (gamepadviewer.com frame), mock=waiting|full|started (demo only). -->
+  <link rel="stylesheet" href="/obs-overlay.css">
+</head>
+<body>
+  <div id="pngs" class="pngs" aria-hidden="true"></div>
+  <div id="feed-box" class="feed-box" hidden><div id="scr" class="scr"><video id="feed" playsinline autoplay></video><canvas id="feed-freeze" class="feed-freeze" hidden></canvas><div id="feed-standby" class="feed-standby" aria-hidden="true"><b>🦆 RetroDuck</b><span id="feed-standby-text">Next game soon</span></div></div><img id="bezel" class="bezel" alt="" hidden><div id="fx-banner" class="fx-banner" hidden></div></div>
+
+  <div id="frame" class="frame" hidden>
+    <div id="fr-bg" class="fr-bg"></div>
+    <div class="fr-game" id="fr-game"></div>
+    <div class="fr-side">
+      <div class="fr-cam" id="fr-cam"><span>Camera</span></div>
+      <div class="fr-hud-slot" id="fr-hud-slot"></div>
+      <div class="fr-chat" id="fr-chat"><span>Chat</span></div>
+    </div>
+  </div>
+
+  <section id="proj" class="proj" hidden aria-live="polite">
+    <div class="pj-np"><span id="pj-sys" class="sys" hidden></span><span id="pj-phase" class="phase"></span><span id="pj-game" class="game"></span></div>
+    <ol id="pj-seats" class="pj-seats"></ol>
+    <div class="pj-bar"><span id="pj-badge" class="pj-badge">Up next</span><div class="pj-view"><div id="pj-track" class="pj-track"></div></div></div>
+  </section>
+
+  <section id="hud" class="hud" hidden aria-live="polite">
+    <div class="np">
+      <img id="cover" class="cover" alt="" hidden>
+      <div class="np-text">
+        <div class="np-kicker"><span id="sys" class="sys"></span><span id="phase" class="phase"></span><span id="code" class="code" hidden></span></div>
+        <div id="game" class="game"></div>
+      </div>
+    </div>
+    <ol id="seats" class="seats"></ol>
+    <div id="watch" class="watch" hidden></div>
+    <div id="queue" class="queue" hidden>
+      <div class="q-title">Up next</div>
+      <ol id="next"></ol>
+    </div>
+  </section>
+
+  <section id="clock" class="clock" hidden aria-live="off"></section>
+  <section id="chatbox" class="chatbox" hidden aria-live="off"></section>
+  <section id="inputs" class="inputs" hidden aria-hidden="true"></section>
+  <iframe id="gpv" class="gpv" hidden title="Controller display" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>
+  <section id="qrbox" class="qrbox" hidden aria-live="polite"><img id="qrimg" alt="Join QR code"><div id="qrtext" class="qrtext"></div></section>
+
+  <!-- 🎬 scene director (dir=1): the lobby / intermission card and the loading banner -->
+  <section id="dir-card" class="dir-card" hidden aria-live="polite">
+    <div id="dc-qr" class="dc-qr" hidden><img id="dc-qrimg" alt="Join QR code"><div id="dc-qrtext" class="dc-qrtext"></div></div>
+    <div class="dc-side">
+      <div id="dc-kicker" class="dc-kicker"></div>
+      <div id="dc-title" class="dc-title"></div>
+      <div id="dc-next-t" class="dc-sub" hidden>Up next</div><ol id="dc-next" class="dc-list"></ol>
+      <div id="dc-seats-t" class="dc-sub" hidden>In the seats</div><ol id="dc-seats" class="dc-list dc-seats"></ol>
+    </div>
+  </section>
+  <div id="dir-banner" class="dir-banner" hidden><span class="dot"></span><span id="dir-banner-text"></span></div>
+  <div id="standby" class="standby" hidden><span class="dot"></span><span id="standby-text">Waiting for a game lobby…</span></div>
+  <div id="toasts" class="toasts"></div>
+  <script src="/overlay/qrcode.js"></script>
+  <script src="/obs-overlay.js"></script>
+</body>
+</html>

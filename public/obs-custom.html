@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RetroDuck · Overlay customizer</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/obs-custom.css">
+  <script src="/theme.js"></script>
+</head>
+<body class="flash-page oc-page">
+  <header class="topbar">
+    <a class="brand" href="/" title="Back to the hub"><img class="brand-logo" src="/icon.svg" alt="" width="30" height="30">RetroDuck</a>
+    <span class="small muted">🎨 Overlay customizer</span>
+    <span class="spacer"></span>
+    <a class="btn small" href="/overlay/studio" target="_blank" rel="noopener">🎬 Studio</a>
+    <button type="button" class="primary small" id="oc-save">💾 Save</button>
+  </header>
+  <main class="wrap oc-wrap">
+    <div class="msg" id="oc-msg" hidden></div>
+    <section class="card">
+      <div class="card-head"><h2>Layout</h2><span class="spacer"></span>
+        <div class="row" role="radiogroup" aria-label="Preview state">
+          <label class="chip"><input type="radio" name="oc-mock" value="waiting" checked> Waiting + open seats</label>
+          <label class="chip"><input type="radio" name="oc-mock" value="full"> Seats full</label>
+          <label class="chip"><input type="radio" name="oc-mock" value="started"> Game started</label>
+        </div>
+      </div>
+      <p class="small muted">Drag a box to move it, its corner to resize it (snaps to a 10 px grid on the 1920 × 1080 picture). The picture under the boxes is the real overlay with sample data. <b>Save</b> and OBS updates at once: no new link needed.</p>
+      <div class="oc-stage" id="oc-stage">
+        <iframe id="oc-preview" title="Overlay preview" tabindex="-1" sandbox="allow-scripts allow-same-origin"></iframe>
+        <div class="oc-boxes" id="oc-boxes"></div>
+      </div>
+    </section>
+    <div class="grid oc-grid">
+      <section class="card">
+        <div class="card-head"><h2>Widgets</h2></div>
+        <ul class="list oc-list" id="oc-widgets"></ul>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Your PNGs (up to 3)</h2></div>
+        <p class="small muted">Logos, borders, a mascot badge. PNG only, 2 MB and 4096 × 4096 at most. They stay on this PC.</p>
+        <ul class="list oc-list" id="oc-pngs"></ul>
+        <input type="file" id="oc-file" accept="image/png" hidden>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>🌐 Web layers (up to 3)</h2></div>
+        <p class="small muted">A web page drawn on the overlay, like an extra OBS Browser Source: an alerts box, a chat widget, a goal bar (StreamElements, Streamlabs, Kick/Twitch widgets...). Paste its <b>https</b> link. It runs inside your overlay, so only add widget links you trust. New links show in the preview after you <b>Save</b>.</p>
+        <ul class="list oc-list" id="oc-webs"></ul>
+      </section>
+    </div>
+    <section class="card">
+      <div class="card-head"><h2>Use it in OBS</h2></div>
+      <p class="small">Add a <b>Browser Source</b> (1920 × 1080) with this URL. It shows your custom layout, and changes appear as soon as you save.</p>
+      <div class="row"><input type="text" id="oc-url" class="mono grow" readonly spellcheck="false" aria-label="OBS Browser Source URL"><button type="button" class="small primary" id="oc-copy">📋 Copy</button></div>
+    </section>
+  </main>
+  <script src="/ui.js"></script>
+  <script src="/obs-custom.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Retro Hub control panel: one window to start/stop the hub, edit settings and files, and run admin commands.
+"""RetroDuck control panel: one window to start/stop the hub, edit settings and files, and run admin commands.
 
 Double-click launch.bat (Windows) or run:  python RetroHub.pyw
 Uses only the Python standard library (Python 3.8+ with tkinter).
@@ -42,6 +42,13 @@ except ImportError:  # pragma: no cover - only on Pythons built without Tk
     sys.exit(1)
 
 ROOT = Path(__file__).resolve().parent
+# 0.6.2 tidy layout: the code sits in app\ and the owner's roms\ and emulators\ sit beside it.
+# Older installs and the dev copy are flat (everything in one folder): then this does nothing.
+LAYOUT_HOME = ROOT.parent if ROOT.name.lower() == "app" and (ROOT.parent / "roms").is_dir() else None
+if LAYOUT_HOME:
+    for _k, _d in (("ROMS_DIR", "roms"), ("EMULATORS_DIR", "emulators")):
+        if not os.environ.get(_k, "").strip():
+            os.environ[_k] = str(LAYOUT_HOME / _d)
 ENV_FILE = ROOT / ".env"
 RUN_FILE = ROOT / "run" / "retro-hub.json"
 LIB_FILE = ROOT / "library-folders.json"         # per-console games folders (shared with the hub's "Library folders")
@@ -57,7 +64,7 @@ if WIN and Path(PY).name.lower() == "pythonw.exe":  # children need a real conso
     if cand.is_file():
         PY = str(cand)
 
-URL_RE = re.compile(r"Retro Hub is running:\s+(\S+)")
+URL_RE = re.compile(r"(?:Retro ?Hub|RetroDuck) is running:\s+(\S+)")   # any launch.py version (0.4.4.3 renamed it)
 # launch.py / server.mjs when another program holds the port (on 127.0.0.1 or ::1): offer the next free port.
 TAKEN_RE = re.compile(r"Port (\d+) is already (?:in use|used) by another program")
 TITLE_RE = re.compile(r"page titled \"([^\"]{1,80})\"")
@@ -72,14 +79,14 @@ SETTINGS = [
     ("ACCESS_PASSWORD", "Server access code", "secret", "Asked once per account. Empty = anyone with the link."),
     ("PORT", "Port", "text", "Web port, default 8080."),
     ("MAX_PLAYERS", "Max players", "text", "Players per lobby (default 4)."),
-    ("ROMS_DIR", "ROM folder", "dir", "Your game library. Empty = ./roms"),
-    ("EMULATORS_DIR", "Emulators folder", "dir", "Native emulator builds. Empty = ./emulators"),
+    ("ROMS_DIR", "ROM folder", "dir", "Your game library. Empty = the roms folder"),
+    ("EMULATORS_DIR", "Emulators folder", "dir", "Native emulator builds. Empty = the emulators folder"),
     ("LIBRARY_ACCESS", "Library access", "choice:admin,all", "admin = owner only, all = every account."),
     ("ADMIN_KEYS", "Owner account IDs", "text", "Comma-separated account IDs that are always owner."),
     ("NATIVE_INPUT", "Native guest input", "choice:auto,gamepad,keyboard", "How guests control native emulators."),
     ("PUBLIC_URL", "Public URL", "text", "Your own https address (named tunnel / reverse proxy)."),
     ("TUNNEL_TOKEN", "Tunnel token", "secret", "Cloudflare named tunnel token. Needs Public URL too."),
-    ("UPDATE_CHECK", "Check for updates", "choice:on,off", "Look for a new Retro Hub release when this window opens."),
+    ("UPDATE_CHECK", "Check for updates", "choice:on,off", "Look for a new RetroDuck release when this window opens."),
     ("UPDATE_REPO", "Update source", "text", "GitHub owner/repo for updates. Empty = the official one."),
 ]
 
@@ -136,7 +143,7 @@ def write_env(values: dict[str, str]) -> None:
 
 
 def hub_answers(port: int, instance: str | None = None) -> bool:
-    """Retro Hub itself (not another program) answers on http://localhost:<port>, on both addresses that "localhost"
+    """RetroDuck itself (not another program) answers on http://localhost:<port>, on both addresses that "localhost"
     can mean. With an instance id (from run/retro-hub.json), it must be that very run. Servers before 1.26.1 have
     no /api/instance and count as not answering, so a stale run file never vouches for another program."""
     seen = False
@@ -207,14 +214,15 @@ def refresh_path() -> None:
 
 
 def child_env() -> dict[str, str]:
-    return {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1", "FORCE_COLOR": "0"}
+    # RH_WINDOW: launch.py knows this window started it (Move RetroDuck waits for the window to close, then reopens it)
+    return {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1", "FORCE_COLOR": "0", "RH_WINDOW": "1"}
 
 
 # ------------------------------------------------------------------ the window
 class App:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        root.title("Retro Hub")
+        root.title("RetroDuck")
         try:      # the mascot in the title bar and taskbar
             self.icon_img = tk.PhotoImage(file=str(ICON_DIR / "retrohub-64.png"))
             root.iconphoto(True, self.icon_img)
@@ -251,7 +259,7 @@ class App:
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         self.root.after(80, self.pump)
         self.root.after(500, self.poll_status)
-        self.log("Retro Hub control panel. Press Start to run the hub.\n", "info")
+        self.log("RetroDuck control panel. Press Start to run the hub.\n", "info")
         self.check_external()
         self.root.after(300, self.check_setup)
         # First run (or started with --setup / --create-shortcut): offer the desktop shortcut.
@@ -435,7 +443,7 @@ class App:
             self.url = f"http://localhost:{port}"
             self.link_var.set(f"Hub address: {self.url}")
             self.set_running(True, external=True)
-            self.log(f"A Retro Hub server is already running on port {port}.\n", "info")
+            self.log(f"A RetroDuck server is already running on port {port}.\n", "info")
 
     def poll_status(self) -> None:
         if self.server is None and self.status.cget("text").startswith("Running"):
@@ -481,6 +489,11 @@ class App:
         self.stream(self.server, self.log, self.server_exited)
 
     def server_exited(self, code: int) -> None:
+        if code == 76:            # 📦 Move RetroDuck: launch.py handed off to setup/relocate.py, which reopens this window from the new folder
+            self.log("[RetroDuck is moving to its new folder; this window closes and opens again from there]\n", "ok")
+            self.server = None
+            self.root.after(800, self.root.destroy)
+            return
         self.log(f"[server stopped, exit code {code}]\n", "ok" if code == 0 or self.stopping else "err")
         taken, self.port_taken = getattr(self, "port_taken", None), None
         was_stopping = self.stopping
@@ -504,7 +517,7 @@ class App:
                                  "Close that program, then press Start.")
             return
         if not messagebox.askyesno("Port in use",
-                                   f"Port {port} is used by {who}, so browsers would open it instead of Retro Hub.\n\n"
+                                   f"Port {port} is used by {who}, so browsers would open it instead of RetroDuck.\n\n"
                                    f"Use port {new} instead and start?\n\n"
                                    f"Accounts are saved per address in each browser: at http://localhost:{new} "
                                    f"everyone makes a new account or imports their backup (Export account). "
@@ -644,7 +657,7 @@ class App:
         consoles = ("Consoles…", self.open_consoles)
 
         def other_install(p: Path) -> Path | None:
-            """The other Retro Hub folder p is inside (e.g. an older version's), if any."""
+            """The other RetroDuck folder p is inside (e.g. an older version's), if any."""
             for parent in [p, *p.parents]:
                 if parent != ROOT and (parent / "server.mjs").is_file() and (parent / "apps.py").is_file():
                     return parent
@@ -666,7 +679,7 @@ class App:
             if not p.is_dir():
                 issues.append((f"{what} {val} doesn't exist (a drive that isn't plugged in?).", [use_own, to_settings]))
             elif old:
-                issues.append((f"{what} is in another Retro Hub folder ({old.name}), probably from an older version. "
+                issues.append((f"{what} is in another RetroDuck folder ({old.name}), probably from an older version. "
                                f"Games and emulators added here won't show up.", [use_own, to_settings]))
             elif key == "EMULATORS_DIR" and not has_emus(p):
                 issues.append((f"Emulators folder {val} is empty, so the hub uses ./emulators instead.", [use_own, to_settings]))
@@ -700,9 +713,13 @@ class App:
             u = self.update_info
             if u and u.get("state") == "newer":
                 lt = u["latest"]
-                issues.insert(0, (f"Retro Hub update available: {lt['name']} ({lt['published'][:10]}). Your settings, games "
+                issues.insert(0, (f"RetroDuck update available: {lt['name']} ({lt['published'][:10]}). Your settings, games "
                                   f"and emulators are kept.", [("Update…", self.do_update),
                                                                ("Release notes", lambda: webbrowser.open(lt["page"]))]))
+            elif u and u.get("state") == "manual":
+                lt = u["latest"]
+                issues.insert(0, (f"{lt['name']} is out ({lt['published'][:10]}). It needs a fresh download from GitHub: "
+                                  f"it can't update this folder by itself.", [("Open the download page", lambda: webbrowser.open(lt["page"]))]))
             self.call(lambda: self.show_setup(issues))
         threading.Thread(target=work, daemon=True).start()
 
@@ -730,8 +747,8 @@ class App:
     def make_shortcut(self, ask: bool) -> None:
         sc = self.shortcut_mod()
         if ask:
-            yes = messagebox.askyesno("Retro Hub", "Would you like to create a RetroHub desktop shortcut?\n\n"
-                                      "It opens this window, with the Retro Hub duck as its icon. You can make one "
+            yes = messagebox.askyesno("RetroDuck", "Would you like to create a RetroHub desktop shortcut?\n\n"
+                                      "It opens this window, with the RetroDuck duck as its icon. You can make one "
                                       "later from Settings > Desktop shortcut.")
             if not yes:
                 sc.decline()
@@ -740,10 +757,10 @@ class App:
         r = sc.create()
         if r["ok"]:
             self.log(f"Desktop shortcut created: {r['path']}\n", "ok")
-            messagebox.showinfo("Retro Hub", f"Desktop shortcut created:\n{r['path']}")
+            messagebox.showinfo("RetroDuck", f"Desktop shortcut created:\n{r['path']}")
         else:
             self.log(r["error"] + "\n", "err")
-            messagebox.showerror("Retro Hub", r["error"])
+            messagebox.showerror("RetroDuck", r["error"])
 
     # ---------------------------------------------------------- updates (setup/update.py)
     def run_updater(self, *args: str, timeout: int = 60) -> dict:
@@ -767,12 +784,19 @@ class App:
             return
         self.update_info = res
         self.check_setup()
-        if not manual:
-            return
         lt, state = res["latest"], res["state"]
         when = lt["published"][:10]
+        if state == "manual":      # a release that can't install over this one: a pop-up at every start until updated
+            if messagebox.askyesno("RetroDuck update", f"{lt['name']} is out ({when}).\n\nThis one needs a fresh download "
+                                   "from GitHub: it can't update this folder by itself. Pick your system's download there "
+                                   "and follow its guide (your settings, games and emulators can be copied over).\n\n"
+                                   "Open the download page now?"):
+                webbrowser.open(lt["page"])
+            return
+        if not manual:
+            return
         if state == "current":
-            messagebox.showinfo("Updates", f"Retro Hub is up to date ({lt['name']}, {when}).")
+            messagebox.showinfo("Updates", f"RetroDuck is up to date ({lt['name']}, {when}).")
         elif state == "newer":
             self.do_update()
         elif messagebox.askyesno("Updates", f"The newest release is {lt['name']} ({when}).\n\nThis folder wasn't set up by "
@@ -783,7 +807,7 @@ class App:
 
     def do_update(self, confirmed: bool = False, force: bool = False) -> None:
         lt = (self.update_info or {}).get("latest") or {}
-        if not confirmed and not messagebox.askyesno("Update Retro Hub", f"Install {lt.get('name', 'the newest release')}?\n\n"
+        if not confirmed and not messagebox.askyesno("Update RetroDuck", f"Install {lt.get('name', 'the newest release')}?\n\n"
                                                      "The hub stops while it updates. Kept as they are: .env, library "
                                                      "folders, hidden games, emulators/, roms/, cache/. Replaced files are "
                                                      "copied to backup/ first."):
@@ -804,21 +828,21 @@ class App:
         if not res.get("ok"):
             err = res.get("error", "The update failed.")
             if err.startswith("OLDER:"):
-                if messagebox.askyesno("Update Retro Hub", err[6:] + "\n\nInstall it anyway (go back to that version)?"):
+                if messagebox.askyesno("Update RetroDuck", err[6:] + "\n\nInstall it anyway (go back to that version)?"):
                     self.do_update(confirmed=True, force=True)
                 return
             self.log(f"Update failed: {err}\n", "err")
-            messagebox.showerror("Update Retro Hub", err)
+            messagebox.showerror("Update RetroDuck", err)
             return
         msg = (f"Updated to {res['release']} (version {res.get('version') or '?'}): {res['changed']} file(s) replaced, "
                f"{res['added']} added." + (f" The old files are in {res['backup']}." if res.get("backup") else ""))
         self.log(msg + "\n", "ok")
-        messagebox.showinfo("Update Retro Hub", msg + "\n\nThis window restarts now to finish.")
+        messagebox.showinfo("Update RetroDuck", msg + "\n\nThis window restarts now to finish.")
         try:
             pyw = Path(sys.executable).with_name("pythonw.exe") if WIN else Path(sys.executable)
             subprocess.Popen([str(pyw if pyw.is_file() else sys.executable), str(ROOT / "RetroHub.pyw")], cwd=ROOT)
         except OSError as e:
-            messagebox.showwarning("Update Retro Hub", f"Start Retro Hub again yourself (launch.bat): {e}")
+            messagebox.showwarning("Update RetroDuck", f"Start RetroDuck again yourself (launch.bat): {e}")
         self.root.destroy()
 
     def fix_env(self, key: str) -> None:
@@ -992,12 +1016,12 @@ class App:
         if not missing:
             self.log("Requirements: Python, Node.js and controller support are all installed.\n", "ok")
             if manual:
-                messagebox.showinfo("Requirements", "Everything Retro Hub needs is installed.")
+                messagebox.showinfo("Requirements", "Everything RetroDuck needs is installed.")
             return
         if not ask:
             self.log("Requirements: still missing " + ", ".join(missing) + " (Apps > Check requirements).\n", "info")
             return
-        if not messagebox.askyesno("Retro Hub needs a few things", "Not installed:\n\n" + "\n".join(
+        if not messagebox.askyesno("RetroDuck needs a few things", "Not installed:\n\n" + "\n".join(
                 "• " + names[k] for k in ask) + "\n\nDownload them from their official sources, safety-check each "
                 "one (checksum, publisher signature, Microsoft Defender scan) and install them?\n\nWindows may ask "
                 "for permission for the driver and Node.js."):
@@ -1067,6 +1091,8 @@ class App:
         emu = read_env().get("EMULATORS_DIR", "").strip()
         if emu:
             os.environ["EMULATORS_DIR"] = str(Path(emu).expanduser())
+        elif LAYOUT_HOME:
+            os.environ["EMULATORS_DIR"] = str(LAYOUT_HOME / "emulators")
         else:
             os.environ.pop("EMULATORS_DIR", None)
         import apps  # noqa: PLC0415 - the project's own apps.py
@@ -1296,7 +1322,7 @@ class App:
             return
         p = (base / name).resolve()
         if ROOT not in p.parents:
-            return messagebox.showerror("New file", "Keep new files inside the Retro Hub folder.")
+            return messagebox.showerror("New file", "Keep new files inside the RetroDuck folder.")
         if p.exists():
             return messagebox.showerror("New file", "That file already exists.")
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -1345,7 +1371,7 @@ class App:
         "  edit FILE                  open a file in the Files tab\n"
         "  npm ci                     reinstall the server dependency\n"
         "  clear | help\n"
-        "  anything else runs in the system shell from the Retro Hub folder.\n\n"
+        "  anything else runs in the system shell from the RetroDuck folder.\n\n"
     )
 
     def hist(self, d: int) -> str:
@@ -1428,7 +1454,7 @@ class App:
                 return
         if self.server is not None and self.server.poll() is None:
             # The hub's output goes through this window, so it can't outlive it.
-            if not messagebox.askokcancel("Retro Hub is running",
+            if not messagebox.askokcancel("RetroDuck is running",
                                           "Closing this window stops the hub (players are told it's closing)."):
                 return
             self.stop_server(then=self.root.destroy)
@@ -1443,6 +1469,14 @@ def main() -> None:
             import ctypes
             ctypes.windll.shcore.SetProcessDpiAwareness(1)  # crisp text on high-DPI screens
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("RetroHub.ControlPanel")
+    else:
+        # macOS / Linux: updaters before 1.41 wrote replaced files without the executable bit; make the launchers
+        # (RetroDuck.command, launch.sh...) runnable again. The window restarts itself after an update, so this runs.
+        for name in ("launch.sh", "stop.sh", "launch-tunnel.sh", "RetroDuck.command"):
+            p = ROOT / name
+            with contextlib.suppress(OSError):
+                if p.is_file() and not os.access(p, os.X_OK):
+                    p.chmod(p.stat().st_mode | 0o755)
     root = tk.Tk()
     App(root)
     root.mainloop()

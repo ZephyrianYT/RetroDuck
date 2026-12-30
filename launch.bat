@@ -1,6 +1,6 @@
 @echo off
 setlocal
-rem Double-click to open the Retro Hub control panel (start/stop, settings, apps, files, admin console).
+rem Double-click to open the RetroDuck control panel (start/stop, settings, apps, files, admin console).
 rem With options it runs the console launcher instead, e.g.  launch.bat --tunnel   or   launch.bat --port 8081
 cd /d "%~dp0"
 
@@ -15,7 +15,7 @@ if defined NONODE if defined NEED set "NEED=%NEED%,node"
 if defined NONODE if not defined NEED set "NEED=node"
 
 if defined NEED (
-  echo Retro Hub needs programs that aren't installed: %NEED%
+  echo RetroDuck needs programs that aren't installed: %NEED%
   echo It can download them from their official sites, check each download ^(checksum, publisher
   echo signature, Microsoft Defender scan^) and install them. You'll be asked about each one.
   echo.
@@ -25,7 +25,7 @@ if defined NEED (
   call :findpy
 )
 if not defined PY (
-  echo Python 3.8 or newer is still not installed, so Retro Hub can't start.
+  echo Python 3.8 or newer is still not installed, so RetroDuck can't start.
   echo Install it from https://www.python.org/downloads/ ^(tick "Add python.exe to PATH"^), then double-click this again.
   echo If a "python" command opens the Microsoft Store, that is only a shortcut, not Python itself.
   pause

@@ -1,7 +1,7 @@
-# Publishes a Retro Hub release: builds RetroHub<release>.zip from main (scripts/make_release.py) and creates the
+# Publishes a RetroDuck release: builds RetroDuck<release>.zip + one RetroDuck<release>_<System>.zip per system from main (scripts/make_release.py) and creates the
 # GitHub release the in-app updater installs. Start it from the website or the GitHub app:
 #   Actions > Release > Run workflow (on main).
-# The release number comes from package.json ("release", e.g. 0.3.4) and the text from that version's docs/CHANGELOG.md
+# The release number comes from package.json ("release", e.g. 0.3.4) and the text from that version's CHANGELOG.md
 # section. It stops without changing anything if that release already exists.
 name: Release
 
@@ -55,6 +55,17 @@ jobs:
           curl -fsS http://127.0.0.1:8080/api/instance
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/)" = 302
 
+      # One ready-to-run package per system (own launchers + INSTALL.txt). The in-app updater picks this computer's
+      # one; the all-systems zip above stays for older updaters. Never "+" in a zip name (it sorts first).
+      - name: Build the per-system packages
+        env:
+          RELEASE: ${{ steps.build.outputs.RELEASE }}
+        run: |
+          for os in Windows Linux Mac Docker; do
+            lo=$(echo "$os" | tr 'A-Z' 'a-z')
+            python scripts/build_packages.py . "release/RetroDuck${RELEASE}_${os}.zip" "RetroDuck${os}" "$lo"
+          done
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,10 +75,10 @@ jobs:
         run: |
           TAG="RetroHub$RELEASE"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "::error::Release $TAG already exists. Raise \"release\" (and \"version\") in package.json and package-lock.json, add a docs/CHANGELOG.md section, then run this again."
+            echo "::error::Release $TAG already exists. Raise \"release\" (and \"version\") in package.json and package-lock.json, add a CHANGELOG.md section, then run this again."
             exit 1
           fi
           FLAGS=""; [ "$PRE" = "true" ] && FLAGS="--prerelease"
-          gh release create "$TAG" "$ZIP" README.md docs/CHANGELOG.md docs/README-ADVANCED.md docs/FIXLOG.md \
-            --title "Retro Hub $RELEASE" --notes-file release/notes.md --target "$GITHUB_SHA" $FLAGS
+          gh release create "$TAG" "$ZIP" release/RetroDuck${RELEASE}_*.zip CHANGELOG.md README.md README-ADVANCED.md FIXLOG.md \
+            --title "RetroDuck $RELEASE" --notes-file release/notes.md --target "$GITHUB_SHA" $FLAGS
           echo "Published $TAG: $(gh release view "$TAG" --json url -q .url)" >> "$GITHUB_STEP_SUMMARY"

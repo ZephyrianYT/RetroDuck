@@ -1,0 +1,149 @@
+/* 🦆 RetroDuck in-game Guide: four sliding blades over the game (public/emu/blades.js).
+   Original look on the theme tokens (docs/UI-TOKENS.md), so every theme restyles it. Motion is transform/opacity
+   only (compositor), no backdrop blur and no filters on the game layer, so the emulator never has to repaint. */
+
+.blades { position: absolute; inset: 0; z-index: 60; display: flex; pointer-events: none; box-sizing: border-box;
+  font-family: var(--font); color: var(--text); }
+.blades[hidden] { display: none; }
+/* Inside EmulatorJS's own fullscreen box (blades.js place()): above its menu bar (z-index 9999). */
+.blades.in-fs { position: fixed; z-index: 2147483000; }
+.blades *, .blades *::before, .blades *::after { box-sizing: border-box; }
+
+/* Dims the game without touching it (a separate layer above the canvas). */
+.bl-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / .62); opacity: 0; pointer-events: auto;
+  transition: opacity .22s ease-out; }
+.blades.on .bl-scrim { opacity: 1; }
+
+.bl-shell { position: relative; display: flex; height: 100%; max-height: 100vh; max-height: 100dvh; width: min(100%, 1040px);
+  pointer-events: auto; transform: translateX(-104%); transition: transform .26s cubic-bezier(.2, .8, .2, 1);
+  will-change: transform; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left); }
+.blades.on .bl-shell { transform: none; }
+
+/* ---- edge tabs: blades before the open one dock on the left, the rest on the right. */
+.bl-dock { display: flex; flex: none; height: 100%; }
+.bl-tab { --c: var(--accent); position: relative; width: 40px; height: 100%; margin: 0; padding: 18px 0; border: 0;
+  border-radius: 0; cursor: pointer; display: flex; align-items: center; justify-content: flex-start;
+  writing-mode: vertical-rl; text-orientation: mixed; font-family: var(--font-head); font-size: 12px;
+  letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; overflow: hidden;
+  color: var(--text); background: var(--surface-2); background: color-mix(in oklab, var(--c) 22%, var(--surface-2));
+  clip-path: polygon(0 0, 100% 18px, 100% calc(100% - 18px), 0 100%);
+  transition: background-color .15s, transform .2s cubic-bezier(.2, .8, .2, 1); }
+.bl-dock.left .bl-tab { clip-path: polygon(0 18px, 100% 0, 100% 100%, 0 calc(100% - 18px)); transform: rotate(180deg); }
+.bl-tab::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--c); }
+.bl-dock.left .bl-tab::after { inset: 0 auto 0 0; }
+.bl-tab:hover { background: var(--surface); background: color-mix(in oklab, var(--c) 40%, var(--surface-2)); }
+.bl-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.bl-tab .n { font-family: var(--mono); opacity: .7; margin-block-end: 8px; }
+.bl-tab[data-i="0"] { --c: var(--accent); }
+.bl-tab[data-i="1"] { --c: var(--ok); }
+.bl-tab[data-i="2"] { --c: color-mix(in oklab, var(--accent) 45%, var(--ok)); }
+.bl-tab[data-i="3"] { --c: var(--muted); }
+
+/* ---- the open blade */
+.bl-stage { position: relative; flex: 1 1 auto; min-width: 0; height: 100%; overflow: hidden; background: var(--surface);
+  border-inline: 1px solid var(--line); container-type: inline-size; container-name: blade; }
+.blade { position: absolute; inset: 0; display: flex; flex-direction: column; visibility: hidden;
+  transform: translateX(100%); transition: transform .26s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .26s; }
+.blade.before { transform: translateX(-100%); }
+.blade.cur { transform: none; visibility: visible; transition: transform .26s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+.bl-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--line); border-top: 4px solid var(--bc, var(--accent)); }
+.blade[data-i="1"] { --bc: var(--ok); }
+.blade[data-i="2"] { --bc: color-mix(in oklab, var(--accent) 45%, var(--ok)); }
+.blade[data-i="3"] { --bc: var(--muted); }
+.bl-head h2 { margin: 0; font-family: var(--font-head); font-size: 18px; letter-spacing: .06em; text-transform: uppercase;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bl-head .spacer { flex: 1; }
+.bl-hint { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.bl-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 18px; }
+
+/* List on the left, live preview / description on the right; one column when the blade is narrow. */
+.bl-split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@container blade (max-width: 600px) {
+  .bl-split { grid-template-columns: minmax(0, 1fr); }
+  .bl-preview { position: static; }
+  .bl-hint { display: none; }
+}
+.bl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bl-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 8px 12px;
+  text-align: start; font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid transparent;
+  border-radius: var(--radius); cursor: pointer; min-width: 0; }
+.bl-item > .lbl { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bl-item > .val { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.bl-item:hover, .bl-item.sel { border-color: var(--bc, var(--accent)); border-color: color-mix(in oklab, var(--bc, var(--accent)) 70%, transparent); }
+.bl-item.bad { color: var(--bad); }
+.bl-item[aria-disabled="true"] { opacity: .5; cursor: default; }
+.bl-item input[type="range"] { flex: 1 1 140px; min-width: 90px; max-width: 220px; accent-color: var(--accent); }
+.bl-item select { flex: none; max-width: 55%; font: inherit; }
+.bl-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+.blades :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.bl-item:focus-within { border-color: var(--accent); }
+
+.bl-preview { position: sticky; top: 0; min-width: 0; padding: 14px; background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: var(--radius); }
+.bl-preview h3 { margin: 0 0 6px; font-family: var(--font-head); font-size: 14px; letter-spacing: .05em; text-transform: uppercase; }
+.bl-preview p { margin: 0 0 8px; color: var(--muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.bl-preview .now { font-family: var(--mono); font-size: 13px; color: var(--text); overflow-wrap: anywhere; }
+
+.bl-sec { margin: 0 0 14px; }
+.bl-sec > h3 { margin: 0 0 8px; font-family: var(--font-head); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.bl-acc { margin: 12px 0 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.bl-acc > summary { min-height: 44px; display: flex; align-items: center; padding: 8px 12px; cursor: pointer;
+  font-family: var(--font-head); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.bl-acc > .in { padding: 4px 12px 12px; }
+.bl-status { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 0 0 12px; font-size: 13px; }
+.bl-status b { font-family: var(--font-head); letter-spacing: .05em; }
+.bl-status .bad { color: var(--bad); }
+.bl-bar { position: relative; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin: 0 0 14px; }
+.bl-bar > i { position: absolute; inset: 0 auto 0 0; width: 100%; background: var(--accent); transform-origin: left;
+  transform: scaleX(var(--p, 0)); transition: transform .3s ease-out; }
+.bl-spark { display: flex; align-items: flex-end; gap: 2px; height: 44px; margin: 6px 0 4px; }
+.bl-spark > i { flex: 1 1 0; min-width: 2px; background: var(--ok); border-radius: 1px 1px 0 0; height: var(--h, 0%); }
+.bl-spark > i.low { background: var(--bad); }
+.bl-log { margin: 0; max-height: 220px; overflow: auto; font-family: var(--mono); font-size: 11.5px; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); }
+.bl-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 13px; }
+.bl-kv dt { color: var(--muted); }
+.bl-kv dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }
+.bl-foot { flex: none; display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 18px; border-top: 1px solid var(--line);
+  font-size: 12px; color: var(--muted); }
+.bl-foot kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; }
+
+/* Narrow screens: slimmer tabs, the shell takes the whole width. */
+@media (max-width: 560px) {
+  .bl-tab { width: 30px; font-size: 10.5px; letter-spacing: .1em; padding: 12px 0; }
+  .bl-head { padding: 10px 12px; }
+  .bl-body { padding: 10px 12px 14px; }
+  .bl-foot { display: none; }
+}
+@media (max-height: 420px) { .bl-head { padding-block: 8px; } .bl-foot { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .bl-shell, .blade, .blade.cur, .bl-scrim, .bl-tab, .bl-bar > i { transition: none; }
+}
+
+/* While the Guide is open, decorative animations behind it stop (the game itself keeps running). */
+.game.blades-open .hud *, .game.blades-open .chat-peek, .game.blades-open .fx-banner { animation-play-state: paused !important; }
+
+/* ---- game layer: its own stacking context, so EmulatorJS's z-index 9999 menu bar stays under the Guide. */
+#stage { isolation: isolate; }
+/* Kept in shape and centred when an aspect or integer scale is picked (blades.js fit()). */
+#stage.rd-fit #ejs-wrap { display: flex; align-items: center; justify-content: center; }
+#stage.rd-fit #ejs-player { flex: none; }
+/* Optional scanlines: a separate layer over the game, so the canvas itself is never filtered. */
+.rd-scan { position: absolute; inset: 0; pointer-events: none; z-index: 4;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / .28) 0 1px, transparent 1px 3px); }
+.rd-scan[hidden] { display: none; }
+/* Touch pad look (Controls blade) */
+#stage .touchpad .tp { opacity: var(--rd-vpad-op, 1); scale: var(--rd-vpad-scale, 1); }
+
+/* Owner section (System blade): text boxes for a folder path */
+.bl-item input[type="text"] { flex: 1 1 160px; min-width: 0; max-width: 340px; font: inherit; padding: 4px 8px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) / 2); }
+.bl-acc[hidden], .bl-sec[hidden] { display: none; }
+/* Older browsers (TV boxes, old Android WebViews) have no color-mix(): give the mixed third colour a plain one. */
+@supports not (color: color-mix(in oklab, red 50%, blue)) {
+  .bl-tab[data-i="2"] { --c: var(--ok); }
+  .blade[data-i="2"] { --bc: var(--ok); }
+}

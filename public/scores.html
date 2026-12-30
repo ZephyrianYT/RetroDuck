@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RetroDuck · High scores</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/pond.css">
+  <script src="/theme.js"></script>
+</head>
+<body class="flash-page scores-page">
+  <header class="topbar">
+    <a class="brand" href="/" title="Back to the hub"><img class="brand-logo" src="/icon.svg" alt="" width="30" height="30">RetroDuck</a>
+    <span class="small muted">🏆 High scores</span>
+    <span class="spacer"></span>
+    <a class="btn small" id="sc-back" href="/pond.html">← Pond</a>
+  </header>
+  <main class="wrap pond-wrap">
+    <!-- One game's board -->
+    <section id="sc-board" hidden>
+      <h1 class="pond-title" id="sc-title">🏆</h1>
+      <p class="small muted" id="sc-sub"></p>
+      <div class="row">
+        <div class="tabs" role="tablist" aria-label="Which board">
+          <button role="tab" id="sc-tab-event" aria-selected="true" type="button" title="Everyone on this hub">🌊 Everyone</button>
+          <button role="tab" id="sc-tab-flock" aria-selected="false" type="button">🪺 Flock</button>
+        </div>
+        <span class="spacer"></span>
+        <label class="chip" title="Typed-in scores can't be checked: hide them for prizes"><input type="checkbox" id="sc-verified"> ✔ Verified only</label>
+      </div>
+      <section class="card">
+        <ol class="list sc-list" id="sc-list"></ol>
+        <div class="empty" id="sc-empty" hidden><div class="empty-title" id="sc-empty-title">No scores yet</div><span id="sc-empty-text">Be the first.</span></div>
+      </section>
+      <section class="card" id="sc-add-card" hidden>
+        <div class="card-head"><h2>Add my score</h2></div>
+        <form class="row" id="sc-add">
+          <input class="grow" id="sc-score" inputmode="numeric" pattern="[0-9 ,.]*" maxlength="16" placeholder="Your score, e.g. 125000" required>
+          <button class="primary" type="submit">Add</button>
+        </form>
+        <p class="small muted">Typed in by you, so it shows as <b>Unverified</b>. Scores RetroDuck reads from the game itself will show ✔ Verified.</p>
+        <details><summary class="small">My recent scores</summary><ul class="list small" id="sc-mine"></ul></details>
+      </section>
+    </section>
+
+    <!-- Flock boards (no game picked) -->
+    <section id="sc-flock" hidden>
+      <h1 class="pond-title">🪺 Flock scores</h1>
+      <p class="small muted">Games where you or a flockmate (someone you both added in the Flock List) has a score.</p>
+      <section class="card">
+        <ul class="list" id="sc-flock-list"></ul>
+        <div class="empty" id="sc-flock-empty" hidden><div class="empty-title">No Flock scores yet</div>Add a score from a game's 🏆 on the Pond page.</div>
+      </section>
+    </section>
+    <div class="msg error" id="sc-err" hidden></div>
+  </main>
+  <script src="/ui.js"></script>
+  <script src="/scores.js"></script>
+</body>
+</html>

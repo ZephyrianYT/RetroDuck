@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Desktop shortcut for Retro Hub, with the Retro Hub icon (assets/icon/).
+"""Desktop shortcut for RetroDuck, with the RetroDuck icon (assets/icon/).
 
   python setup/shortcut.py prompt     ask "Would you like to create a RetroHub desktop shortcut? (Y/n)" once
   python setup/shortcut.py create     create it now (no question)
@@ -8,10 +8,10 @@
 Windows   RetroHub.lnk on the Desktop (the real one, also when OneDrive moves it), opening launch.bat in this folder,
           icon assets/icon/retrohub.ico. Made with PowerShell's WScript.Shell.
 Linux     RetroHub.desktop on the Desktop and in ~/.local/share/applications (the app menu), icon retrohub.png.
-macOS     RetroHub.app on the Desktop (a small app bundle that starts Retro Hub from this folder), icon retrohub.icns.
+macOS     RetroHub.app on the Desktop (a small app bundle that starts RetroDuck from this folder), icon retrohub.icns.
 
 The answer is saved in .retrohub-config.json ("promptedDesktopShortcut": true), so it is asked only once; the
-Retro Hub window's Settings tab, `launch.py --create-shortcut` and `launch.bat --create-shortcut` make one any time.
+RetroDuck window's Settings tab, `launch.py --create-shortcut` and `launch.bat --create-shortcut` make one any time.
 Standard library only.
 """
 from __future__ import annotations
@@ -94,7 +94,7 @@ def create_windows(desk: Path) -> tuple[Path, Path]:
     # Paths go to PowerShell as environment variables, never pasted into the command (spaces, quotes, $ are safe).
     ps = ("$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:RH_LNK); "
           "$s.TargetPath = $env:RH_TARGET; $s.WorkingDirectory = $env:RH_ROOT; "
-          "$s.IconLocation = $env:RH_ICON + ',0'; $s.Description = 'Retro Hub: play retro games with friends'; "
+          "$s.IconLocation = $env:RH_ICON + ',0'; $s.Description = 'RetroDuck: play retro games with friends'; "
           "$s.WindowStyle = 7; $s.Save()")
     env = {**os.environ, "RH_LNK": str(lnk), "RH_TARGET": str(target), "RH_ROOT": str(ROOT), "RH_ICON": str(ico)}
     r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, text=True,
@@ -107,12 +107,12 @@ def create_windows(desk: Path) -> tuple[Path, Path]:
 def create_linux(desk: Path) -> tuple[Path, Path]:
     icon = ICONS / "retrohub.png"
     py = shutil.which("python3") or sys.executable
-    if _has_tk(py):    # the Retro Hub window; else the console launcher in a terminal
+    if _has_tk(py):    # the RetroDuck window; else the console launcher in a terminal
         exec_line, terminal = f'"{py}" "{ROOT / "RetroHub.pyw"}"', "false"
     else:
         exec_line, terminal = f'"{ROOT / "launch.sh"}"', "true"
-    text = ("[Desktop Entry]\nType=Application\nVersion=1.0\nName=RetroHub\n"
-            "Comment=Play retro games with friends (Retro Hub)\n"
+    text = ("[Desktop Entry]\nType=Application\nVersion=1.0\nName=RetroDuck\n"
+            "Comment=Play retro games with friends\n"
             f"Exec={exec_line}\nPath={ROOT}\nIcon={icon}\nTerminal={terminal}\nCategories=Game;Emulator;\n"
             "StartupWMClass=RetroHub\n")
     desk.mkdir(parents=True, exist_ok=True)
@@ -148,7 +148,7 @@ def create_mac(desk: Path) -> tuple[Path, Path]:
 </dict></plist>
 """, encoding="utf-8")
     q = str(ROOT).replace("'", "'\\''")
-    # Starts the Retro Hub window from this folder; without tkinter, the console launcher in Terminal.
+    # Starts the RetroDuck window from this folder; without tkinter, the console launcher in Terminal.
     (contents / "MacOS" / "RetroHub").write_text(f"""#!/bin/sh
 cd '{q}' || exit 1
 PY=$(command -v python3 || echo /usr/bin/python3)

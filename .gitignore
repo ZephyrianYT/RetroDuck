@@ -61,10 +61,15 @@ Thumbs.db
 # Server runtime files (pid + stop token) and release staging
 run/
 release/
+# Node.js the Linux / macOS launcher downloaded for itself (launch.py portable_node)
+runtime/
 
 # Per-console library folders chosen in the hub
-library-folders.json
+library-folders*.json
 library-hidden.json
+pond.json
+# Play stations on this computer (stations.py)
+stations.json
 # The owner's own Off Site Games list (replaces core/offsite-games.json)
 /offsite-games.json
 
@@ -81,3 +86,7 @@ backup/
 bios/*
 !bios/README.txt
 emulators/dolphin/retrohub-gba-user/
+# MommaDock: this Pond's own key + member list
+mommadock/data/
+# the owner's own Bezel Project packs (OBS overlay)
+bezels/

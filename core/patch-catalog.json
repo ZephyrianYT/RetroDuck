@@ -1,0 +1,33 @@
+{
+  "_about": "🩹 Patcher catalog: patches the hub can download (never ROMs). Each entry is matched to a library ROM by its base checksums (sha1, md5 or crc32 of the ROM as patched: N64 in .z64 order, SNES without a copier header unless base.headered is true). The hub only downloads https URLs on GitHub hosts and checks the file's SHA-256 before using it. Add your own entries in patches/catalog.json (same layout); they are kept by the updater.",
+  "_entry": {
+    "id": "unique-id",
+    "name": "Shown name, also used in the file name: <Game> [<name>].<ext>",
+    "system": "console id (n64, snes, gba ...)",
+    "category": "coop | randomizer | translation | qol | custom",
+    "format": "bps | ips | ups | ppf | xdelta | aps | bsdiff",
+    "url": "https://raw.githubusercontent.com/... or a GitHub release asset",
+    "file": "optional file name to save it as",
+    "size": 0,
+    "sha256": "64 hex characters, required",
+    "base": { "crc32": "", "md5": "", "sha1": "", "name": "the ROM it's for" },
+    "page": "project page", "author": "", "license": "", "note": ""
+  },
+  "patches": [
+    {
+      "id": "sm64-splitscreen",
+      "name": "Splitscreen Multiplayer",
+      "system": "n64",
+      "category": "coop",
+      "format": "bps",
+      "url": "https://raw.githubusercontent.com/Admentus64/Patcher64Plus-Tool/master/Files/Games/Super%20Mario%2064/Compressed/splitscreen_multiplayer.bps",
+      "file": "SM64 Multiplayer Splitscreen.bps",
+      "size": 923231,
+      "sha256": "18b4d5a33e69991137ee6075a5744a44c479da09e5db039b6995754c466e9904",
+      "base": { "crc32": "3CE60709", "name": "Super Mario 64 (USA)" },
+      "page": "https://github.com/Admentus64/Patcher64Plus-Tool",
+      "author": "Kaze Emanuar (hack); file from the Patcher64+ Tool repo",
+      "note": "2 players on one screen. Plays in Project64 on the hub's PC (see the co-op box)."
+    }
+  ]
+}

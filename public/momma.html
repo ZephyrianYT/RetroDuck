@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RetroDuck · MommaDock</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/momma.css">
+  <script src="/theme.js"></script>
+</head>
+<body class="flash-page momma-page">
+  <header class="topbar">
+    <a class="brand" href="/" title="Back to the home screen"><img class="brand-logo" src="/icon.svg" alt="" width="30" height="30">RetroDuck</a>
+    <span class="small muted">🦆 MommaDock</span>
+    <span class="spacer"></span>
+    <a class="btn small" href="/">← Back to the hub</a>
+  </header>
+  <main class="wrap momma-wrap">
+    <section class="card" id="nodes-card">
+      <div class="card-head"><h2>Duckling nodes</h2><span class="spacer"></span>
+        <span class="small muted" id="nodes-self"></span></div>
+      <div class="msg" id="nodes-msg" hidden></div>
+      <ul class="momma-grid" id="nodes-list" aria-label="Duckling nodes"></ul>
+      <div class="empty" id="nodes-empty" hidden>
+        <div class="empty-title">No nodes yet</div>
+        <p class="small muted">On each event PC, turn on <b>Duckling node</b> (<code>RH_NODE=1</code> in its <code>.env</code>) and
+          restart RetroDuck. It shows up here within a few seconds with a 6-digit code. Press <b>Approve</b> here, then on that
+          PC open ☰ Menu &gt; 🐣 Duckling node and press <b>Accept</b> if it shows the <b>same code</b>.</p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Ducks on this network</h2><span class="spacer"></span>
+        <span class="small muted" id="momma-sum" aria-live="polite"></span></div>
+      <div class="msg" id="momma-msg" hidden></div>
+      <ul class="momma-grid" id="momma-list" aria-label="RetroDuck hubs and ducklings"></ul>
+      <div class="empty" id="momma-empty" hidden>
+        <div class="empty-title">No ducks heard yet</div>
+        <p class="small muted">Ducklings show up here by themselves within a few seconds. A main hub shows up while it has
+          lobbies, or always with <code>LAN_PRESENCE=1</code>. Every duck must be on the same network as this MommaDock
+          (on Unraid: a container on <code>br0</code> with its own address).</p>
+      </div>
+    </section>
+    <p class="small muted">Updates every few seconds. <b>Up</b>: heard in the last 15 s. <b>Down</b>: went quiet without saying
+      goodbye (crashed, unplugged or off the network). <b>Stopped</b>: shut down on purpose. Ducks are forgotten 10 minutes
+      after they go quiet. This board only shows what the ducks announce; it can't change anything on them.</p>
+  </main>
+  <script src="/momma.js"></script>
+</body>
+</html>

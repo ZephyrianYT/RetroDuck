@@ -1,8 +1,8 @@
-// Retro Hub Messenger: buddies and instant messages in the style of a classic 90s/2000s messenger (Buddy List
-// window, IM windows, away messages, profiles, buddy icons, warnings, door sounds). Replaces the old Friends panel.
+// RetroDuck Messenger: flockmates and instant messages in the style of a classic 90s/2000s messenger (Flock List
+// window, IM windows, away messages, profiles, flock icons, warnings, door sounds). Replaces the old Friends panel.
 //
-// Same rules as before: you add people by their account ID (or find them with Find a Buddy); the hub only shows
-// two people to each other, and only relays IMs between them, once BOTH have added each other. The buddy list,
+// Same rules as before: you add people by their account ID (or find them with Find a Flockmate); the hub only shows
+// two people to each other, and only relays IMs between them, once BOTH have added each other. The Flock List,
 // groups, away messages and profile live in this browser, per account. The hub keeps nothing: it relays.
 // Sounds are synthesized here (no recorded sound files); no logos or names of the original service are used.
 //
@@ -16,7 +16,7 @@
   const parseId = s => { const h = String(s || "").toUpperCase().replace(/[^0-9A-F]/g, ""); return ID_RE.test(h) ? h : ""; };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const DEFAULT_GROUP = "Buddies";
+  const DEFAULT_GROUP = "Flock";
   const ICONS = ["🦆", "😎", "👾", "🎮", "🕹️", "🐱", "🐶", "🦊", "🐸", "🐼", "🦄", "🐉", "👽", "🤖", "💀", "🎸", "⚡", "🔥", "🌈", "🍕", "🌮", "🍩", "⭐", "🌙", "🏎️", "🚀", "🛹", "🏀", "⚽", "🎃", "👻", "🧙"];
   const SMILEYS = ["🙂", "😉", "😛", "😄", "😮", "😢", "😠", "😎", "😇", "😳", "🤔", "😴", "❤️", "👍", "😂", "🙄"];
   const AWAY_PRESETS = ["I'm away from my computer right now.", "brb", "Playing a game, talk later!", "Out to lunch.", "Sleeping. zzz"];
@@ -44,8 +44,8 @@
     id = parseId(id);
     if (!id) return { ok: false, msg: "That isn't an account ID. It looks like #9FD5-A732-4F9D-42EA (16 letters and numbers)." };
     if (id === myId) return { ok: false, msg: "That's your own ID." };
-    if (isFriend(id)) return { ok: false, msg: "Already on your Buddy List." };
-    if (list().length >= 200) return { ok: false, msg: "Your Buddy List is full (200)." };
+    if (isFriend(id)) return { ok: false, msg: "Already on your Flock List." };
+    if (list().length >= 200) return { ok: false, msg: "Your Flock List is full (200)." };
     const g = String(group || "").trim().slice(0, 24) || groupsOf()[0] || DEFAULT_GROUP;
     save({ list: [...list(), { id, name: String(name || "").slice(0, 20), group: g, added: Date.now() }],
       ignored: (mine().ignored || []).filter(x => x !== id), groups: groupsOf().includes(g) ? groupsOf() : [...groupsOf(), g] });
@@ -83,7 +83,7 @@
   function sendState() {
     if (ws?.readyState !== 1) return;
     const m = mine();
-    ws.send(JSON.stringify({ t: "friends", ids: list().map(f => f.id), hidden: !!m.hidden, away: m.away || "", idle, profile: m.profile || "", icon: m.icon || "" }));
+    ws.send(JSON.stringify({ t: "friends", ids: list().map(f => f.id), hidden: !!m.hidden, findable: m.findable !== false, away: m.away || "", idle, profile: m.profile || "", icon: m.icon || "" }));
   }
   const wsSend = obj => { if (ws?.readyState === 1) { ws.send(JSON.stringify(obj)); return true; } return false; };
   function connect() {
@@ -100,6 +100,9 @@
       else if (m.t === "warned") { SND.warn(); toast(`${m.by} warned you. Your warning level is now ${m.level}%.`, { kind: "bad", ms: 6000 }); }
       else if (m.t === "warn-result") toast(m.ok ? `${nameOf(m.id)} was warned (now ${m.level}%).` : m.msg, { kind: m.ok ? "ok" : "bad", ms: 3500 });
       else if (m.t === "invite") onInvite(m);
+      else if (m.t === "im-echo") onImEcho(m);
+      else if (m.t === "pondlink") onPondLink(m);
+      else if (m.t === "pondlink-result" && !m.ok) toast(m.msg, { kind: "bad", ms: 3500 });
       else if (m.t === "invite-result") { const w = imWins.get(m.to); if (w) sysLine(w, m.ok ? "Invite sent." : m.msg); else toast(m.ok ? "Invite sent." : m.msg, { kind: m.ok ? "ok" : "bad", ms: 3500 }); }
     };
     ws.onclose = () => { ws = null; setConn(false); setTimeout(connect, retry); retry = Math.min(retry * 2, 20000); };
@@ -133,10 +136,19 @@
     win.setAttribute("role", "dialog"); win.setAttribute("aria-label", title);
     win.innerHTML = `<header class="aim-title"><span class="aim-ticon" aria-hidden="true"></span><span class="aim-ttext"></span>
       <span class="aim-tbtns">${minimizable ? `<button type="button" class="aim-tb" data-act="min" aria-label="Minimize" title="Minimize">_</button>` : ""}<button type="button" class="aim-tb" data-act="close" aria-label="Close" title="Close">✕</button></span></header>
-      <div class="aim-body"></div>`;
+      <div class="aim-body"></div><span class="aim-grip" aria-hidden="true" title="Pull to make taller"></span>`;
     win.querySelector(".aim-ticon").textContent = icon;
     win.querySelector(".aim-ttext").textContent = title;
     win.style.width = w + "px"; if (h) win.style.height = h + "px";
+    const narrow = () => matchMedia("(max-width: 640px)").matches;
+    // A size the player dragged before (phones included) wins over the default.
+    const size = (Settings.get("aimSize") || {})[key];
+    const applySize = sz => {
+      if (!sz) return;
+      if (narrow()) { if (sz.nh) win.style.setProperty("height", Math.min(sz.nh, innerHeight - 60) + "px", "important"); return; }
+      if (sz.h) win.style.height = Math.min(sz.h, innerHeight - 8) + "px";
+    };
+    applySize(size);
     const pos = (Settings.get("aimPos") || {})[key];
     const vw = innerWidth, vh = innerHeight;
     const px = pos?.x ?? x ?? Math.max(8, vw - w - 30 - (layer.children.length % 6) * 24);
@@ -159,6 +171,41 @@
         const all = Settings.get("aimPos") || {}; all[key] = { x: win.offsetLeft, y: win.offsetTop }; Settings.set("aimPos", all);
       };
       bar.addEventListener("pointermove", move); bar.addEventListener("pointerup", up);
+    });
+    // 📱 Pull handle: drag the bottom edge down to make the window taller (by finger or mouse). Height only.
+    // Taller than the room below = the window slides up, so on a short landscape phone it can fill the screen.
+    // On narrow screens the window is pinned to the bottom, so its handle is on the top edge and pulls upward.
+    const fit = () => {                                   // keep the whole window on screen (short phone screens)
+      // max-height in pixels too: some in-app browsers (Android WebView) report 100vh as 0, which pinned the window shut
+      win.style.maxHeight = Math.max(160, innerHeight - (narrow() ? 60 : 8)) + "px";
+      if (narrow()) return;
+      const r = win.getBoundingClientRect(), room = innerHeight - 36;    // 28px for the pull tab under it
+      if (r.height > room) win.style.height = room + "px";
+      const h = Math.min(r.height, room);
+      if (r.top + h > innerHeight - 30) win.style.top = Math.max(4, innerHeight - 30 - h) + "px";
+    };
+    requestAnimationFrame(fit);
+    addEventListener("resize", () => { if (win.isConnected) fit(); });
+    const grip = win.querySelector(".aim-grip");
+    grip.addEventListener("pointerdown", e => {
+      e.preventDefault(); e.stopPropagation(); front();
+      grip.setPointerCapture(e.pointerId);
+      const r = win.getBoundingClientRect(), sy = e.clientY, thin = narrow();
+      const move = ev => {
+        const dy = ev.clientY - sy;
+        if (thin) { win.style.setProperty("height", Math.min(Math.max(120, r.height - dy), innerHeight - 60) + "px", "important"); return; }
+        const h = Math.min(Math.max(120, r.height + dy), innerHeight - 36);
+        win.style.height = h + "px";
+        if (r.top + h > innerHeight - 30) win.style.top = Math.max(4, innerHeight - 30 - h) + "px";
+      };
+      const up = () => {
+        grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", up); grip.removeEventListener("pointercancel", up);
+        const all = Settings.get("aimSize") || {}, b = win.getBoundingClientRect();
+        all[key] = thin ? { ...(all[key] || {}), nh: Math.round(b.height) } : { ...(all[key] || {}), h: Math.round(b.height) };
+        Settings.set("aimSize", all);
+        if (!thin) { const pos = Settings.get("aimPos") || {}; pos[key] = { x: win.offsetLeft, y: win.offsetTop }; Settings.set("aimPos", pos); }
+      };
+      grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", up); grip.addEventListener("pointercancel", up);
     });
     const api = {
       el: win, body: win.querySelector(".aim-body"), key, minimized: false, dockBtn: null,
@@ -185,15 +232,15 @@
     if (!started) return;
     const blBtn = el("button", "aim-dockbtn aim-dock-bl"); blBtn.type = "button";
     const n = presence.friends.length, req = pendingRequests().length;
-    blBtn.innerHTML = `<i aria-hidden="true">👥</i><span>Buddy List</span>${n || req ? `<b class="aim-count">${n}${req ? " · " + req + " new" : ""}</b>` : ""}`;
-    blBtn.title = `Buddy List: ${n} online${req ? `, ${req} request${req === 1 ? "" : "s"}` : ""}`;
+    blBtn.innerHTML = `<i aria-hidden="true">👥</i><span>Friends</span>${n || req ? `<b class="aim-count">${n}${req ? " · " + req + " new" : ""}</b>` : ""}`;
+    blBtn.title = `Friends (Flock List): ${n} online${req ? `, ${req} request${req === 1 ? "" : "s"}` : ""}`;
     blBtn.onclick = toggleBuddyList;
     dock.appendChild(blBtn);
     for (const w of imWins.values()) dock.appendChild(w.dockBtn);
     for (const w of otherWins.values()) if (w.minimized) dock.appendChild(w.dockBtn);
   }
   const otherWins = new Map();
-  function single(key, make) {           // one window of a kind (Add Buddy, Find, Away...)
+  function single(key, make) {           // one window of a kind (Add Flockmate, Find, Away...)
     const w = otherWins.get(key);
     if (w && document.contains(w.el)) { w.show(); return w; }
     const nw = make(); const close = nw.close;
@@ -202,7 +249,7 @@
     return nw;
   }
 
-  // ---------------------------------------------------------------- Buddy List window
+  // ---------------------------------------------------------------- Flock List window
   let bl = null, blTab = "online", collapsed = new Set(Settings.get("aimCollapsed") || []), selected = null, connOk = false;
   const pendingRequests = () => presence.requests.filter(r => !isFriend(r.id) && !(mine().ignored || []).includes(r.id));
   function toggleBuddyList() {
@@ -212,28 +259,28 @@
   }
   function openBuddyList() {
     if (bl && document.contains(bl.el)) return bl.show();
-    bl = makeWin({ key: "bl", title: `${myName}'s Buddy List`, cls: "aim-bl", w: 250, h: 470, icon: "👥", onClose: () => { bl = null; Settings.set("aimBlOpen", false); } });
+    bl = makeWin({ key: "bl", title: `${myName}'s Flock List`, cls: "aim-bl", w: 250, h: 470, icon: "👥", onClose: () => { bl = null; Settings.set("aimBlOpen", false); } });
     const minimize = bl.minimize; bl.minimize = () => { minimize(); Settings.set("aimBlOpen", false); };
     bl.body.innerHTML = `
       <nav class="aim-menubar">
         <button type="button" data-menu="me">My Stuff</button><button type="button" data-menu="people">People</button><button type="button" data-menu="help">Help</button>
       </nav>
       <div class="aim-me">
-        <span class="aim-myicon" title="Buddy icon (click to change)"></span>
+        <span class="aim-myicon" title="Your icon (click to change)"></span>
         <div class="aim-mewho"><b class="trunc"></b><small class="aim-mestatus"></small></div>
       </div>
       <div class="aim-back" hidden><span>You are away.</span><button type="button" class="aim-btn" data-act="back">I'm Back</button></div>
       <div class="aim-tabs" role="tablist">
         <button type="button" role="tab" data-tab="online">Online</button><button type="button" role="tab" data-tab="setup">List Setup</button>
       </div>
-      <div class="aim-tree" tabindex="0" aria-label="Buddies"></div>
+      <div class="aim-tree" tabindex="0" aria-label="Flock"></div>
       <div class="aim-conn" hidden>Connecting to the hub…</div>
       <footer class="aim-bar">
         <button type="button" data-act="im" title="Send an Instant Message"><i>💬</i>IM</button>
-        <button type="button" data-act="info" title="Get the buddy's info"><i>ℹ️</i>Info</button>
-        <button type="button" data-act="invite" title="Invite the buddy to your lobby"><i>🎮</i>Invite</button>
+        <button type="button" data-act="info" title="Get the flockmate's info"><i>ℹ️</i>Info</button>
+        <button type="button" data-act="invite" title="Invite the flockmate to your lobby"><i>🎮</i>Invite</button>
         <button type="button" data-act="away" title="Away message"><i>📝</i>Away</button>
-        <button type="button" data-act="add" title="Add a buddy"><i>➕</i>Add</button>
+        <button type="button" data-act="add" title="Add a flockmate"><i>➕</i>Add</button>
       </footer>`;
     bl.body.addEventListener("click", blClick);
     bl.body.addEventListener("dblclick", e => { const r = e.target.closest("[data-id]"); if (r) openIm(r.dataset.id); });
@@ -260,7 +307,7 @@
   function buddyRow(f, p) {
     const row = el("div", "aim-buddy" + (p ? " on" : " off") + (p?.away ? " away" : "") + (p?.idle ? " idle" : "") + (selected === f.id ? " sel" : ""));
     row.dataset.id = f.id; row.tabIndex = -1; row.setAttribute("role", "treeitem");
-    row.title = `${f.name || "Buddy"} #${prettyId(f.id)}\n${statusText(p)}${p?.away ? "\nAway: " + p.away : ""}`;
+    row.title = `${f.name || "Flockmate"} #${prettyId(f.id)}\n${statusText(p)}${p?.away ? "\nAway: " + p.away : ""}`;
     const ic = el("span", "aim-bicon", p?.icon || (p ? "🙂" : "")); ic.setAttribute("aria-hidden", "true");
     const nm = el("span", "aim-bname trunc", f.name || "#" + prettyId(f.id));
     row.append(ic, nm);
@@ -272,7 +319,7 @@
   function renderBuddyList() {
     if (!bl || !document.contains(bl.el)) return;
     const m = mine(), b = bl.body;
-    bl.setTitle(`${myName}'s Buddy List`);
+    bl.setTitle(`${myName}'s Flock List`);
     b.querySelector(".aim-myicon").textContent = m.icon || "🙂";
     b.querySelector(".aim-mewho b").textContent = myName;
     b.querySelector(".aim-mestatus").textContent = m.hidden ? "Invisible (appear offline)" : m.away ? "Away: " + m.away : idle ? "Idle" : "Available";
@@ -293,7 +340,7 @@
       if (setup && open && !items.length) g.appendChild(el("div", "aim-empty", "(empty)"));
       tree.appendChild(g);
     };
-    if (req.length) group("Buddy Requests", req.map(r => {
+    if (req.length) group("Flock Requests", req.map(r => {
       const row = el("div", "aim-req");
       row.innerHTML = `<span class="trunc"></span><button type="button" class="aim-btn" data-accept="${esc(r.id)}">Add</button><button type="button" class="aim-btn" data-ignore="${esc(r.id)}">Ignore</button>`;
       row.querySelector("span").textContent = r.name; row.title = `${r.name} #${prettyId(r.id)} added you`;
@@ -309,17 +356,17 @@
       }
       const off = sorted(list().filter(f => !online(f.id)));
       group("Offline", off.map(f => buddyRow(f, null)), { count: `(${off.length}/${list().length})`, cls: "aim-offline" });
-      if (!list().length) tree.appendChild(el("p", "aim-hint", "No buddies yet. Use ➕ Add (or People → Find a Buddy) to add someone. You'll see each other once they add you back."));
+      if (!list().length) tree.appendChild(el("p", "aim-hint", "No flockmates yet. Use ➕ Add (or People → Find a Flockmate) to add someone. You'll see each other once they add you back."));
     } else {
       for (const g of groups) {
         const inG = sorted(list().filter(f => (f.group || groups[0]) === g));
         group(g, inG.map(f => buddyRow(f, online(f.id))), { count: `(${inG.length})`, setup: true });
       }
       const tools = el("div", "aim-setup");
-      tools.innerHTML = `<button type="button" class="aim-btn" data-act="add">Add Buddy</button><button type="button" class="aim-btn" data-act="addgroup">Add Group</button>
-        <button type="button" class="aim-btn" data-act="find">Find a Buddy</button>`;
+      tools.innerHTML = `<button type="button" class="aim-btn" data-act="add">Add Flockmate</button><button type="button" class="aim-btn" data-act="addgroup">Add Group</button>
+        <button type="button" class="aim-btn" data-act="find">Find a Flockmate</button>`;
       tree.appendChild(tools);
-      tree.appendChild(el("p", "aim-hint", "Right-click a buddy to move, rename or remove them. Right-click is also how you open a buddy's menu on the Online tab."));
+      tree.appendChild(el("p", "aim-hint", "Right-click a flockmate to move, rename or remove them. Right-click is also how you open a flockmate's menu on the Online tab."));
     }
     if (selected) select(selected);
   }
@@ -341,7 +388,7 @@
     if (a === "find") return findWin();
     if (a === "away") return awayWin();
     if (a === "send" || !a) return;
-    if (!selected && (a === "im" || a === "info" || a === "invite")) return toast("Pick a buddy first.", { ms: 1500 });
+    if (!selected && (a === "im" || a === "info" || a === "invite")) return toast("Pick a flockmate first.", { ms: 1500 });
     if (a === "im") openIm(selected);
     else if (a === "info") infoWin(selected);
     else if (a === "invite") invite(selected);
@@ -379,49 +426,97 @@
     if (which === "me") showMenu([
       { label: "My Profile…", run: profileWin },
       { label: "Away Message…", run: awayWin },
-      { label: "Buddy Icon…", run: iconWin },
+      { label: "Flock Icon…", run: iconWin },
       "-",
       { label: "Appear offline (invisible)", check: !!m.hidden, run: () => save({ hidden: !m.hidden }) },
+      { label: "Let others find me by name", check: m.findable !== false, run: () => save({ findable: m.findable === false }) },
       { label: "Sounds", check: m.sound !== false, run: () => save({ sound: m.sound === false }, { quiet: true }) },
       { label: "Pop up new IMs", check: m.popups !== false, run: () => save({ popups: m.popups === false }, { quiet: true }) },
       { label: "Show times in IMs", check: !!m.times, run: () => { save({ times: !m.times }, { quiet: true }); imWins.forEach(w => w.el.classList.toggle("times", !m.times)); } },
       "-",
       { label: "Copy my ID", run: () => window.RH.UI.copy("#" + prettyId(myId), "Your ID is copied. Send it to a friend so they can add you.") },
+      { label: "Copy my full key (for allowlists)", run: async () => {
+        const A = window.RH.Accounts, a = A && await A.get(A.current());
+        if (!a?.pub) return toast("This browser has no saved account key (guest pass?).", { kind: "bad", ms: 3000 });
+        window.RH.UI.copy(a.pub, "Your full public key is copied. A hub or MommaDock owner can put it in ADMIN_KEYS / MOMMA_HOSTS / POND_MEMBERS instead of your ID: it pins this exact key. It's public: safe to share, it can't sign in as you.");
+      } },
     ], r.left, r.bottom);
     else if (which === "people") showMenu([
-      { label: "Send Instant Message…", run: () => selected ? openIm(selected) : toast("Pick a buddy first.", { ms: 1500 }) },
-      { label: "Get Buddy Info", disabled: !selected, run: () => infoWin(selected) },
+      { label: "Send Instant Message…", run: () => selected ? openIm(selected) : toast("Pick a flockmate first.", { ms: 1500 }) },
+      { label: "Get Flockmate Info", disabled: !selected, run: () => infoWin(selected) },
       { label: "Invite to my lobby", disabled: !selected || !inRoom, run: () => invite(selected) },
       "-",
-      { label: "Add Buddy…", run: addWin },
+      { label: "Add Flockmate…", run: addWin },
       { label: "Add Group…", run: addGroupWin },
-      { label: "Find a Buddy…", run: findWin },
+      { label: "Find a Flockmate…", run: findWin },
+      "-",
+      { label: "🏆 Flock high scores", run: () => window.open("/scores.html", "_blank", "noopener") },
+      "-",
+      { label: "💾 Save my Flock (flock.json)", run: saveFlock },
+      { label: "📂 Load a Flock file…", run: loadFlock },
     ], r.left, r.bottom);
     else showMenu([
-      { label: "How buddies work", run: () => toast("Add someone by their ID (next to their name at the top of the hub) or with Find a Buddy. You see each other, and can IM, once both of you have added each other. Nothing is stored on the hub.", { ms: 12000 }) },
-      { label: "Keys: double-click or Enter opens an IM; right-click a buddy for more", run: () => {} },
+      { label: "How flockmates work", run: () => toast("Add someone by their ID (next to their name at the top of the hub) or with Find a Flockmate. You see each other, and can IM, once both of you have added each other. Nothing is stored on the hub.", { ms: 12000 }) },
+      { label: "Keys: double-click or Enter opens an IM; right-click a flockmate for more", run: () => {} },
     ], r.left, r.bottom);
   }
-  function buddyMenu(id, x, y) {
+  // 🪺 Portable Flock: the list lives in this browser only; flock.json carries it to another browser or PC.
+  // Loading adds people (and groups) you don't have yet; nothing is removed and nothing goes to the hub.
+  const ID16 = /^[0-9A-F]{16}$/;
+  function saveFlock() {
+    const m = mine();
+    const data = { type: "retroduck-flock", v: 1, owner: myId, saved: new Date().toISOString(),
+      list: list().map(f => ({ id: f.id, name: f.name, group: f.group })), groups: m.groups || [], ignored: m.ignored || [] };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+    const a = document.createElement("a"); a.href = url; a.download = "flock.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  function loadFlock() {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+    inp.onchange = async () => {
+      const file = inp.files?.[0]; if (!file) return;
+      let d; try { if (file.size > 200000) throw 0; d = JSON.parse(await file.text()); } catch { return toast("That isn't a flock.json file.", { kind: "bad", ms: 3000 }); }
+      if (!d || d.type !== "retroduck-flock" || !Array.isArray(d.list)) return toast("That isn't a flock.json file.", { kind: "bad", ms: 3000 });
+      const m = mine(), have = new Set(list().map(f => f.id)), groups = (m.groups || []).slice();
+      const str = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
+      let added = 0;
+      const next = list().slice();
+      for (const f of d.list.slice(0, 500)) {
+        const id = str(f?.id, 16).toUpperCase();
+        if (!ID16.test(id) || id === myId || have.has(id)) continue;
+        const group = str(f.group, 24) || DEFAULT_GROUP;
+        if (!groups.includes(group) && groups.length < 30) groups.push(group);
+        next.push({ id, name: str(f.name, 20) || id.slice(0, 4), group: groups.includes(group) ? group : DEFAULT_GROUP, added: Date.now() });
+        have.add(id); added++;
+      }
+      const ignored = [...new Set([...(m.ignored || []), ...(Array.isArray(d.ignored) ? d.ignored : []).map(x => str(x, 16).toUpperCase()).filter(x => ID16.test(x))])].slice(0, 500);
+      save({ list: next, groups, ignored });
+      toast(added ? `Added ${added} flockmate${added === 1 ? "" : "s"} from the file.` : "Everyone in that file is already on your Flock List.", { ms: 3500 });
+    };
+    inp.click();
+  }
+  function buddyMenu(id, x, y, extra = {}) {
     const p = online(id), f = buddy(id);
     showMenu([
       { label: "Send Instant Message", run: () => openIm(id) },
+      ...(typeof extra.chat === "function" ? [{ label: "Say it in the lobby chat", run: extra.chat }] : []),
       { label: "Get Info", run: () => infoWin(id) },
       { label: p?.room && p.room !== inRoom ? (p.state === "playing" ? "Watch / join their game" : "Join their lobby") : "Join their lobby", disabled: !(p?.room && p.room !== inRoom), run: () => goJoin(p.room) },
       { label: "Invite to my lobby", disabled: !p || !inRoom || p.room === inRoom, run: () => invite(id) },
       "-",
-      { label: "Rename…", disabled: !f, run: () => { const n = prompt("Show this buddy as:", f.name || ""); if (n != null) save({ list: list().map(b => b.id === id ? { ...b, name: n.trim().slice(0, 20) || b.name } : b) }); } },
+      { label: "Rename…", disabled: !f, run: () => { const n = prompt("Show this flockmate as:", f.name || ""); if (n != null) save({ list: list().map(b => b.id === id ? { ...b, name: n.trim().slice(0, 20) || b.name } : b) }); } },
       ...(groupsOf().length > 1 ? [{ label: "Move to group…", disabled: !f, run: () => moveWin(id) }] : []),
       { label: "Copy their ID", run: () => window.RH.UI.copy("#" + prettyId(id), "ID copied.") },
       "-",
       { label: "Warn…", disabled: !p, run: () => warn(id) },
-      { label: "Block", run: () => { if (confirm(`Block ${nameOf(id)}? They're removed from your Buddy List and can't IM you or see you online.`)) { block(id); imWins.get(id)?.close(); } } },
-      { label: "Remove from Buddy List", disabled: !f, run: () => { if (confirm(`Remove ${nameOf(id)} from your Buddy List?`)) remove(id); } },
+      { label: "Block", run: () => { if (confirm(`Block ${nameOf(id)}? They're removed from your Flock List and can't IM you or see you online.`)) { block(id); imWins.get(id)?.close(); } } },
+      { label: "Remove from Flock List", disabled: !f, run: () => { if (confirm(`Remove ${nameOf(id)} from your Flock List?`)) remove(id); } },
     ], x, y);
   }
 
   // ---------------------------------------------------------------- IM windows
-  const imWins = new Map();                // buddy id -> window api + { log, input, typingEl }
+  const imWins = new Map();                // flockmate id -> window api + { log, input, typingEl }
   const HIST_KEY = "rh-im";
   const hist = (() => { try { return JSON.parse(sessionStorage.getItem(HIST_KEY) || "{}") || {}; } catch { return {}; } })();
   const saveHist = () => { try { sessionStorage.setItem(HIST_KEY, JSON.stringify(hist)); } catch {} };
@@ -455,8 +550,8 @@
       </div>
       <textarea class="aim-input" rows="3" maxlength="1000" aria-label="Message"></textarea>
       <footer class="aim-bar">
-        <button type="button" data-act="warn" title="Warn this buddy"><i>⚠️</i>Warn</button>
-        <button type="button" data-act="block" title="Block this buddy"><i>🚫</i>Block</button>
+        <button type="button" data-act="warn" title="Warn this flockmate"><i>⚠️</i>Warn</button>
+        <button type="button" data-act="block" title="Block this flockmate"><i>🚫</i>Block</button>
         <button type="button" data-act="invite" title="Invite them to your lobby"><i>🎮</i>Invite</button>
         <button type="button" data-act="join" title="Join the game they're in"><i>🚪</i>Join</button>
         <button type="button" data-act="info" title="Get their info"><i>ℹ️</i>Info</button>
@@ -486,7 +581,7 @@
       else if (a === "invite") invite(id);
       else if (a === "join") { const pp = online(id); if (pp?.room) goJoin(pp.room); }
       else if (a === "warn") warn(id);
-      else if (a === "block") { if (confirm(`Block ${nameOf(id)}? They're removed from your Buddy List and can't IM you or see you online.`)) { block(id); w.close(); } }
+      else if (a === "block") { if (confirm(`Block ${nameOf(id)}? They're removed from your Flock List and can't IM you or see you online.`)) { block(id); w.close(); } }
       else if (a === "duck") window.RH.Emotes?.picker(e.target.closest("button"), s => window.RH.Emotes.insert(w.input, s));
       else if (a === "smiley") {
         const r = e.target.getBoundingClientRect();
@@ -551,6 +646,32 @@
       if (document.hidden) bumpTitle();
     }
   }
+  // 📱💻 Same account on another device (Swan on the phone, a laptop): what you said there shows here too.
+  function onImEcho(m) {
+    const id = String(m.to || ""); if (!isFriend(id)) return;
+    const entry = { mine: true, name: myName, text: String(m.text || ""), at: m.at || Date.now() };
+    record(id, entry);
+    const w = imWins.get(id);
+    if (w) { w.log.appendChild(lineEl(entry)); w.log.scrollTop = w.log.scrollHeight; }
+  }
+  // 🌊 A flockmate passed on a hub / lobby / Pond link (the hub checked its shape). The address is never shown:
+  // only who sent it and an Open button.
+  function onPondLink(m) {
+    const id = m.from?.id; if (!id || !isFriend(id) || (mine().ignored || []).includes(id)) return;
+    let url; try { url = new URL(String(m.url || "")); } catch { return; }
+    if (url.protocol !== "http:" && url.protocol !== "https:") return;
+    const kind = url.searchParams.has("join") ? "a lobby" : url.searchParams.has("invite") || url.pathname === "/pond.html" ? "their Pond" : "a RetroDuck hub";
+    const open = () => window.open(url.href, "_blank", "noopener,noreferrer");
+    const w = imWins.get(id);
+    if (w) {
+      const li = el("div", "aim-line invite");
+      li.append(el("b", "", m.from.name + " "), document.createTextNode(`shared a link to ${kind}. `));
+      const b = el("button", "aim-btn primary", "Open"); b.type = "button"; b.onclick = open;
+      li.appendChild(b); w.log.appendChild(li); w.log.scrollTop = w.log.scrollHeight; w.flash();
+    }
+    SND.im();
+    toast(`${m.from.name} shared a link to ${kind}.`, { ms: 15000, action: { label: "Open", run: open } });
+  }
   function onTyping(m) { const w = imWins.get(m.from); if (w) w.typingEl.textContent = m.on ? `${nameOf(m.from)} is typing…` : ""; }
   // Don't throw windows over a running match: messages wait minimized in the dock (with a toast) instead.
   const inGameView = () => !!document.querySelector("#game:not([hidden])");
@@ -563,14 +684,14 @@
     return single(key, () => { const x = makeWin({ key, title, cls: "aim-small", w, icon }); x.body.innerHTML = html; return x; });
   }
   function addWin(prefill = "") {
-    const w = formWin("add", "Add Buddy", `
+    const w = formWin("add", "Add Flockmate", `
       <form class="aim-form">
-        <label>Buddy's ID<input name="id" maxlength="40" placeholder="#9FD5-A732-4F9D-42EA" spellcheck="false" autocomplete="off"></label>
+        <label>Flockmate's ID<input name="id" maxlength="40" placeholder="#9FD5-A732-4F9D-42EA" spellcheck="false" autocomplete="off"></label>
         <label>Group<select name="group"></select></label>
         <label class="aim-newg" hidden>New group name<input name="newgroup" maxlength="24"></label>
         <p class="aim-err" hidden></p>
-        <p class="aim-hint">Ask your friend for their ID: it's next to their name at the top of their hub. Or use Find a Buddy.</p>
-        <div class="aim-row"><button type="button" class="aim-btn" data-act="find">Find a Buddy…</button><span class="spacer"></span><button class="aim-btn primary">Add</button></div>
+        <p class="aim-hint">Ask your friend for their ID: it's next to their name at the top of their hub. Or use Find a Flockmate.</p>
+        <div class="aim-row"><button type="button" class="aim-btn" data-act="find">Find a Flockmate…</button><span class="spacer"></span><button class="aim-btn primary">Add</button></div>
       </form>`, 300, "➕");
     const f = w.body.querySelector("form");
     const sel = f.group; sel.innerHTML = groupsOf().map(g => `<option>${esc(g)}</option>`).join("") + `<option value="__new">New group…</option>`;
@@ -599,17 +720,17 @@
   }
   let findCb = null;
   function findWin() {
-    const w = formWin("find", "Find a Buddy", `
+    const w = formWin("find", "Find a Flockmate", `
       <form class="aim-form">
-        <label>Search people online on this hub<input name="q" maxlength="30" placeholder="Name (or leave empty to see everyone)" autocomplete="off"></label>
+        <label>Search people online on this hub<input name="q" maxlength="30" placeholder="At least 2 letters of their name" minlength="2" required autocomplete="off"></label>
         <div class="aim-row"><span class="spacer"></span><button class="aim-btn primary">Search</button></div>
         <div class="aim-results" role="list"></div>
-        <p class="aim-hint">Only people on this hub right now who aren't invisible show up. Add someone and they'll see a buddy request from you.</p>
+        <p class="aim-hint">Only people on this hub right now show up, and only if they aren't invisible and haven't turned off "Let others find me". Add someone and they'll see a flock request from you.</p>
       </form>`, 320, "🔎");
     const f = w.body.querySelector("form"), out = f.querySelector(".aim-results");
     findCb = m => {
       out.textContent = "";
-      if (!m.list.length) { out.appendChild(el("p", "aim-hint", "Nobody found.")); return; }
+      if (!m.list.length) { out.appendChild(el("p", "aim-hint", m.msg || "Nobody found.")); return; }
       for (const p of m.list) {
         const row = el("div", "aim-result"); row.setAttribute("role", "listitem");
         row.append(el("span", "aim-bicon", p.icon || "🙂"), el("span", "trunc grow", p.name));
@@ -624,7 +745,7 @@
   function onFound(m) { findCb?.(m); }
   const infoWait = new Map();
   function infoWin(id) {
-    const w = single("info-" + id, () => makeWin({ key: "info", title: `Buddy Info: ${nameOf(id)}`, cls: "aim-small aim-info", w: 300, icon: "ℹ️" }));
+    const w = single("info-" + id, () => makeWin({ key: "info", title: `Flockmate Info: ${nameOf(id)}`, cls: "aim-small aim-info", w: 300, icon: "ℹ️" }));
     w.body.innerHTML = `<div class="aim-infohead"><span class="aim-bicon big"></span><div class="min0"><b class="trunc"></b><small class="id"></small></div></div><div class="aim-infobody">Asking the hub…</div>`;
     w.body.querySelector("b").textContent = nameOf(id); w.body.querySelector(".id").textContent = "#" + prettyId(id);
     w.body.querySelector(".aim-bicon").textContent = online(id)?.icon || "🙂";
@@ -672,7 +793,7 @@
   function profileWin() {
     const w = formWin("profile", "My Profile", `
       <form class="aim-form">
-        <label>Your profile (buddies see it in Get Info)<textarea name="text" rows="8" maxlength="1000" placeholder="Favorite games, quotes, song lyrics you wrote yourself…"></textarea></label>
+        <label>Your profile (flockmates see it in Get Info)<textarea name="text" rows="8" maxlength="1000" placeholder="Favorite games, quotes, song lyrics you wrote yourself…"></textarea></label>
         <div class="aim-row"><small class="aim-left"></small><span class="spacer"></span><button class="aim-btn primary">Save</button></div>
       </form>`, 320, "📇");
     const f = w.body.querySelector("form");
@@ -683,7 +804,7 @@
     f.text.focus();
   }
   function iconWin() {
-    const w = formWin("icon", "Buddy Icon", `<div class="aim-icons" role="listbox" aria-label="Buddy icons"></div><p class="aim-hint">Your buddies see it next to your name.</p>`, 280, "🖼️");
+    const w = formWin("icon", "Flock Icon", `<div class="aim-icons" role="listbox" aria-label="Flockmate icons"></div><p class="aim-hint">Your flockmates see it next to your name.</p>`, 280, "🖼️");
     const box = w.body.querySelector(".aim-icons");
     box.textContent = "";
     for (const ic of ["", ...ICONS]) {
@@ -702,7 +823,7 @@
   // ---------------------------------------------------------------- lobbies: join / invite
   function goJoin(code) {
     if (joinFn && !inRoom) return joinFn(code);              // on the hub page: the normal join flow (password dialog etc.)
-    if (inRoom && !confirm("Leave this lobby and join your buddy's?")) return;
+    if (inRoom && !confirm("Leave this lobby and join your flockmate's?")) return;
     location.href = "/?join=" + encodeURIComponent(code);
   }
   function invite(id) {
@@ -738,11 +859,11 @@
     if (badge) { badge.hidden = !n && !req; badge.textContent = req ? `${n ? n + " · " : ""}${req} new` : String(n); badge.classList.toggle("req", !!req); }
   }
 
-  // "+ Buddy" on a player in a lobby (app.js slot cards).
+  // "+ Flockmate" on a player in a lobby (app.js slot cards).
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-addfriend]"); if (!b || !myId) return;
     const r = add(b.dataset.addfriend, b.dataset.name);
-    toast(r.ok ? `Added ${b.dataset.name} to your Buddy List. You'll see each other once they add you too.` : r.msg, { kind: r.ok ? "ok" : "bad", ms: 4000 });
+    toast(r.ok ? `Added ${b.dataset.name} to your Flock List. You'll see each other once they add you too.` : r.msg, { kind: r.ok ? "ok" : "bad", ms: 4000 });
   });
 
   window.RH = Object.assign(window.RH || {}, { Friends: {
@@ -761,7 +882,8 @@
     setRoom(code) { inRoom = code || null; renderAll(); },
     onJoin(fn) { joinFn = fn; },
     isFriend, add, parseId,
+    me: () => myId,                       // Swan checks this before it adds its own Flock to this page (same account only)
     friendsIn: code => presence.friends.filter(f => f.room === code && isFriend(f.id)).map(f => f.name),
-    open: toggleBuddyList, im: openIm,
+    open: toggleBuddyList, im: openIm, menu: buddyMenu,
   } });
 })();

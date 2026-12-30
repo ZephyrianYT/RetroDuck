@@ -1,0 +1,171 @@
+/* 🎬 Overlay Studio (public/obs-studio.js). The stage is a fixed 1920x1080 canvas scaled to the window; layers:
+   0 game picture · 10 RetroDuck overlay (HUD) · 20 cameras · 30 widget frames + alerts · 40 edit boxes. */
+@property --rd-spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+:root { --rd-accent: #ffd60a; --rd-text: #f3f4f6; --rd-surface: rgba(15, 18, 25, .8); --rd-line: rgba(255, 255, 255, .16);
+  --rd-font: "Bahnschrift SemiCondensed", "Bahnschrift", Arial, sans-serif; }
+html, body.st-page { margin: 0; height: 100%; overflow: hidden; background: #050608; }
+body.transparent, html.transparent { background: transparent !important; }
+[hidden] { display: none !important; }
+
+.st-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+  background: #000; font-family: var(--rd-font); color: var(--rd-text); }
+body.transparent .st-stage { background: transparent; }
+.st-layer { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.st-l0 { z-index: 0; } .st-l1 { z-index: 10; background: transparent; pointer-events: none; color-scheme: normal; }
+.st-l2 { z-index: 20; pointer-events: none; } .st-l3 { z-index: 30; pointer-events: none; } .st-edit { z-index: 40; pointer-events: none; }
+body.transparent .st-l0 { display: none; }
+
+.st-game { position: absolute; object-fit: contain; background: #000; }
+.st-game-empty { position: absolute; display: grid; place-content: center; gap: 12px; text-align: center; color: #9aa3ad;
+  font: 600 28px/1.3 var(--rd-font); background: repeating-linear-gradient(45deg, #0b0d12 0 24px, #0e1118 24px 48px); }
+.st-game-empty b { color: var(--rd-text); font-size: 40px; }
+
+/* ---- cameras: borders are CSS variables, so a theme or the sliders restyle them at once */
+.cam { position: absolute; box-sizing: border-box; overflow: hidden; background: #0b0d12;
+  --cam-bw: 3px; --cam-radius: 14px; --cam-glow: 18px;
+  border: var(--cam-bw) solid var(--rd-accent); border-radius: var(--cam-radius); }
+.cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam.mirror video { transform: scaleX(-1); }
+.cam .cam-empty { position: absolute; inset: 0; display: grid; place-content: center; color: #8b929d; font: 600 22px var(--rd-font); }
+body.play .cam .cam-empty { display: none; }
+body.transparent .cam { background: transparent; }
+.cam.shape-circle { border-radius: 50%; }
+.cam.b-none { border-width: 0; }
+.cam.b-solid { box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.cam.b-neon { box-shadow: 0 0 var(--cam-glow) var(--rd-accent), 0 0 calc(var(--cam-glow) * 2) color-mix(in srgb, var(--rd-accent) 45%, transparent); }
+.cam.b-gradient { border-color: transparent;
+  background: linear-gradient(#0b0d12, #0b0d12) padding-box, conic-gradient(from var(--rd-spin), var(--rd-accent), #ff3df2, #3df2ff, var(--rd-accent)) border-box;
+  animation: rd-spin 6s linear infinite; }
+body.transparent .cam.b-gradient { background: conic-gradient(from var(--rd-spin), var(--rd-accent), #ff3df2, #3df2ff, var(--rd-accent)) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); }
+.cam.b-crt { border-color: #26282d; border-width: max(10px, var(--cam-bw)); box-shadow: inset 0 0 40px rgba(0, 0, 0, .8), 0 8px 24px rgba(0, 0, 0, .6); }
+.cam.b-crt::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .22) 0 2px, transparent 2px 4px); }
+@keyframes rd-spin { to { --rd-spin: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .cam.b-gradient { animation: none; } }
+
+/* themes: only the stage-drawn parts (cameras, alerts, edit chrome); colors come from the Look settings */
+.th-arcade-crt .cam:not(.b-crt)::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 2px, transparent 2px 4px); }
+.th-glass .st-alert { backdrop-filter: blur(14px); background: color-mix(in srgb, var(--rd-surface) 70%, transparent); }
+.th-cyber .st-alert { clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 28px 100%, 0 calc(100% - 28px)); }
+.th-broadcast .st-alert { border-radius: 4px; border-left-width: 10px; }
+
+/* ---- widget frames + the mock alert */
+.st-l3 iframe { position: absolute; border: 0; background: transparent; color-scheme: normal; }
+.st-alert { position: absolute; left: 660px; top: 80px; width: 600px; box-sizing: border-box; padding: 26px 32px; display: grid; gap: 6px; text-align: center;
+  background: var(--rd-surface); border: 2px solid var(--rd-line); border-left: 8px solid var(--rd-accent); border-radius: 18px;
+  font: 600 26px/1.25 var(--rd-font); animation: rd-pop 4s ease-out both; }
+.st-alert b { font-size: 46px; color: var(--rd-accent); }
+.st-alert-k { text-transform: uppercase; letter-spacing: .1em; font-size: 20px; opacity: .85; }
+@keyframes rd-pop { 0% { opacity: 0; transform: translateY(-30px) scale(.9); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+
+/* ---- edit boxes (a shield over every frame, so a drag never ends up inside a widget) */
+.st-edit .st-box { position: absolute; box-sizing: border-box; pointer-events: auto; cursor: move; border: 2px dashed rgba(255, 214, 10, .85);
+  background: rgba(255, 214, 10, .07); color: #fff; font: 600 20px Arial, sans-serif; padding: 6px 10px; text-shadow: 0 1px 3px #000;
+  background-image: linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
+  background-size: 20px 20px; }
+.st-edit .st-box.game { border-color: rgba(120, 200, 255, .7); background-color: rgba(120, 200, 255, .04); }
+.st-edit .st-box.cam { border-color: rgba(255, 61, 242, .85); }
+.st-edit .st-box.web { border-color: rgba(61, 242, 255, .85); }
+.st-edit .st-box.sel { border-style: solid; }
+.st-grip { position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; background: #ffd60a; cursor: nwse-resize; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+body.play .st-edit { display: none; }
+
+/* ---- top bar + side panel (edit mode only; hub styles from /style.css) */
+.st-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 100; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  padding: 8px 12px; background: rgba(12, 13, 16, .92); border-bottom: 1px solid rgba(255, 255, 255, .1); backdrop-filter: blur(8px); }
+.st-brand { margin-right: 6px; } .st-sep { width: 1px; height: 22px; background: rgba(255, 255, 255, .15); margin: 0 4px; }
+.st-panel { position: fixed; right: 0; top: 52px; bottom: 0; width: min(380px, 92vw); z-index: 99; overflow-y: auto; box-sizing: border-box;
+  padding: 10px 12px 40px; background: rgba(14, 15, 18, .95); border-left: 1px solid rgba(255, 255, 255, .1); }
+.st-sec { border-bottom: 1px solid rgba(255, 255, 255, .08); padding: 8px 0; }
+.st-sec summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.st-sec label { display: block; margin: 6px 0; }
+.st-sec label.chip, .st-colors label { display: inline-flex; gap: 6px; align-items: center; }
+.st-sec select, .st-sec input[type=text], .st-sec input[type=url] { width: 100%; box-sizing: border-box; }
+.st-sec .warn { border-left: 3px solid #fbbf24; padding-left: 8px; }
+.st-item { border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; padding: 8px; margin: 8px 0; }
+.st-item .row { gap: 6px; flex-wrap: wrap; align-items: center; }
+.st-item input[type=number] { width: 70px; }
+.st-hint { position: fixed; right: 12px; bottom: 12px; z-index: 100; padding: 6px 12px; border-radius: 999px; font: 13px Arial, sans-serif;
+  background: rgba(0, 0, 0, .6); color: #cfd3d8; opacity: 0; transition: opacity .3s; }
+body.play:hover .st-hint { opacity: 1; }
+
+/* ---- scenes + saved customs (top of the panel) */
+.st-scenes h3 { margin: 4px 0 8px; font-size: 15px; }
+.st-scene-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.st-scene-grid button { text-align: left; padding: 8px 10px; line-height: 1.2; }
+.st-scene-grid button small { display: block; opacity: .7; font-weight: 400; margin-top: 2px; }
+.st-scene-grid button[aria-checked="true"] { outline: 2px solid var(--accent, #ffd60a); outline-offset: 1px; }
+.st-saved-head { margin: 10px 0 4px; }
+.st-saved { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.st-saved .chipbtn { display: inline-flex; border: 1px solid rgba(255, 255, 255, .15); border-radius: 999px; overflow: hidden; }
+.st-saved .chipbtn button { border: 0; border-radius: 0; padding: 4px 10px; }
+.st-saved .chipbtn button + button { padding: 4px 8px; opacity: .7; }
+.st-saved .chipbtn.on { border-color: var(--accent, #ffd60a); }
+.st-brand { color: inherit; text-decoration: none; font-weight: 700; }
+.st-sec .obs-opts label { display: inline-flex; margin: 0; }
+
+/* ---- 📡 second PC: the hub is unreachable (hide everything, or a small "Be right back" badge) */
+.st-offline { position: absolute; z-index: 50; left: 50%; bottom: 60px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center;
+  padding: 14px 28px; border-radius: 999px; background: var(--rd-surface); border: 2px solid var(--rd-line); color: var(--rd-text); font: 700 30px var(--rd-font); }
+.st-offline .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--rd-accent); animation: rd-blink 1.4s ease-in-out infinite; }
+@keyframes rd-blink { 50% { opacity: .25; } }
+body.host-off .st-layer { visibility: hidden; }
+.st-addr { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+.st-addr code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+
+/* ---- 🔴 Program vs ✏ Preview badge, 📡 diagnostics footer, 🎬 director options */
+.st-pv { font: 700 12px/1 Arial, sans-serif; padding: 5px 8px; border-radius: 6px; letter-spacing: .04em; white-space: nowrap; }
+.st-pv.pv-live { background: rgba(220, 38, 38, .18); color: #fca5a5; border: 1px solid rgba(220, 38, 38, .5); }
+.st-pv.pv-edit { background: rgba(255, 214, 10, .15); color: #ffd60a; border: 1px solid rgba(255, 214, 10, .5); }
+.st-diag { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 5px 12px; font: 12px/1.4 Consolas, ui-monospace, monospace;
+  background: rgba(8, 10, 14, .92); color: #cbd5e1; border-top: 1px solid rgba(255, 255, 255, .1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.play .st-diag { display: none; }
+.st-dir { margin: 6px 0; padding: 6px 8px; border-left: 3px solid var(--rd-accent, #ffd60a); background: rgba(255, 255, 255, .03); border-radius: 4px; }
+
+/* ---- 🔳 the join QR's edit box (ready scenes) + snap guides */
+.st-edit .st-box.qr { border-color: rgba(255, 255, 255, .9); background-color: rgba(255, 255, 255, .08); }
+.st-guide { position: absolute; pointer-events: none; background: #ff3df2; box-shadow: 0 0 6px #ff3df2; }
+.st-guide.v { top: 0; bottom: 0; width: 2px; margin-left: -1px; }
+.st-guide.h { left: 0; right: 0; height: 2px; margin-top: -1px; }
+
+/* ---- ❓ How it works drawer (left side, edit mode) */
+.st-help { position: fixed; left: 0; top: 52px; bottom: 0; width: min(360px, 92vw); z-index: 101; overflow-y: auto; box-sizing: border-box;
+  padding: 10px 14px 40px; background: rgba(14, 15, 18, .97); border-right: 1px solid rgba(255, 255, 255, .12); box-shadow: 8px 0 30px rgba(0, 0, 0, .5); }
+.st-help h3 { margin: 4px 0; font-size: 16px; } .st-help h4 { margin: 14px 0 4px; font-size: 14px; }
+.st-check { padding-left: 0; list-style: none; margin: 4px 0; }
+.st-check li { padding-left: 24px; position: relative; margin: 4px 0; }
+.st-check li::before { content: "☐"; position: absolute; left: 2px; opacity: .8; }
+body.play .st-help { display: none; }
+
+/* ---- 🦆 setup wizard + tour spotlight */
+.st-wiz { width: min(560px, 94vw); max-height: 90vh; border: 1px solid rgba(255, 255, 255, .15); border-radius: 16px; padding: 18px 20px;
+  background: #12141a; color: #f3f4f6; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+.st-wiz::backdrop { background: rgba(0, 0, 0, .6); }
+.st-wiz-head h2 { margin: 0 0 2px; font-size: 20px; }
+.st-wiz-dots { display: flex; gap: 6px; margin: 10px 0; }
+.st-wiz-dots span { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .15); }
+.st-wiz-dots span.done { background: rgba(255, 214, 10, .5); } .st-wiz-dots span.on { background: #ffd60a; }
+.st-wiz-body { min-height: 220px; } .st-wiz-body label { display: block; margin: 8px 0; }
+.st-wiz-body input[type=text], .st-wiz-body input[type=url], .st-wiz-body textarea { width: 100%; box-sizing: border-box; }
+.st-wiz-body .bad { color: #fca5a5; }
+.st-wiz-foot { margin-top: 14px; gap: 8px; align-items: center; }
+.st-wiz-modes { display: grid; gap: 8px; } .st-wiz-modes label.chip { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; }
+.st-reach { display: grid; gap: 4px; padding: 12px 14px; border-radius: 10px; margin: 10px 0; border: 1px solid rgba(255, 255, 255, .15); background: rgba(255, 255, 255, .04); }
+.st-reach b { font-size: 16px; }
+.st-reach.ok { border-color: rgba(34, 197, 94, .7); background: rgba(34, 197, 94, .12); } .st-reach.ok b { color: #86efac; }
+.st-reach.local { border-color: rgba(148, 163, 184, .6); }
+.st-reach.warn { border-color: rgba(251, 191, 36, .7); background: rgba(251, 191, 36, .1); } .st-reach.warn b { color: #fcd34d; }
+.st-corners { position: relative; width: 240px; height: 135px; border: 2px solid rgba(255, 255, 255, .25); border-radius: 8px; margin: 6px 0; background: #07080b; }
+.st-corners-game { position: absolute; inset: 22% 22%; display: grid; place-content: center; border-radius: 4px; background: rgba(120, 200, 255, .15); color: #9aa3ad; font-size: 12px; }
+.st-corner { position: absolute; width: 40px; height: 40px; padding: 0; font-size: 18px; opacity: .55; }
+.st-corner[aria-pressed="true"] { opacity: 1; outline: 2px solid #ffd60a; }
+.st-corner.c-tl { left: 6px; top: 6px; } .st-corner.c-tr { right: 6px; top: 6px; } .st-corner.c-bl { left: 6px; bottom: 6px; } .st-corner.c-br { right: 6px; bottom: 6px; }
+.st-spot { position: fixed; inset: 0; z-index: 200; }
+.st-spot-hole { position: fixed; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .62); outline: 2px solid #ffd60a; pointer-events: none; transition: all .25s ease; }
+.st-spot-card { position: fixed; box-sizing: border-box; padding: 14px 16px; border-radius: 14px; background: #12141a; color: #f3f4f6;
+  border: 1px solid rgba(255, 214, 10, .5); box-shadow: 0 12px 40px rgba(0, 0, 0, .6); }
+.st-spot-card h3 { margin: 4px 0 6px; font-size: 17px; }
+.st-spot-card .row { gap: 8px; align-items: center; margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .st-spot-hole { transition: none; } }

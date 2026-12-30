@@ -103,6 +103,7 @@
       volume: () => Number($("sh-volume").value),
       games: picks.map(g => ({ name: g.name, system: g.system,
         url: g.file ? URL.createObjectURL(g.file) : "/roms/" + g.path.split("/").map(encodeURIComponent).join("/"),
+        bios: !g.file && g.bios && !g.biosMissing ? g.bios : "",
         saveName: "shuffle__" + (g.file ? g.file.name : g.path.split("/").pop()) })),
       onLoad: (i, text) => renderLoading(i, text),
       onSwap: (g, i, prev) => { attachInput(g.system); if (prev >= 0) { banner(`🔀 ${g.name}`); if (prefs().sound) Sfx.go(); } },

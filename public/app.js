@@ -1,4 +1,4 @@
-// Retro Hub: hub page (hosts list, host form, library), the room lobby (ready-up, rules, voice, countdown)
+// RetroDuck: hub page (hosts list, host form, library), the room lobby (ready-up, rules, voice, countdown)
 // and the in-game view (loading board, host emulator / guest stream).
 (function () {
   "use strict";
@@ -14,14 +14,25 @@
   const showErr = (el, text) => { el.textContent = text || ""; el.hidden = !text; };
   // Invite links use the hub's public address (PUBLIC_URL, e.g. a Cloudflare tunnel) when the server has one.
   const LOCAL_HOST_RE = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/i;
-  const inviteBase = () => (config && config.publicUrl) || location.origin;
+  // On the hub's own PC (localhost) a localhost link is useless to friends, so the 🏠 Wi-Fi name is used when it's on.
+  const inviteBase = () => (config && config.publicUrl) || (config?.localUrl && LOCAL_HOST_RE.test(location.hostname) ? config.localUrl : location.origin);
   const inviteLink = code => `${inviteBase()}/?join=${code}`;
   // A link built from localhost only works on this computer: say so instead of a cheerful "Copied!".
   function copyInvite(code, label) {
     const link = inviteLink(code);
     if (LOCAL_HOST_RE.test(new URL(link).hostname)) {
       return UI.copy(link, "Copied, but a localhost link only works on this PC")
-        .then(() => UI.toast("Friends elsewhere need a public address: start the hub with the Internet (Cloudflare Tunnel) option in the Retro Hub window (or set PUBLIC_URL).", { kind: "bad", ms: 6000 }));
+        .then(() => UI.toast("Friends elsewhere need a public address: ☰ Menu > 🌍 Internet link (or the Internet option in the RetroDuck window).", { kind: "bad", ms: 6000 }));
+    }
+    // A private (LAN) address only works for friends on the same Wi-Fi / network.
+    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)|\.local$/i.test(new URL(link).hostname)) {
+      return UI.copy(link, "Copied: same Wi-Fi / LAN only")
+        .then(() => UI.toast("This link works for friends on your Wi-Fi. Friends elsewhere: ☰ Menu > 🌍 Internet link.", { ms: 6000 }));
+    }
+    // Phones and tablets get the system share sheet (Messages, Discord…). Desktops, or a share that fails, copy instead.
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      return navigator.share({ title: "Join my RetroDuck lobby", url: link })
+        .catch(e => { if (e?.name !== "AbortError") return UI.copy(link, label); });
     }
     return UI.copy(link, label);
   }
@@ -43,6 +54,11 @@
   $("tb-menu").addEventListener("click", () => {
     const open = document.querySelector(".topbar").classList.toggle("menu-open");
     $("tb-menu").setAttribute("aria-expanded", String(open));
+    // 0.6.2: a group whose buttons are all hidden here (owner-only, advanced in simple view) hides its heading too.
+    if (open) document.querySelectorAll("#tb-panel .tb-group").forEach(g => {
+      g.hidden = false;
+      g.hidden = ![...g.querySelectorAll(".tb-more")].some(b => b.getClientRects().length);
+    });
   });
   document.querySelectorAll(".topbar .tb-more").forEach(b => b.addEventListener("click", () => {
     document.querySelector(".topbar").classList.remove("menu-open"); $("tb-menu").setAttribute("aria-expanded", "false");
@@ -50,12 +66,28 @@
   $("keys-close").addEventListener("click", () => Modal.close($("keys-dlg")));
 
   // ---------------------------------------------------------------- 🎨 themes (public/theme.js applies them)
+  // Cards are grouped (plain colors / launcher styles / yours) and show a tiny mock-up of the hub in that theme.
+  const THEME_GROUPS = [["colors", "Colors"], ["styles", "Launcher styles: shapes and motion too"], ["custom", "Yours"]];
+  let themeOpenState = null;      // what was showing when the dialog opened, for ↩ Undo changes
+  function themeCard(t, cur) {
+    const [a, b, c] = t.sw.length >= 3 ? t.sw : ["#0e0f11", "#22262b", "#ffd60a"];
+    return `<button type="button" class="theme-card${t.group === "styles" ? " is-style" : ""}" role="radio" data-theme-id="${esc(t.id)}"
+        aria-checked="${t.id === cur}" tabindex="${t.id === cur ? 0 : -1}">
+      <span class="theme-mini" aria-hidden="true" style="--m-bg:${esc(a)};--m-panel:${esc(b)};--m-acc:${esc(c)}"><i class="tm-bar"></i>
+        <i class="tm-panel"><i class="tm-line"></i><i class="tm-line short"></i><i class="tm-btn"></i></i><i class="tm-covers"><i></i><i></i><i></i></i></span>
+      <b>${esc(t.name)}</b><span class="muted">${esc(t.desc)}</span></button>`;
+  }
   function renderThemes() {
     const T = window.RH.Theme, cur = T.current();
-    $("theme-grid").innerHTML = T.list.map(t => `<button type="button" class="theme-card" role="radio" data-theme-id="${esc(t.id)}"
-        aria-checked="${t.id === cur}" tabindex="${t.id === cur ? 0 : -1}">
-      <span class="theme-sw" aria-hidden="true">${t.sw.map(c => `<span style="background:${esc(c)}"></span>`).join("")}</span>
-      <b>${esc(t.name)}</b><span class="muted">${esc(t.desc)}</span></button>`).join("");
+    $("theme-grid").innerHTML = THEME_GROUPS.map(([g, label]) => {
+      const list = T.list.filter(t => t.group === g);
+      return list.length ? `<h3 class="theme-group">${esc(label)}</h3>` + list.map(t => themeCard(t, cur)).join("") : "";
+    }).join("");
+    const a = T.auto(), name = id => (T.list.find(t => t.id === id) || {}).name || id;
+    $("theme-auto").checked = a.on;
+    $("theme-auto-info").hidden = !a.on;
+    if (a.on) $("theme-auto-info").textContent = `Dark mode: ${name(a.dark)} · Light mode: ${name(a.light)}. Your system is in ${T.systemDark() ? "dark" : "light"} mode now, so picking a theme sets the ${T.systemDark() ? "dark" : "light"} one.`;
+    if (themeOpenState) $("theme-undo").hidden = JSON.stringify(T.state()) === JSON.stringify(themeOpenState);
   }
   // ✏️ Custom theme editor (under the cards). Edits are saved as they happen and shown live.
   function renderEditor() {
@@ -64,9 +96,20 @@
     if (!on) return;
     const c = T.custom();
     for (const inp of $("theme-edit").querySelectorAll("[data-te]")) inp.value = String(c[inp.dataset.te]);
+    teContrast(c);
+    const from = $("te-from");
+    if (from.options.length < 2) from.insertAdjacentHTML("beforeend", T.list.filter(t => t.id !== "custom").map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join(""));
     const bg = T.customBg();
     $("te-bg-state").textContent = bg ? "set" : "none";
     $("te-bg-clear").hidden = !bg; $("theme-edit").querySelector(".te-dim").hidden = !bg;
+  }
+  // Live readability check for the Custom colors (WCAG: 4.5:1 for text, 3:1 for the accent on panels).
+  function teContrast(c) {
+    const C = window.RH.Theme.contrast;
+    const rows = [["Text", C(c.text, c.bg), 4.5], ["Text on panels", C(c.text, c.panel), 4.5], ["Accent on panels", C(c.accent, c.panel), 3]];
+    const bad = rows.filter(r => r[1] < r[2]);
+    $("te-contrast").innerHTML = rows.map(([n, v, min]) => `<span class="${v < min ? "te-low" : "te-ok"}">${esc(n)} ${v.toFixed(1)}:1 ${v < min ? "⚠" : "✓"}</span>`).join(" · ")
+      + (bad.length ? ` <span class="te-low">Hard to read: try a lighter text or accent color.</span>` : "");
   }
   function teRead() {
     const c = {}; for (const inp of $("theme-edit").querySelectorAll("[data-te]")) c[inp.dataset.te] = inp.value;
@@ -78,11 +121,36 @@
     renderThemes(); renderEditor();
   }
   $("theme-make").addEventListener("click", () => {
-    const T = window.RH.Theme;
-    T.saveCustom(T.snapshot()); renderThemes(); renderEditor();
+    const T = window.RH.Theme, id = T.current(), c = T.snapshot();
+    if (T.looks.includes(id)) c.look = id; else c.look = "classic";   // a launcher style keeps its shapes
+    c.fx = id === "wave" ? "ribbons" : "none";
+    T.saveCustom(c); renderThemes(); renderEditor();
     $("theme-edit").querySelector("[data-te]")?.focus();
   });
-  $("theme-edit").addEventListener("input", e => { if (e.target.dataset.te) window.RH.Theme.apply("custom", teRead()); });
+  $("theme-edit").addEventListener("input", e => { if (e.target.dataset.te) { const c = teRead(); window.RH.Theme.apply("custom", c); teContrast(c); } });
+  $("te-from").addEventListener("change", () => {
+    const T = window.RH.Theme, id = $("te-from").value; $("te-from").value = ""; if (!id) return;
+    const c = T.snapshotOf(id);
+    if (T.looks.includes(id)) c.look = id;
+    if (id === "wave") c.fx = "ribbons";
+    T.saveCustom(c); renderThemes(); renderEditor();
+  });
+  $("te-random").addEventListener("click", () => {
+    const T = window.RH.Theme; T.saveCustom({ ...T.custom(), ...T.randomColors() }); renderThemes(); renderEditor();
+  });
+  $("theme-auto").addEventListener("change", () => { window.RH.Theme.setAuto({ on: $("theme-auto").checked }); renderThemes(); renderEditor(); });
+  $("theme-random").addEventListener("click", () => {
+    const T = window.RH.Theme, cur = T.current(), pool = T.list.filter(t => t.id !== "custom" && t.id !== cur);
+    const t = pool[Math.floor(Math.random() * pool.length)];
+    T.choose(t.id); renderThemes(); renderEditor();
+    $("theme-grid").querySelector(`[data-theme-id="${t.id}"]`)?.focus();
+    toast(`🎲 ${t.name}`, { ms: 1500 });
+  });
+  $("theme-undo").addEventListener("click", () => {
+    if (!themeOpenState) return;
+    window.RH.Theme.restore(themeOpenState); renderThemes(); renderEditor();
+    toast("Theme put back.", { ms: 1500 });
+  });
   $("theme-edit").addEventListener("change", e => { if (e.target.dataset.te) teSave(); });
   $("te-bg-pick").addEventListener("click", () => $("te-bg-file").click());
   $("te-bg-clear").addEventListener("click", () => teSave(""));
@@ -106,7 +174,7 @@
   });
   $("te-paste").addEventListener("click", () => {
     const c = window.RH.Theme.importCode($("te-code").value);
-    if (!c) return toast("That isn't a Retro Hub theme code.", { kind: "bad", ms: 3000 });
+    if (!c) return toast("That isn't a RetroDuck theme code.", { kind: "bad", ms: 3000 });
     window.RH.Theme.saveCustom(c); $("te-code").value = ""; renderThemes(); renderEditor();
     toast("Theme applied.", { kind: "ok", ms: 2000 });
   });
@@ -117,6 +185,7 @@
   });
   $("theme-btn").addEventListener("click", () => {
     if (!window.RH.Theme) return;
+    themeOpenState = window.RH.Theme.state(); $("theme-undo").hidden = true;
     renderThemes(); renderEditor();
     Modal.open($("theme-dlg"), { focus: '.theme-card[aria-checked="true"]' });
   });
@@ -167,7 +236,22 @@
     openShortcuts();
   }, true);
   const state = { rooms: [], library: null, inRoom: false, myRtt: null };
-  let hubPicked = null;
+  let hubPicked = null, hubPick = null;
+  // 📺 Big screen (public/big.js) hands a game over as /?bighost=<library path>&mode=coop|race: pick it and open the lobby.
+  async function bigHost() {
+    const q = new URLSearchParams(location.search), path = q.get("bighost");
+    if (!path || state.inRoom) return;
+    history.replaceState(null, "", "/");
+    try {
+      const lib = state.library || (state.library = await fetch("/api/library", { cache: "no-store" }).then(r => r.ok ? r.json() : []));
+      const item = lib.find(g => g.path === path);
+      if (!item || !hubPick) return toast("That game isn't in the library any more.", { kind: "bad", ms: 5000 });
+      const m = q.get("mode") === "race" ? "race" : "coop", r = document.querySelector(`input[name="mode"][value="${m}"]`);
+      if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
+      hubPick({ kind: "lib", item, name: item.name, system: item.system });
+      setTimeout(() => { if (!$("host-btn").disabled) $("host-btn").click(); }, 150);
+    } catch (e) { toast(e.message || "Couldn't open the lobby.", { kind: "bad", ms: 5000 }); }
+  }
 
   // ================================================================ boot
   // "What's new": once per version, for people who used an earlier one here (the changelog's newest sections).
@@ -177,7 +261,7 @@
     if (!seen || seen === me.version || state.inRoom) return;
     const r = await fetch(`/api/whatsnew?since=${encodeURIComponent(seen)}`, { cache: "no-store" }).then(x => x.ok ? x.json() : null).catch(() => null);
     if (!r?.sections?.length) return;
-    $("news-title").textContent = `What's new in Retro Hub ${me.version}`;
+    $("news-title").textContent = `What's new in RetroDuck ${me.version}`;
     $("news-body").innerHTML = r.sections.map(s => `<section><h3>${esc(s.version)}<span class="muted small"> ${esc(s.date)}</span></h3>${s.html}</section>`).join("");
     $("news-ok").onclick = () => Modal.close($("news-dlg"));
     Modal.open($("news-dlg"), { focus: "#news-ok" });
@@ -187,13 +271,15 @@
     if (r.status === 401) { location.replace("/login.html?next=" + encodeURIComponent(location.pathname + location.search)); return; }
     me = await r.json();
     config = await fetch("/api/config", { cache: "no-store" }).then(r => r.json());
+    window.RH.config = config;                 // 🏆 public/ra.js reads nativeSystems / raOf from it
+    if (me.role === "admin") RA.natSystems().then(() => state.library && document.querySelector(".lib-sort") && document.querySelector(".lib-search")?.dispatchEvent(new Event("input")));
     renderTopbar();
     renderSystems();
     renderSeats();
     renderModePick();
     renderFilters();
     renderIntro();
-    makePicker($("hub-picker"), p => {
+    makePicker($("hub-picker"), hubPick = p => {
       if (hostShuffle()) return addHostShuffle(p);
       hubPicked = p;
       const remembered = p.kind === "file" && !p.system ? (Settings.get("extSys") || {})[fileExt(p.file)] : "";
@@ -205,9 +291,10 @@
       renderPlayIn();
       showPicked(useUsual ? `Console: ${config.systems[usual]}, as last time for ${config.systems[p.system] || p.system} games. Change it under Console.`
         : p.system ? "" : remembered ? "Console remembered from last time; change it if it's wrong." : "Choose the console for this file.");
-      coopCheck(p); gbaCheck(p);
+      coopCheck(p); gbaCheck(p); randoCheck(p); varCheck(p);
     }, () => { if (!$("host-btn").disabled) $("host-btn").click(); });
-    if (!(await resumeRoom())) lobbySocket();
+    if (!(await resumeRoom())) { lobbySocket(); pondBoard(); }
+    bigHost();
     linkRefresh();
     whatsNew();
     setInterval(() => { if (!document.hidden && linkState?.available) linkRefresh(); }, 5000);
@@ -238,8 +325,10 @@
         sock.joinMsg = params;
         // The host's game comes back with it: a library game, or a file from this computer parked for the reload.
         const picked = libItem ? { kind: "lib", item: libItem, name: r.coop?.name || libItem.name, system: libItem.system, ...(r.coop ? { coop: r.coop } : {}),
-          ...(r.gba && Number.isInteger(r.gba.players) ? { gba: { players: Math.max(1, Math.min(4, r.gba.players)) } } : {}) }
-          : hostFile ? { kind: "file", file: hostFile, name: hostFile.name.replace(/\.[^.]+$/, ""), system: j.system } : null;
+          ...(r.gba && Number.isInteger(r.gba.players) ? { gba: { players: Math.max(1, Math.min(4, r.gba.players)) } } : {}),
+          ...(!r.coop && r.variant && /^[0-9a-f]{16}$/.test(r.variant.id) ? { variant: { id: r.variant.id, file: String(r.variant.file || ""), name: String(r.variant.name || "") }, name: String(r.variant.name || libItem.name) } : {}) }
+          : hostFile ? { kind: "file", file: hostFile, name: hostFile.name.replace(/\.[^.]+$/, ""), system: j.system }
+          : j.system === "webpage" ? { kind: "web", name: j.game || "Web page game" } : null;      // 🌐 nothing to reload: the game is in its own page
         enterRoom(sock, { host: true, params, picked, promoted: !picked });
       } else enterRoom(sock, { host: false, room: { code: r.code, game: j.game, system: j.system, mode: j.mode }, romFile, resumed: true });
       if (r.rematch) setTimeout(() => toast("Back in the lobby for a rematch. Ready up!", { kind: "ok", ms: 5000 }), 300);
@@ -302,6 +391,8 @@
     $("version").textContent = "v" + me.version;
     $("unlock-btn").hidden = !me.canUnlock;
     $("libdirs-btn").hidden = me.role !== "admin";
+    if ($("momma-link")) $("momma-link").hidden = !me.momma;          // MOMMADOCK=1 hub, owner only
+    if ($("node-link")) $("node-link").hidden = !me.node;             // RH_NODE=1 hub, owner on this PC
     window.RH.Friends?.start(me);
   }
 
@@ -428,6 +519,76 @@
     if (p?.dir) p.onPick(p.dir);
   });
 
+  // ---------------------------------------------------------------- 🌍 Internet link (owner on this PC: /api/tunnel)
+  let netSt = null, netPoll = 0;
+  const netPost = on => fetch("/api/tunnel", { method: "POST", headers: { "Content-Type": "application/json", "X-Retro-Hub": "tunnel" }, body: JSON.stringify({ on }) })
+    .then(r => r.json()).catch(() => ({ state: "error", error: "The hub didn't answer." }));
+  const netGet = () => fetch("/api/tunnel", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  function netShow(st) {
+    netSt = st;
+    if (config) config.publicUrl = st.state === "on" || st.state === "fixed" ? st.url : "";
+    const on = st.state === "on" || st.state === "fixed";
+    $("net-state").textContent = st.state === "fixed" ? "On: this hub was started with a public address (PUBLIC_URL / Internet option)."
+      : st.state === "on" ? "On: friends anywhere can open this address. Invite links use it now."
+      : st.state === "starting" ? "Starting… (takes a few seconds)" : "Off: invite links only work on this computer or your Wi-Fi.";
+    $("net-link-row").hidden = !on; $("net-url").value = on ? st.url : "";
+    showErr($("net-error"), st.state === "error" || st.state === "missing" ? st.error : "");
+    $("net-help").hidden = st.state !== "missing" && st.found !== false;
+    $("net-toggle").hidden = st.state === "fixed";
+    $("net-toggle").textContent = on || st.state === "starting" ? "Turn off" : "Turn on";
+    $("net-btn").textContent = on ? "🌍 Internet link: on" : "🌍 Internet link";
+    clearTimeout(netPoll);
+    if (st.state === "starting") netPoll = setTimeout(async () => { const s2 = await netGet(); if (s2) netShow(s2); }, 1500);
+  }
+  netGet().then(st => { if (!st) return; $("net-btn").hidden = false; netShow(st); });
+  $("net-btn").addEventListener("click", async () => {
+    Modal.open($("net-dlg"), { focus: "#net-toggle" });
+    const st = await netGet(); if (st) netShow(st);
+  });
+  $("net-toggle").addEventListener("click", guard($("net-toggle"), async () => {
+    const on = !(netSt && (netSt.state === "on" || netSt.state === "starting"));
+    netShow(on ? { ...netSt, state: "starting", error: "" } : { ...netSt, state: "off" });
+    netShow(await netPost(on));
+  }));
+  $("net-copy").addEventListener("click", () => UI.copy($("net-url").value, "Copied the hub's public address"));
+  $("net-close").addEventListener("click", () => Modal.close($("net-dlg")));
+
+  // ---------------------------------------------------------------- 🏠 Wi-Fi name (owner on this PC: /api/localname)
+  const lnGet = () => fetch("/api/localname", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const lnPost = name => fetch("/api/localname", { method: "POST", headers: { "Content-Type": "application/json", "X-Retro-Hub": "localname" }, body: JSON.stringify({ name }) })
+    .then(r => r.json()).catch(() => ({ state: "error", error: "The hub didn't answer." }));
+  const lnClean = s => String(s || "").trim().toLowerCase().replace(/\.local\.?$/, "").replace(/[\s_.]+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 32);
+  function lnShow(st) {
+    if (config) config.localUrl = st.url || "";
+    const on = st.state === "on" && st.url;
+    $("lname-state").textContent = st.state === "unavailable" ? "Not available here." : on
+      ? (st.door === "on" || st.door === "same-port" ? "On: devices on your Wi-Fi can open this address." : `On. Port 80 is ${st.door === "busy" ? "used by another program" : "not available"}, so the address needs :${st.port} at the end.`)
+      : st.state === "probing" ? "Checking the name…" : st.state === "taken" ? "" : "Off: devices on your Wi-Fi use the number address.";
+    $("lname-link-row").hidden = !on; $("lname-url").value = on ? st.url : "";
+    showErr($("lname-error"), st.error || "");
+    if (document.activeElement !== $("lname-input")) $("lname-input").value = st.name || "";
+    $("lname-preview").textContent = lnClean($("lname-input").value) || "yourname";
+    $("lname-input").disabled = $("lname-save").disabled = !!st.fixed || st.state === "unavailable";
+    $("lname-clear").hidden = !st.name || !!st.fixed;
+    $("lname-btn").textContent = on ? "🏠 Wi-Fi name: on" : "🏠 Wi-Fi name";
+  }
+  lnGet().then(st => { if (!st) return; $("lname-btn").hidden = false; lnShow(st); });
+  $("lname-btn").addEventListener("click", async () => {
+    Modal.open($("lname-dlg"), { focus: "#lname-input" });
+    const st = await lnGet(); if (st) lnShow(st);
+  });
+  $("lname-input").addEventListener("input", () => { $("lname-preview").textContent = lnClean($("lname-input").value) || "yourname"; });
+  $("lname-form").addEventListener("submit", e => { e.preventDefault(); $("lname-save").click(); });
+  $("lname-save").addEventListener("click", guard($("lname-save"), async () => {
+    const name = lnClean($("lname-input").value);
+    if (!name) return showErr($("lname-error"), "Type a name: letters, numbers and dashes, like zephyrduck.");
+    $("lname-input").value = name; $("lname-state").textContent = "Checking the name…"; showErr($("lname-error"), "");
+    lnShow(await lnPost(name));
+  }));
+  $("lname-clear").addEventListener("click", guard($("lname-clear"), async () => { $("lname-input").value = ""; lnShow(await lnPost("")); }));
+  $("lname-copy").addEventListener("click", () => UI.copy($("lname-url").value, "Copied: works on your Wi-Fi"));
+  $("lname-close").addEventListener("click", () => Modal.close($("lname-dlg")));
+
   // ---------------------------------------------------------------- check for emulators
   $("emu-check-btn").addEventListener("click", guard($("emu-check-btn"), async () => {
     const list = $("emu-list"), sum = $("emu-check-sum");
@@ -436,18 +597,153 @@
     const r = await fetch("/api/emulators", { cache: "no-store" }).catch(() => null);
     const j = r && await r.json().catch(() => null);
     if (!r?.ok || !j) { sum.textContent = (j && j.error) || "Couldn't check the emulators."; return; }
-    const ok = j.emulators.filter(e => e.installed).length;
-    sum.textContent = `${ok} of ${j.emulators.filter(e => !e.unknown).length} loaded` + (j.folder ? ` · ${j.folder}` : "");
+    // One row per console: ✔ when any of its emulators is found (Windows .exe, Mac .app, Flatpak, AppImage, EmuDeck:
+    // how doesn't matter). Consoles whose emulators don't exist for this computer go last, greyed.
+    const cons = j.consoles || [];
+    const OSN = { windows: "Windows", linux: "Linux", mac: "Mac" };
+    const ready = cons.filter(c => c.installed).length;
+    sum.textContent = `${ready} of ${cons.filter(c => !c.otherOs).length} consoles ready` + (j.folder ? ` · ${j.folder}` : "");
     sum.title = j.folder || "";
     if (!j.ok && j.error) list.append(el("li", "emu-warn small", j.error));
-    for (const e of j.emulators) {
-      const li = el("li", e.installed ? "on" : "off");
-      li.append(el("span", "emu-mark", e.installed ? "✔" : "✖"), el("span", "emu-name", e.label));
-      const note = e.unknown ? "folder not recognized" : e.systems.join(", ") + (e.custom ? " · added by you" : "");
-      if (note) li.append(el("span", "small muted trunc", note));
-      li.title = e.installed ? "Loaded" : e.unknown ? "This folder doesn't match a known emulator" : "Not found in the emulators folder";
+    for (const c of [...cons.filter(x => !x.otherOs), ...cons.filter(x => x.otherOs)]) {
+      const li = el("li", c.installed ? "on" : "off");
+      li.append(el("span", "emu-mark", c.installed ? "✔" : c.otherOs ? "–" : "✖"), el("span", "emu-name", c.label));
+      const em = j.emulators.find(x => x.label === c.emulator);
+      const where = (em?.os || []).map(o => OSN[o] || o).join(" & ");
+      li.append(el("span", "small muted trunc", c.installed ? c.emulator : c.otherOs ? `${where || "Another system"} only` : `needs ${c.emulator}`));
+      if (c.otherOs) li.style.opacity = ".55";
+      li.title = c.installed ? `Ready: ${c.emulator}` : c.otherOs ? `${c.emulator} only exists for ${where}` : `Install ${c.emulator}, then Check again`;
       list.append(li);
     }
+    for (const e of j.emulators.filter(x => x.unknown)) {     // folders in emulators/ that match nothing
+      const li = el("li", "off");
+      li.append(el("span", "emu-mark", "?"), el("span", "emu-name", e.label), el("span", "small muted trunc", "folder not recognized"));
+      list.append(li);
+    }
+    // 🔎 Owner on this PC: emulators installed with their own installer (Program Files, AppData...) that aren't set up.
+    const useIt = async (id, exe, label) => {
+      const r = await fetch("/api/emulators/use", { method: "POST", headers: { "Content-Type": "application/json", "X-Retro-Hub": "emulators" },
+        body: JSON.stringify({ id, exe }) }).then(x => x.json()).catch(() => ({ ok: false, error: "The hub didn't answer." }));
+      if (!r.ok) return toast(r.error || "Couldn't use it.", { kind: "bad", ms: 6000 });
+      toast(`✔ ${label}: using ${exe}`, { kind: "ok", ms: 5000 });
+      $("emu-check-btn").click();
+    };
+    const shown = new Set();
+    const foundRow = (f, mark = "🔎") => {
+      if (shown.has(f.exe.toLowerCase())) return null;
+      shown.add(f.exe.toLowerCase());
+      const li = el("li", "emu-found");
+      li.append(el("span", "emu-mark", mark), el("span", "emu-name", f.label), el("span", "small muted trunc", f.exe));
+      li.title = `${f.label}${f.systems?.length ? " for " + f.systems.join(", ") : ""}\n${f.exe}`;
+      const b = el("button", "small", "Use it"); b.type = "button";
+      b.addEventListener("click", guard(b, () => useIt(f.id, f.exe, f.label)));
+      li.append(b);
+      return li;
+    };
+    const d = await fetch("/api/emulators/discover", { cache: "no-store" }).then(x => x.ok ? x.json() : null).catch(() => null);
+    if (d?.ok && d.found?.length) {
+      list.append(el("li", "emu-found-h small", `Found on this PC (${d.found.length}): use an installed copy instead of one in the emulators folder`));
+      for (const f of d.found) { const li = foundRow(f); if (li) list.append(li); }
+    }
+    if (!d?.ok) return;     // the next steps are for the owner on the hub's own computer only
+    // 🎮 Linux: EmuDeck found -> one button uses its emulators and ROM folders.
+    if (d.emudeck) {
+      const li = el("li", "emu-more");
+      li.append(el("span", "small", `🎮 EmuDeck found (${d.emudeck.launchers} emulators)`));
+      const b = el("button", "small", "Use EmuDeck"); b.type = "button";
+      b.title = `Use EmuDeck's emulators for anything not set up yet, and its ROM folders (${d.emudeck.roms}) for consoles you haven't set. Your own choices stay.`;
+      b.addEventListener("click", guard(b, async () => {
+        const r = await fetch("/api/emulators/emudeck", { method: "POST", headers: { "Content-Type": "application/json", "X-Retro-Hub": "emulators" }, body: "{}" })
+          .then(x => x.json()).catch(() => ({ ok: false, error: "The hub didn't answer." }));
+        if (!r.ok) return toast(r.error || "Couldn't use EmuDeck.", { kind: "bad", ms: 6000 });
+        toast(`✔ EmuDeck: ${r.used.length} emulators, ${r.folders.length} ROM folders`, { kind: "ok", ms: 6000 });
+        $("emu-check-btn").click();
+      }));
+      li.append(b);
+      list.append(li);
+    }
+    // 🏹 Quiver Launcher (ports and recomps): RetroDuck asks for it like an emulator and adds what it installed.
+    if (d.quiver) {
+      const q = d.quiver, li = el("li", "emu-more");
+      const quiverPost = action => fetch("/api/emulators/quiver", { method: "POST", headers: { "Content-Type": "application/json", "X-Retro-Hub": "emulators" },
+        body: JSON.stringify({ action }) }).then(x => x.json()).catch(() => ({ ok: false, error: "The hub didn't answer." }));
+      const fresh = (q.ports || []).filter(p => !p.added);
+      if (!q.found) {
+        li.append(el("span", "small", "🏹 Quiver Launcher (PC ports & recomps): not found"));
+        const a = el("a", "small", "Get Quiver"); a.href = q.get; a.target = "_blank"; a.rel = "noopener noreferrer";
+        a.title = "Quiver installs and updates PC ports and recompilations. Install it, add some games in it, then Check again.";
+        li.append(a);
+      } else {
+        li.append(el("span", "small", `🏹 Quiver found: ${(q.ports || []).length} installed` + (fresh.length ? `, ${fresh.length} not in RetroDuck yet` : "")));
+        if (q.note) li.append(el("span", "small muted", q.note));
+        if (fresh.length) {
+          const b = el("button", "small", `Add ${fresh.length} to PC games`); b.type = "button";
+          b.title = fresh.map(p => p.name).join("\n") + "\n\nThey start through Quiver (its cloud saves still work). RetroDuck never changes Quiver.";
+          b.addEventListener("click", guard(b, async () => {
+            const r = await quiverPost("add");
+            if (!r.ok) return toast(r.error || "Couldn't add Quiver's games.", { kind: "bad", ms: 6000 });
+            toast(`✔ Quiver: added ${r.added.length} to PC games`, { kind: "ok", ms: 6000 });
+            $("emu-check-btn").click();
+          }));
+          li.append(b);
+        }
+        // The player opens Quiver themself to install, update or remove games; RetroDuck never does that for them.
+        const o = el("button", "small", "Open Quiver"); o.type = "button";
+        o.title = "Install, update or remove games in Quiver, then press Check again here.";
+        o.addEventListener("click", guard(o, async () => {
+          const r = await quiverPost("open");
+          if (!r.ok) return toast(r.error || "Couldn't open Quiver.", { kind: "bad", ms: 6000 });
+          toast("🏹 Quiver is opening. Add games there, then press Check again.", { kind: "ok", ms: 6000 });
+        }));
+        li.append(o);
+      }
+      list.append(li);
+      list.append(el("li", "small muted", "Quiver Launcher is its own project, made by other people. RetroDuck isn't part of it, made by its makers or connected to them: it only opens Quiver when you ask and starts the games you installed with it."));
+    }
+    // 🔍 Not seeing yours? Deep scan (optional, up to a minute) or add one by hand.
+    const more = el("li", "emu-more");
+    more.append(el("span", "small muted", "Not seeing yours?"));
+    const deepB = el("button", "small", "🔍 Deep scan"), addB = el("button", "small", "➕ Add manually");
+    deepB.type = addB.type = "button";
+    deepB.title = "Looks through this computer's own drives a few folders deep (not network drives). Up to a minute.";
+    more.append(deepB, addB);
+    list.append(more);
+    deepB.addEventListener("click", guard(deepB, async () => {
+      deepB.textContent = "🔍 Scanning… (up to a minute)";
+      const s = await fetch("/api/emulators/discover?deep=1", { cache: "no-store", headers: { "X-Retro-Hub": "emulators" } }).then(x => x.json()).catch(() => null);
+      deepB.textContent = "🔍 Deep scan";
+      if (!s?.ok) return toast(s?.error || "The deep scan didn't finish.", { kind: "bad", ms: 6000 });
+      const rows = [...s.found.map(f => foundRow(f, "🔍")),
+        ...(s.retroarch || []).map(exe => foundRow({ id: "retroarch", label: "RetroArch", exe, systems: [] }, "🕹"))].filter(Boolean);
+      const head = el("li", "emu-found-h small", rows.length
+        ? `Deep scan found ${rows.length} (${s.seconds} s${s.stopped ? ", stopped at the time limit" : ""})`
+        : `Deep scan found nothing new (${s.seconds} s${s.stopped ? ", stopped at the time limit" : ""}). Try ➕ Add manually.`);
+      more.before(head, ...rows);
+    }));
+    addB.addEventListener("click", () => {
+      if (list.querySelector(".emu-add")) return list.querySelector(".emu-add input").focus();
+      const form = el("li", "emu-add");
+      const pick = document.createElement("select");
+      const missing = j.emulators.filter(e => !e.installed && !e.unknown && !e.custom && !e.otherOs && !/^ra_/.test(e.id));
+      for (const e of [{ id: "retroarch", label: "RetroArch", systems: [] }, ...missing]) {
+        const o = document.createElement("option"); o.value = e.id;
+        o.textContent = e.label + (e.systems.length ? ` (${e.systems.slice(0, 3).join(", ")})` : "");
+        pick.append(o);
+      }
+      const path = document.createElement("input");
+      path.type = "text"; path.placeholder = "Full path to the emulator's program, app or AppImage";
+      path.setAttribute("aria-label", "Emulator program path"); path.maxLength = 600;
+      const go = el("button", "small", "Use it"); go.type = "button";
+      go.addEventListener("click", guard(go, async () => {
+        const exe = path.value.trim().replace(/^"(.*)"$/, "$1");
+        if (!exe) return path.focus();
+        await useIt(pick.value, exe, pick.selectedOptions[0].textContent);
+      }));
+      form.append(pick, path, go,
+        el("span", "small muted", "An emulator RetroDuck doesn't know yet: use Add emulator in the RetroDuck window."));
+      more.after(form);
+      path.focus();
+    });
   }));
   $("unlock-form").addEventListener("submit", e => {
     if (e.submitter && e.submitter.value === "cancel") return;
@@ -457,7 +753,11 @@
   // ---------------------------------------------------------------- first-visit guide + join by code
   function renderIntro() {
     $("intro").hidden = !!Settings.get("introSeen");
+    { const local = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/i.test(location.hostname);
+      window.RH.Welcome?.init({ owner: me?.role === "admin" && local, local }); }   // 🧭 welcome.js
     $("intro-close").onclick = () => { Settings.set("introSeen", true); $("intro").hidden = true; };
+    $("intro-host").onclick = () => $("empty-host").click();
+    $("intro-join").onclick = () => { $("code-input").scrollIntoView({ behavior: "smooth", block: "center" }); $("code-input").focus({ preventScroll: true }); };
   }
   $("empty-host").addEventListener("click", e => {
     e.preventDefault();
@@ -491,7 +791,7 @@
     };
     ws.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (m.t === "rooms") { state.rooms = m.rooms || []; LB.roomsSeen = true; renderRooms(); checkInvite(); }
+      if (m.t === "rooms") { state.rooms = m.rooms || []; LB.roomsSeen = true; renderRooms(); checkInvite(); checkWebHost(); }
       if (m.t === "lan") { state.lan = Array.isArray(m.lobbies) ? m.lobbies : []; renderLan(); }
       if (m.t === "pong") {
         const rtt = performance.now() - m.ts;
@@ -508,6 +808,24 @@
     };
   }
   const estPing = r => (state.myRtt == null || r.hostRtt == null) ? null : state.myRtt + r.hostRtt;
+
+  // 🌐 The MommaDock Pond board (hub's TETHER_URL): this Pond's listed lobbies + the linked Ponds' ones, shown as rows
+  // of the 🌊 Pond tab. Only when this account is a member there; otherwise nothing changes (no error shown).
+  let pondLinkHub = null, pondRetry = 5000;
+  const dockPage = (p = "/") => { try { const u = new URL(config.tether.url); return `${u.protocol === "wss:" ? "https:" : "http:"}//${u.host}${p}`; } catch { return ""; } };
+  async function pondBoard() {
+    $("lb-pond-hint").hidden = !!config.tether?.url || me.role !== "admin";
+    if (!config.tether?.url || !window.RH.PondLink || !window.RH.Accounts?.current() || pondLinkHub || state.inRoom) return;
+    const link = new window.RH.PondLink(config.tether.url, {
+      onBoard: list => { if (pondLinkHub !== link) return; state.pond = list; renderBrowser(); },
+      onClose: () => { if (pondLinkHub !== link) return; pondLinkHub = null; state.pond = []; renderBrowser(); setTimeout(pondBoard, pondRetry); pondRetry = Math.min(pondRetry * 2, 120000); },
+    });
+    try { await link.start(); } catch (e) { console.info("Pond board not shown:", e?.message || e); return; }
+    pondLinkHub = link; pondRetry = 5000;
+    $("lb-pond").hidden = false; $("lb-pond").textContent = `🌐 ${link.pond} ↗`; $("lb-pond").href = dockPage(link.admin ? "/admin.html" : "/");
+    $("lb-pond").title = `Member of the Pond "${link.pond}" on your MommaDock: its lobbies and its linked Ponds' are in this list`;
+    state.pond = link.board; renderBrowser();
+  }
 
   function renderModePick() {
     const saved = ["ghost", "race", "shuffle"].includes(Settings.get("hostMode")) ? Settings.get("hostMode") : "coop";
@@ -558,6 +876,8 @@
     const focusedAct = document.activeElement?.dataset?.act;
     const ul = $("rooms"); ul.textContent = "";
     $("rooms-empty").hidden = list.length > 0;
+    $("hub-play").classList.toggle("has-rooms", state.rooms.some(r => r.hostKey !== me?.id));   // 🗂 lobbies open: the list comes first
+    $("rooms-filters").hidden = !state.rooms.length;            // nothing to filter while nobody hosts
     $("rooms-empty-title").textContent = state.rooms.length ? "No lobbies match your filters." : "Nobody is hosting right now.";
     $("rooms-empty-sub").hidden = !!state.rooms.length;
     $("rooms-count").textContent = state.rooms.length ? `${list.length} of ${state.rooms.length}` : "";
@@ -587,7 +907,7 @@
     }
   }
 
-  // Lobbies on other Retro Hub servers: same Wi-Fi/LAN (multicast beacons) or the master pool. Joining opens
+  // Lobbies on other RetroDuck servers: same Wi-Fi/LAN (multicast beacons) or the master pool. Joining opens
   // that hub's own page with ?join=<code>; the server only ever sends http(s) links it built itself.
   function renderLan() {
     renderBrowser();
@@ -607,14 +927,18 @@
         </div>
         <span class="badge" title="${l.is_lan ? "Found on your local network" : "From the master lobby pool"}">${l.is_lan ? "LAN" : "Online"}</span>
         ${l.link ? '<span class="badge" title="GBA link cable session: everyone runs their own VBA-M">Link</span>' : ""}
+        ${l.syslink ? `<span class="badge" title="Xbox 360 System Link room: everyone runs their own Xenia with their own copy (title ${esc(l.syslink.title_id)})">System Link</span>` : ""}
         ${l.netplay_mode === "pretendo" ? '<span class="badge" title="The host\'s Cemu is online through Pretendo Network">Pretendo</span>' : ""}
         ${l.phase && l.phase !== "lobby" ? `<span class="badge">${l.phase === "playing" ? "In game" : "Starting"}</span>` : ""}
         ${l.locked ? '<span class="badge lock" title="Needs a lobby password">🔒</span>' : ""}
         <span class="badge ${open ? "" : "full"}">${num(l.current_players)}/${num(l.max_players)}</span>
-        ${l.link
+        ${l.syslink
+          ? `<button class="small ${open && l.phase === "lobby" ? "primary" : ""}" data-act="syslink" ${open && l.phase === "lobby" && window.RH.Syslink?.available ? "" : "disabled"} title="${window.RH.Syslink?.available ? "Take a seat with your own copy of this game" : "Only the owner, on this hub's own computer, can join System Link rooms"}">${!open ? "Full" : l.phase === "lobby" ? "Join room" : "Started"}</button>`
+          : l.link
           ? `<button class="small ${open ? "primary" : ""}" data-act="link" ${open && linkState?.available ? "" : "disabled"} title="${linkState?.available ? "Start your VBA-M linked to this session" : "Only the owner, on this hub's own computer, can join link sessions"}">${open ? "Join link" : "Full"}</button>`
           : `<a class="btn small ${open ? "primary" : ""}" href="${esc(safeHttp(l.connection_string) || "#")}" rel="noopener noreferrer">${open ? "Join" : "Open"}</a>`}`;
       li.querySelector("[data-act=link]")?.addEventListener("click", e => linkJoin(l, e.currentTarget));
+      li.querySelector("[data-act=syslink]")?.addEventListener("click", e => window.RH.Syslink?.join(l, e.currentTarget));
       ul.appendChild(li);
     }
   }
@@ -676,6 +1000,8 @@
   // ================================================================ join
   let joinTarget = null, joinWatch = false;
   let invite = new URLSearchParams(location.search).get("join");
+  // 🔳 sit=1 (a stream's join QR, the chat bot's link, Swan): take a seat straight after joining (or the line, when full).
+  if (invite && new URLSearchParams(location.search).get("sit") === "1") try { sessionStorage.setItem("rh-sit", invite.toUpperCase()); } catch {}
   // Friends panel (public/friends.js): "Join" on a friend uses the same flow as an invite link.
   window.RH.Friends?.onJoin(code => {
     const r = state.rooms.find(x => x.code === code);
@@ -683,6 +1009,24 @@
     invite = code; checkInvite();
   });
   if (invite) invite = invite.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24) || null;
+  // 🌐 "📡 Host a lobby" on a web player page (public/webhost.js): /?webhost=<game title> opens a Web page lobby.
+  let webHost = new URLSearchParams(location.search).get("webhost");
+  async function checkWebHost() {
+    if (webHost == null) return;
+    if (state.inRoom) {
+      webHost = null; history.replaceState(null, "", "/");
+      return toast("You're already in a lobby. Leave it first, then press 📡 Host a lobby on the game's page again.", { kind: "bad", ms: 6000 });
+    }
+    const name = String(webHost).replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 80) || "Web page game";
+    webHost = null;
+    history.replaceState(null, "", "/");
+    if (!isNative("webpage")) return toast("Web page lobbies aren't available on this hub.", { kind: "bad", ms: 5000 });
+    const params = { t: "join", role: "host", room: newCode(), password: "", game: name, system: "webpage", local: [0], mode: "coop" };
+    try {
+      const sock = await GameSocket.open(params);
+      enterRoom(sock, { host: true, params, picked: { kind: "web", name } });
+    } catch (e) { toast(e.message, { kind: "bad", ms: 6000 }); }
+  }
 
   function checkInvite() {
     if (!invite || state.inRoom) return;
@@ -702,6 +1046,16 @@
   }
   // Connection check: Co-op sends every button press to the host and the picture back, so a slow route lags.
   // Ghost and Race run the game on each player's own computer, so ping doesn't matter there.
+  // 🐝 RomSwarm: link cable / System Link games keep the players' emulators in step live ("tight" sync), so a slow
+  // route between the hubs shows as stutter or a dropped link; Ghost/Race ("relaxed") don't care.
+  const slowTight = row => row.src === "lan" && row.sync === "tight" && row.ping != null && row.ping >= 60;
+  function pingTitle(row) {
+    if (row.src !== "lan") return "Estimated ping through the hub";
+    if (row.ping == null) return "Measuring the route to this hub… (or it doesn't answer: an older RetroDuck, or a firewall)";
+    const via = row.paths > 1 ? ` Fastest of ${row.paths} routes to this hub.` : "";
+    return slowTight(row) ? `${row.ping} ms to this hub: link-up games need under 60 ms, so expect stutter or a dropped link.${via}`
+      : `${row.ping} ms from this hub to theirs.${via}`;
+  }
   function pingWarning(room) {
     const ms = estPing(room);
     if (ms == null || ms < 150 || (room.mode && room.mode !== "coop") || joinWatch) return "";
@@ -760,7 +1114,7 @@
     Modal.close($("join-dlg"));
   });
 
-  // ================================================================ Lobby Browser (tab next to Play)
+  // ================================================================ 🌊 Pond tab (was "Lobby Browser"; tab next to Play)
   // One table of every lobby the hub knows: its own (state.rooms) and other hubs' (state.lan: LAN beacons and the
   // master lobby pool). Search, filters, sortable columns, who's in a lobby, friends marked. Two helpers from the
   // community request: "Wait for a seat" (joins a full lobby the moment a seat opens) and "Alert me" (a pop-up and
@@ -781,8 +1135,18 @@
       let where = ""; try { where = new URL(l.connection_string).host; } catch {}
       rows.push({ key: (l.is_lan ? "lan:" : "pool:") + where + "/" + l.lobby_id, src: l.is_lan ? "lan" : "pool", l, code: l.lobby_id,
         game: l.game_title || "Untitled game", system: l.system, mode: l.link ? "link" : (l.mode || "coop"), players: l.current_players, max: l.max_players,
-        open: Math.max(0, l.max_players - l.current_players), ping: null, host: l.host_name, locked: !!l.locked, phase: l.phase || "lobby",
-        names: [], where, href: l.connection_string, friends: [] });
+        open: Math.max(0, l.max_players - l.current_players), ping: l.is_lan ? (l.rtt_ms ?? null) : null, host: l.host_name, locked: !!l.locked, phase: l.phase || "lobby",
+        names: [], where, href: l.connection_string, friends: [], sync: l.sync || "", paths: l.paths || 1 });
+    }
+    // 🌐 Pond board rows (MommaDock): skip this hub's own lobbies (already listed above).
+    const here = (() => { try { return new URL(inviteBase()).origin; } catch { return location.origin; } })();
+    for (const l of state.pond || []) {
+      let u = null; try { u = l.join ? new URL(l.join) : null; } catch {}
+      if (u && u.origin === here && state.rooms.some(r => r.code === u.searchParams.get("join"))) continue;
+      const seats = Number.isInteger(l.seats) ? l.seats : l.seats_free + 1;
+      rows.push({ key: "pond:" + l.id, src: "pond", code: l.id, game: l.title || "Untitled game", system: l.system, mode: "coop",
+        players: Math.max(1, seats - l.seats_free), max: seats, open: l.seats_free, ping: null, host: l.host || "someone", locked: false, phase: "lobby",
+        names: [], where: l.origin_pond || "Pond", href: u ? u.href : "", friends: window.RH.Friends?.isFriend?.(l.host_id) ? [l.host || "flockmate"] : [], spectators: l.spectators });
     }
     return rows;
   }
@@ -804,7 +1168,7 @@
   const SRC_LABEL = { hub: "This hub", lan: "LAN", pool: "Online" };
   function lbSort(rows, f) {
     const key = { game: r => r.game.toLowerCase(), system: r => (config.systems[r.system] || r.system || "").toLowerCase(),
-      players: r => -r.players, ping: r => (r.src === "hub" ? 0 : r.src === "lan" ? 1e6 : 2e6) + (r.ping ?? 9e5), where: r => r.src + r.where }[f.sort] || (r => r.ping ?? 9e5);
+      players: r => -r.players, ping: r => (r.src === "hub" ? 0 : r.src === "lan" ? 1e6 : r.src === "pool" ? 2e6 : 3e6) + (r.ping ?? 9e5), where: r => r.src + r.where }[f.sort] || (r => r.ping ?? 9e5);
     return rows.sort((a, b) => (b.friends.length > 0) - (a.friends.length > 0) || (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0) * f.dir || a.game.localeCompare(b.game));
   }
   let lbFilled = false;
@@ -847,14 +1211,14 @@
         <td class="lb-c-sys trunc" title="${esc(sys)}">${esc(sys)}</td>
         <td class="lb-c-mode">${esc(MODE_LABEL[row.mode] || row.mode)}</td>
         <td><span class="badge ${row.open > 0 ? "" : "full"}">${num(row.players)}/${num(row.max)}</span>${row.locked ? ' <span class="badge lock" title="Needs a lobby password">🔒</span>' : ""} ${phaseBadge}</td>
-        <td class="lb-c-ping">${row.src === "hub" ? `<span class="ping ${pingClass(row.ping)}">${pingLabel(row.ping)}</span>` : "<span class=\"muted small\">—</span>"}</td>
-        <td class="lb-c-where"><span class="badge" title="${esc(row.where)}">${esc(SRC_LABEL[row.src] || "")}</span></td>
+        <td class="lb-c-ping">${row.src === "hub" || row.src === "lan" ? `<span class="ping ${pingClass(row.ping)}" title="${esc(pingTitle(row))}">${pingLabel(row.ping)}</span>${slowTight(row) ? ' <span class="badge full" title="' + esc(pingTitle(row)) + '">⚠</span>' : ""}` : "<span class=\"muted small\">—</span>"}</td>
+        <td class="lb-c-where"><span class="badge${row.src === "pond" ? " pond" : ""}" title="${esc(row.src === "pond" ? "Listed on the Pond " + row.where : row.where)}">${esc(row.src === "pond" ? "🔗 " + row.where : SRC_LABEL[row.src] || "")}</span></td>
         <td class="lb-c-act">${lbActions(row)}</td>`;
       tb.appendChild(tr);
       if (LB.open.has(row.key)) {
         const d = document.createElement("tr"); d.className = "lb-detail";
         const who = row.names.length ? row.names.map(n => `<span class="lb-name${row.friends.includes(n.name) ? " friend" : ""}">${esc(n.name)}${n.host ? " <small>host</small>" : n.watching ? " <small>watching</small>" : ""}</span>`).join("")
-          : `<span class="muted">${row.src === "hub" ? "Nobody yet." : "Player names aren't shared between hubs."}</span>`;
+          : `<span class="muted">${row.src === "hub" ? "Nobody yet." : row.src === "pond" ? `Listed on the Pond ${esc(row.where)}${row.spectators ? ` · ${num(row.spectators)} watching` : ""}. Player names aren't shared.` : "Player names aren't shared between hubs."}</span>`;
         d.innerHTML = `<td colspan="7"><div class="lb-who">${who}</div><div class="small muted">${esc(sys)} · ${esc(MODE_LABEL[row.mode] || row.mode)} · ${num(row.open)} open seat${row.open === 1 ? "" : "s"} · ${esc(row.src === "hub" ? "on this hub, lobby code " + row.code : row.where)}</div></td>`;
         tb.appendChild(d);
       }
@@ -864,7 +1228,8 @@
   function lbActions(row) {
     if (row.src !== "hub") {
       if (row.mode === "link") return `<button class="small" data-act="tab-play" title="Link cable sessions are joined from the GBA / Game Boy link cable panel on the Play tab">Link panel</button>`;
-      return `<a class="btn small ${row.open > 0 ? "primary" : ""}" data-act="go" href="${esc(safeHttp(row.href) || "#")}" rel="noopener noreferrer" title="Opens that hub (you make an account there)">${row.open > 0 ? "Join" : "Open"} ↗</a>`;
+      if (row.src === "pond" && !safeHttp(row.href)) return '<span class="small muted" title="The host listed it without a link you can use from here: ask them">Ask the host</span>';
+      return `<a class="btn small ${row.open > 0 ? "primary" : ""}" data-act="go" href="${esc(safeHttp(row.href) || "#")}" target="_blank" rel="noopener noreferrer" title="Opens that hub in a new tab (an account there, or just play as a guest)">${row.open > 0 ? "Join" : "Open"} ↗</a>`;
     }
     if (row.mine) return '<span class="small muted">Yours</span>';
     const w = LB.waiting?.code === row.code;
@@ -916,7 +1281,7 @@
       document.addEventListener("visibilitychange", stop);
       try {
         if ("Notification" in window && Notification.permission === "granted") {
-          const n = new Notification("Retro Hub", { body: text, tag, icon: "/icon.svg" });
+          const n = new Notification("RetroDuck", { body: text, tag, icon: "/icon.svg" });
           n.onclick = () => { window.focus(); n.close(); };
         }
       } catch {}
@@ -1011,7 +1376,7 @@
         <button role="tab" data-tab="lib" hidden>Server library</button>
       </div>
       <div data-panel="file">
-        <p class="small muted">Pick a game file from this computer. It stays here: it's never uploaded.</p>
+        <p class="small muted">Pick a game file from this computer, or drag it here. It stays here: it's never uploaded.</p>
         <input type="file" class="rom-file" aria-label="Game file">
       </div>
       <div data-panel="lib" hidden>
@@ -1039,6 +1404,17 @@
       if (name === "lib") loadLibrary(q(".library"), render);
     };
     box.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => select(b.dataset.tab)));
+    // Drag a game file onto "My files" (the same as picking it).
+    const filePanel = q('[data-panel="file"]');
+    filePanel.addEventListener("dragover", e => { if ([...e.dataTransfer.items].some(i => i.kind === "file")) { e.preventDefault(); filePanel.classList.add("dragover"); } });
+    filePanel.addEventListener("dragleave", () => filePanel.classList.remove("dragover"));
+    filePanel.addEventListener("drop", e => {
+      filePanel.classList.remove("dragover");
+      const f = e.dataTransfer.files[0]; if (!f) return;
+      e.preventDefault();
+      const dt = new DataTransfer(); dt.items.add(f); q(".rom-file").files = dt.files;
+      q(".rom-file").dispatchEvent(new Event("change"));
+    });
     q(".rom-file").addEventListener("change", () => {
       const f = q(".rom-file").files[0]; if (!f) return;
       const ext = (f.name.split(".").pop() || "").toLowerCase();
@@ -1073,6 +1449,7 @@
         q(".lib-sys").hidden = present.length < 2;
       }
       const sys = q(".lib-sys").value, fav = favs();
+      if (box.id === "hub-picker") renderFront(box, sys);
       const hiddenCount = state.library.filter(g => g.hidden).length, showHidden = q(".lib-show-hidden").checked;
       q(".lib-hidden-wrap").hidden = !hiddenCount;
       q(".lib-hidden-wrap span").textContent = `Show hidden (${hiddenCount})`;
@@ -1092,6 +1469,20 @@
         .sort(prefs.sort === "recent" ? (a, b) => favFirst(a, b) || rank(a) - rank(b) || a.name.localeCompare(b.name)
           : prefs.sort === "system" ? (a, b) => sysName(a.system).localeCompare(sysName(b.system)) || favFirst(a, b) || a.name.localeCompare(b.name)
           : (a, b) => favFirst(a, b) || a.name.localeCompare(b.name));
+      // 🩹 Patched copies (<rom folder>/patched/<category>/) come right after their game.
+      const dirOf = p => p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
+      const baseKey = g => g.patched ? `${g.system}|${g.path.replace(/(^|\/)patched\/[^/]+\/[^/]+$/i, "")}|${g.patched.of}` : `${g.system}|${dirOf(g.path)}|${g.name}`;
+      const kids = new Map();
+      for (const g of items) if (g.patched) { const k = baseKey(g); if (!kids.has(k)) kids.set(k, []); kids.get(k).push(g); }
+      if (kids.size) {
+        const parents = new Set(items.filter(g => !g.patched).map(baseKey)), ordered = [];
+        for (const g of items) {
+          if (g.patched && parents.has(baseKey(g))) continue;
+          ordered.push(g);
+          if (!g.patched) ordered.push(...(kids.get(baseKey(g)) || []));
+        }
+        items.splice(0, items.length, ...ordered);
+      }
       const favShown = shown.filter(g => fav.has(g.path)).length;
       q(".lib-count").textContent = (items.length === shown.length ? `${items.length} game${items.length === 1 ? "" : "s"}` : `${items.length} of ${shown.length} games`)
         + (favShown ? ` · ★ ${favShown} favorite${favShown === 1 ? "" : "s"}` : "");
@@ -1109,7 +1500,7 @@
           h.title = `Show only ${sysName(g.system)} games`;
           h.innerHTML = `<span class="lib-group-name"></span><span class="muted small"></span>`;
           h.firstChild.textContent = sysName(g.system);
-          h.lastChild.textContent = `${perSys.get(g.system)} game${perSys.get(g.system) === 1 ? "" : "s"}`;
+          h.lastChild.textContent = `${perSys.get(g.system)} game${perSys.get(g.system) === 1 ? "" : "s"} · ${RA.supportShort(g.system).replace("Achievements: ", "🏆 ")}`;
           h.addEventListener("click", () => {
             const sel = q(".lib-sys");
             if (![...sel.options].some(o => o.value === g.system)) return;
@@ -1120,9 +1511,12 @@
         const t = document.createElement("button");
         t.type = "button"; t.className = "tile" + (g.hidden ? " is-hidden" : ""); t.setAttribute("role", "option"); t.dataset.path = g.path;
         t.setAttribute("aria-selected", String(picked?.kind === "lib" && picked.item.path === g.path));
-        t.title = `${g.name}\n${sysName(g.system)} · ${g.ext.toUpperCase()} · ${fmtSize(g.size)}`;
-        t.innerHTML = `<span class="cover" style="--hue:${sysHue(g.system)}"><span class="cover-sys">${esc(sysShort(g.system))}</span><span class="cover-init">${esc(initials(g.name))}</span></span>
-          <span class="t-name"></span><span class="t-sub"></span>${rank(g) < 1e9 ? '<span class="t-recent" title="Played recently"></span>' : ""}${fav.has(g.path) ? '<span class="t-fav" title="Favorite">★</span>' : ""}${g.hidden ? '<span class="t-hidden">Hidden</span>' : ""}`;
+        const ach = RA.supportFor(g.system);
+        t.title = `${g.name}\n${sysName(g.system)} · ${g.ext.toUpperCase()} · ${fmtSize(g.size)}\n${ach.short}`;
+        t.innerHTML = `<span class="cover" style="--hue:${sysHue(g.system)}"><span class="cover-sys">${esc(sysShort(g.system))}</span><span class="cover-init">${esc(initials(g.name))}</span>${onActivate ? '<span class="t-play" title="Open a lobby with this game">▶</span>' : ""}</span>
+          <span class="t-name"></span><span class="t-sub"></span>${rank(g) < 1e9 ? '<span class="t-recent" title="Played recently"></span>' : ""}${fav.has(g.path) ? '<span class="t-fav" title="Favorite">★</span>' : ""}${g.hidden ? '<span class="t-hidden">Hidden</span>' : ""}${ach.level !== "no" ? `<span class="t-ach t-ach-${ach.level}" title="${esc(ach.short)}">🏆${ach.icon}</span>` : ""}${g.patched ? `<span class="t-patched" title="Patched copy (patched/${esc(g.patched.cat)})">🩹 Patched</span>`
+            : kids.get(baseKey(g))?.length ? `<span class="t-patched t-has" title="Has patched copies">🩹 ${kids.get(baseKey(g)).length}</span>` : ""}`;
+        if (g.patched) t.classList.add("is-patched");
         t.querySelector(".t-name").textContent = g.name;
         t.querySelector(".t-sub").textContent = `${sysShort(g.system)} · ${fmtSize(g.size)}`;
         if (g.cover) {
@@ -1137,6 +1531,7 @@
           t.querySelector(".cover").appendChild(img);
         }
         if (onActivate) {
+          t.querySelector(".t-play").addEventListener("click", e => { e.stopPropagation(); t.click(); onActivate(); });
           t.title += "\nDouble-click to open a lobby with it";
           t.addEventListener("dblclick", () => onActivate());
           t.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); t.click(); onActivate(); } });
@@ -1168,6 +1563,27 @@
     const coverPost = (url, body, type = "application/json") => fetch(url, { method: "POST", headers: { "Content-Type": type, "X-Retro-Hub": "covers" }, body })
       .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`); return j; });
     const refreshCovers = async () => { state.library = null; libLoading = null; await loadLibrary(q(".library"), render); };
+    // 🩹 The Patcher saves into the library: reload it, and pick a patched copy by its path.
+    box.__rhRefresh = refreshCovers;
+    box.__rhPick = async path => {
+      await refreshCovers();
+      if (!state.library?.some(g => g.path === path)) { toast("The patched copy isn't in the library list yet: try again in a moment.", { kind: "bad" }); return; }
+      q(".lib-search").value = ""; q(".lib-sys").value = ""; render();
+      const t = q(`.tile[data-path="${CSS.escape(path)}"]`); t?.click(); t?.scrollIntoView({ block: "nearest" }); t?.focus();
+    };
+    // 🕹 Front-end home (hero + console shelf): pick a console, or select a game by path (and open its lobby).
+    box.__rhSys = id => {
+      const sel = q(".lib-sys"); sel.value = [...sel.options].some(o => o.value === id) ? id : "";
+      Settings.patch("lib", { sys: sel.value }); render();
+    };
+    box.__rhSelect = (path, go) => {
+      if (q('[data-panel="lib"]').hidden) select("lib");
+      let t = q(`.tile[data-path="${CSS.escape(path)}"]`);
+      if (!t) { q(".lib-search").value = ""; q(".lib-sys").value = ""; render(); t = q(`.tile[data-path="${CSS.escape(path)}"]`); }
+      if (!t) return;
+      t.click(); t.scrollIntoView({ block: "nearest" });
+      if (go && onActivate) setTimeout(onActivate, 0); else t.focus();
+    };
     if (owner()) {
       const sel = q(".lib-covers"); sel.hidden = false;
       fetch("/api/covers", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(st => { if (st) sel.value = st.auto; }).catch(() => {});
@@ -1231,11 +1647,12 @@
   }
   const SYS_SHORT = { n64: "N64", nes: "NES", snes: "SNES", gb: "GB", gbc: "GBC", gba: "GBA", nds: "DS", psx: "PS1", segaMD: "MD", segaMS: "SMS",
     segaGG: "GG", segaCD: "SCD", sega32x: "32X", segaSaturn: "SAT", atari2600: "2600", atari7800: "7800", lynx: "LYNX", jaguar: "JAG",
-    pce: "PCE", ngp: "NGP", ws: "WS", vb: "VB", coleco: "CV", arcade: "ARC", psp: "PSP",
+    pce: "PCE", ngp: "NGP", ws: "WS", vb: "VB", coleco: "CV", arcade: "FBN", mame: "MAME", psp: "PSP",
     ps2: "PS2", gc: "GC", wii: "WII", ps3: "PS3", xbox360: "360", wiiu: "WIIU", switch: "NSW", xbox: "XBOX", n3ds: "3DS",
-    dreamcast: "DC", pc: "PC" };
+    dreamcast: "DC", pc: "PC", naomi: "NAO", teknoparrot: "TP", android: "APK" };
   // Native emulators (PS2 and newer) run on the hub's computer, launched by the server: library games only.
   const isNative = sys => (config?.nativeSystems || []).includes(sys);
+  const isArcadeSys = sys => sys === "arcade" || sys === "mame";      // romsets: exact file names, shared BIOS sets
   const isLinkGame = g => ["gba", "gb", "gbc", "gbalink"].includes(g?.system) && ["gba", "gb", "gbc"].includes(g?.ext) && !g.app;
   const sysShort = id => SYS_SHORT[id] || String(id || "?").toUpperCase().slice(0, 4);
   const sysHue = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1247,6 +1664,71 @@
     Settings.set("recent", [item.path, ...recent].slice(0, 30));
   }
   let libLoading = null;
+  // 🕹 Front-end home: a hero banner for the game you played last (its cover blurred behind it), a "Jump back in"
+  // row, and a console shelf that filters the cover wall. Built from state.library; all text goes in with textContent.
+  let feSig = "", feGame = null;
+  function renderFront(box, sys) {
+    const hero = $("fe-hero"), shelf = $("fe-shelf");
+    if (!hero || !state.library) return;
+    const lib = state.library.filter(g => !g.hidden && !g.patched);
+    if (!lib.length) { hero.hidden = shelf.hidden = true; document.body.classList.remove("fe"); return; }
+    document.body.classList.add("fe");
+    const recent = (Settings.get("recent") || []).map(p => lib.find(g => g.path === p)).filter(Boolean);
+    if (!feGame || !lib.includes(feGame)) feGame = recent[0] || (() => { const c = lib.filter(g => g.cover); return (c.length ? c : lib)[Math.floor(Math.random() * (c.length || lib.length))]; })();
+    const sig = [lib.length, sys, feGame.path, recent.slice(0, 8).map(g => g.path).join(",")].join("|");
+    if (sig === feSig) return;
+    feSig = sig;
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const coverUrl = g => "/covers/" + g.cover.split("/").map(encodeURIComponent).join("/");
+    const sysName = id => config.systems[id] || id;
+    // console shelf
+    const counts = lib.reduce((m, g) => m.set(g.system, (m.get(g.system) || 0) + 1), new Map());
+    shelf.hidden = counts.size < 2;
+    const chips = [["", "All games", lib.length], ...[...counts].sort((a, b) => sysName(a[0]).localeCompare(sysName(b[0]))).map(([id, n]) => [id, sysName(id), n])];
+    shelf.replaceChildren(...chips.map(([id, label, n]) => {
+      const b = mk("button", "fe-sys" + (id === sys ? " on" : "")); b.type = "button"; b.setAttribute("aria-pressed", String(id === sys));
+      b.style.setProperty("--hue", id ? sysHue(id) : 45);
+      b.append(mk("span", "fe-sys-tag", id ? sysShort(id) : "ALL"), mk("span", "fe-sys-name", label), mk("span", "fe-sys-n", String(n)));
+      b.addEventListener("click", () => box.__rhSys(id));
+      return b;
+    }));
+    shelf.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // hero
+    const g = feGame, played = recent.indexOf(g);
+    const bg = mk("div", "fe-hero-bg"); if (g.cover) bg.style.backgroundImage = `url("${coverUrl(g)}")`;
+    const art = mk("div", "fe-hero-art cover"); art.style.setProperty("--hue", sysHue(g.system));
+    if (g.cover) { const im = new Image(); im.alt = ""; im.src = coverUrl(g); im.onerror = () => im.remove(); art.append(im); art.classList.add("has-img"); }
+    else art.append(mk("span", "cover-init", initials(g.name)));
+    const info = mk("div", "fe-hero-info");
+    info.append(mk("div", "fe-kicker", (played === 0 ? "Continue" : played > 0 ? "Played recently" : "Featured") + " · " + sysName(g.system)), mk("h2", "fe-title", g.name),
+      mk("div", "fe-meta", [fmtSize(g.size), RA.supportShort(g.system), (config.nativeSystems || []).includes(g.system) ? "runs on this PC, friends get the stream" : "runs in the browser"].filter(Boolean).join(" · ")));
+    const acts = mk("div", "fe-acts");
+    const play = mk("button", "primary fe-play", "▶ Play"); play.type = "button"; play.title = "Open a lobby with this game";
+    play.addEventListener("click", () => box.__rhSelect(g.path, true));
+    const opts = mk("button", "fe-opts", "Lobby options"); opts.type = "button"; opts.title = "Pick this game, then choose the mode below";
+    opts.addEventListener("click", () => { box.__rhSelect(g.path, false); document.querySelector(".mode-pick")?.scrollIntoView({ block: "center", behavior: "smooth" }); });
+    const dice = mk("button", "ghost fe-dice", "🎲 Surprise me"); dice.type = "button";
+    dice.addEventListener("click", () => { const cs = $("hub-picker").querySelector(".lib-sys")?.value || "", c = lib.filter(x => x.cover && x !== feGame && (!cs || x.system === cs)); feGame = (c.length ? c : lib)[Math.floor(Math.random() * (c.length || lib.length))]; feSig = ""; renderFront(box, $("hub-picker").querySelector(".lib-sys")?.value || ""); });
+    acts.append(play, opts, dice); info.append(acts);
+    const row = mk("div", "fe-recent");
+    if (recent.length > 1 || (recent.length && feGame !== recent[0])) {
+      row.append(mk("div", "fe-recent-h", "Jump back in"));
+      const strip = mk("div", "fe-recent-row");
+      for (const r of recent.slice(0, 8)) {
+        const b = mk("button", "fe-rc cover" + (r === feGame ? " on" : "")); b.type = "button"; b.title = r.name; b.setAttribute("aria-label", r.name);
+        b.style.setProperty("--hue", sysHue(r.system));
+        if (r.cover) { const im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = coverUrl(r); im.onerror = () => im.remove(); b.append(im); b.classList.add("has-img"); }
+        else b.append(mk("span", "cover-init", initials(r.name)));
+        b.addEventListener("click", () => { feGame = r; feSig = ""; renderFront(box, $("hub-picker").querySelector(".lib-sys")?.value || ""); });
+        b.addEventListener("dblclick", () => box.__rhSelect(r.path, true));
+        strip.append(b);
+      }
+      row.append(strip);
+    }
+    hero.replaceChildren(bg, art, info, row);
+    hero.hidden = false;
+  }
+
   async function loadLibrary(box, render) {
     if (state.library) return render();
     box.innerHTML = '<div class="empty">Loading…</div>';
@@ -1324,7 +1806,10 @@
   function showPicked(note) {
     const p = hubPicked;
     $("picked").hidden = !p;
+    if (!p) $("rando-box")?.remove();
     if (p) $("picked").innerHTML = `Game: <b class="trunc-inline" title="${esc(p.name)}">${esc(p.name)}</b> <span class="muted">(${p.kind === "file" ? "from this computer" : "server library"})</span>${note ? `<div class="small muted">${esc(note)}</div>` : ""}`;
+    $("host-act-name").textContent = p ? p.name : "← Pick a game in step 1 first"; $("host-act-name").title = p ? p.name : "";
+    $("host-act-name").classList.toggle("hint", !p);
     updateHostBtn();
   }
   // GBA / Game Boy link play: a link-cable game runs in VBA-M on each player's PC (GBA link cable panel),
@@ -1344,6 +1829,149 @@
   document.querySelectorAll("input[name=playin]").forEach(r => r.addEventListener("change", () => {
     Settings.set("playIn", linkChosen() ? "link" : "browser"); updateHostBtn();
   }));
+  // ---- 🎲 Randomizers and co-op mods for the picked game (off-site links). public/randomizers.json is built by
+  // scripts/update_randomizers.py from The BIG List of Video Game Randomizers (MIT); it's loaded the first time a
+  // game is picked. A randomized ROM made on one of those sites is just another game for the library.
+  const MEGALIST = "https://megalist.neocities.org/mpm";
+  const SMZ3_KEYS = ["super metroid", "legend of zelda a link to the past", "zelda no densetsu kamigami no triforce"];
+  let randoData = null, randoFor = null;
+  // Same as match_key() in scripts/update_randomizers.py.
+  const matchKey = name => String(name).normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase()
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/,\s*the\b/g, " ").replace(/&/g, " and ").replace(/^\s*the\s+/, "")
+    .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+version$/, "");
+  // ---- 🏝 Archipelago (multiworld randomizer: every player's game is shuffled together, items cross between games).
+  // public/archipelago.json maps the console games on archipelago.gg/games to RetroDuck consoles + library titles
+  // (checked against the site with scripts/check_archipelago.py). We only link to archipelago.gg; seeds, rooms and
+  // patch files are made there from each player's own options, and the patch is applied to the player's own ROM.
+  const AP = "https://archipelago.gg";
+  let apData = null;
+  const apUrl = (g, page) => `${AP}/games/${encodeURIComponent(g)}/${page}`;
+  function apMatches(name, system) {
+    const key = matchKey(name);
+    return (apData?.games || []).filter(g => g.keys.includes(key) && (!system || g.sys.includes(system)))
+      .sort((a, b) => !!a.combo - !!b.combo);          // the game itself first, SMZ3 after
+  }
+  function apBlock(hits, p) {
+    const g = hits[0];
+    const extra = hits.slice(1).map(h => `${UI.offsite({ href: apUrl(h.ap, "player-options"), label: `${h.ap} options`, cls: "inline" })}`).join(" ");
+    return `<div class="ap-box"><div class="ap-head">🏝 <b>Archipelago</b> supports <b>${esc(g.ap)}</b>: a multiworld randomizer where you and your friends' games are shuffled together.</div>
+      <div class="ap-links">${UI.offsite({ href: apUrl(g.ap, "player-options"), label: "1. Your options", cls: "inline" })}
+        ${UI.offsite({ href: `${AP}/generate`, label: "2. Generate the game", cls: "inline" })}
+        ${UI.offsite({ href: `${AP}/tutorial/#${encodeURIComponent(g.ap)}`, label: "Setup guide", cls: "inline" })}
+        ${UI.offsite({ href: apUrl(g.ap, "info/en"), label: "Game page", cls: "inline" })}${extra ? " " + extra : ""}</div>
+      <button type="button" class="small" data-ap-wizard>How to play it with RetroDuck…</button></div>`;
+  }
+  let apDlg = null, apStep = 0, apCtx = null;
+  function apSteps({ g, p }) {
+    const name = esc(g.ap), canPatch = !!(window.RH.Patcher && p?.kind === "lib" && !p.item.app && me.role === "admin" && LOCAL_HOST_RE.test(location.hostname));
+    return [
+      { t: "Make your options", b: `<p>Every player picks the settings for <b>their own</b> game. Open the options page, choose what you like (or leave the defaults), then press <b>Export Options</b>: you get a small <code>.yaml</code> file.</p>
+          <p class="small muted">Friends can play different games in the same world: each one makes a <code>.yaml</code> for the game they'll play.</p>
+          <div class="ap-links">${UI.offsite({ href: apUrl(g.ap, "player-options"), label: `${g.ap} options`, cls: "inline" })}</div>` },
+      { t: "Generate the world", b: `<p>One person collects everyone's <code>.yaml</code> files (or a <code>.zip</code> of them), opens <b>Generate Game</b> and uploads them. Then press <b>Create New Room</b> on the result page.</p>
+          <p class="small muted">The page also sets hints and the release/collect rules. Defaults are fine for a first game.</p>
+          <div class="ap-links">${UI.offsite({ href: `${AP}/generate`, label: "Generate Game", cls: "inline" })}</div>` },
+      { t: "Get your patch and the room address", b: `<p>The room page lists every player. Download <b>your</b> patch file (it ends in <code>.ap…</code>, for example <code>.aplttp</code>) and note the room's address, like <code>archipelago.gg:38281</code>.</p>
+          <p class="small muted">Keep the room page open: it shows who's connected and the server's chat.</p>` },
+      { t: "Patch your game in RetroDuck", b: `<p>${g.pcport ? `<b>${name}</b> is played as a PC port that Archipelago's setup builds from your ROM: follow the setup guide for this step instead.` : `Pick this game, open <b>🧩 Patches &amp; variants</b> &gt; <b>🩹 Patcher…</b> &gt; <b>Combo randomizers</b>, and drop your patch file. RetroDuck makes a patched copy from <b>your</b> ROM and adds it to the library (your ROM isn't changed).`}</p>
+          <p class="small muted">If RetroDuck says a patch needs the Archipelago Launcher, open the patch file with the Launcher instead (it patches your ROM itself). Some games want an exact ROM version: the setup guide says which.</p>
+          ${canPatch && !g.pcport ? `<button type="button" class="small" data-ap-patch>🩹 Open the Patcher for this game</button>` : ""}` },
+      { t: "Connect and play", b: `<p>Archipelago's client has to talk to the emulator to send and receive items, so play the patched game in the <b>emulator the setup guide names</b> (BizHawk, RetroArch, Dolphin, PCSX2…), on your own PC. In the Archipelago Launcher open the game's client and type <code>/connect archipelago.gg:&lt;port&gt;</code>.</p>
+          <p class="small muted">RetroDuck's in-browser player can't connect to Archipelago. You can still open a RetroDuck lobby to hang out, chat and stream while everyone plays their own copy.</p>
+          <div class="ap-links">${UI.offsite({ href: `${AP}/tutorial/#${encodeURIComponent(g.ap)}`, label: `${g.ap} setup guide`, cls: "inline" })}
+            ${UI.offsite({ href: "https://github.com/ArchipelagoMW/Archipelago/releases", label: "Archipelago Launcher (official releases)", cls: "inline" })}</div>` },
+    ];
+  }
+  function apRender() {
+    const steps = apSteps(apCtx), s = steps[apStep];
+    apDlg.querySelector("#ap-title").textContent = `🏝 Archipelago: ${apCtx.g.ap}`;
+    apDlg.querySelector(".ap-dots").innerHTML = steps.map((x, i) => `<li class="${i === apStep ? "on" : i < apStep ? "done" : ""}"${i === apStep ? ' aria-current="step"' : ""}>${i + 1}. ${esc(x.t)}</li>`).join("");
+    apDlg.querySelector(".ap-body").innerHTML = `<h3>${apStep + 1}. ${esc(s.t)}</h3>${s.b}`;
+    apDlg.querySelector("[data-ap-back]").disabled = apStep === 0;
+    apDlg.querySelector("[data-ap-next]").textContent = apStep === steps.length - 1 ? "Done" : "Next";
+  }
+  function apWizard(g, p) {
+    if (!apDlg) {
+      apDlg = document.createElement("dialog");
+      apDlg.id = "ap-dlg"; apDlg.className = "wide";
+      apDlg.setAttribute("aria-labelledby", "ap-title");
+      apDlg.innerHTML = `<h2 id="ap-title"></h2><ol class="ap-dots" aria-label="Steps"></ol><div class="ap-body"></div>
+        <div class="row"><button type="button" data-ap-back>Back</button><button type="button" class="primary" data-ap-next>Next</button>
+          <button type="button" class="linkish" data-ap-close>Close</button></div>`;
+      document.body.appendChild(apDlg);
+      apDlg.addEventListener("click", e => {
+        if (e.target.closest("[data-ap-close]")) return Modal.close(apDlg);
+        if (e.target.closest("[data-ap-back]")) { apStep = Math.max(0, apStep - 1); return apRender(); }
+        if (e.target.closest("[data-ap-next]")) { if (apStep >= apSteps(apCtx).length - 1) return Modal.close(apDlg); apStep++; return apRender(); }
+        if (e.target.closest("[data-ap-patch]") && apCtx.p?.kind === "lib") {
+          Modal.close(apDlg);
+          const pk = $("hub-picker");
+          window.RH.Patcher.open(apCtx.p.item, { tab: "combo", onSaved: () => pk?.__rhRefresh?.(), onPick: path => pk?.__rhPick?.(path) });
+        }
+      });
+    }
+    apCtx = { g, p }; apStep = 0; apRender();
+    Modal.open(apDlg, { focus: "[data-ap-next]" });
+  }
+  // 🤝 Co-op projects for the picked game, from Co-op Anything's directory (public/coop-directory.json, built by
+  // scripts/update_coop_directory.py, MIT). PC games get this list too; randomizers/Archipelago are for ROMs only.
+  let coopDir = null;
+  const COOP_STATUS = { official: "Official", playable: "Playable", partial: "Partly works", alpha: "Alpha", prototype: "Prototype", abandoned: "Abandoned", unknown: "Status unknown" };
+  const COOP_QA = { "verified-playthrough": "finished in co-op", automated: "auto-tested", "community-reports": "players report it works", none: "untested" };
+  const COOP_NET = { "direct-ip": "direct IP", "vpn-needed": "needs a VPN", "steam-relay": "Steam", "dedicated-server": "server", "hosted-relay": "hosted relay", lan: "LAN", local: "same PC", unknown: "" };
+  const COOP_KIND = { "decomp-port": "PC port", mod: "mod", fork: "fork", official: "official", "emulator-netplay": "emulator netplay", framework: "framework" };
+  function coopDirBlock(name) {
+    const hit = coopDir?.games?.[matchKey(name)];
+    if (!hit?.p?.length) return "";
+    const rows = hit.p.slice(0, 12).map(x => UI.offsite({ href: x.url, label: `${x.n} · ${COOP_STATUS[x.status] || x.status}`,
+      note: [COOP_KIND[x.kind], COOP_QA[x.qa], x.players && x.players !== "unknown" ? `${x.players} players` : "", COOP_NET[x.net],
+        x.os ? "open source" : "", x.last ? `active ${x.last}` : ""].filter(Boolean).join(" · ") })).join("");
+    return `<details class="coopdir"><summary>🤝 ${hit.p.length} co-op project${hit.p.length === 1 ? "" : "s"} for <b>${esc(hit.g)}</b></summary>
+      <p class="small muted">Fan projects that add co-op or online play. Most are mods or PC ports you install yourself, from your own copy of the game.
+      List: ${UI.offsite({ href: "https://github.com/cranebeaker/coop-anything", label: "Co-op Anything (MIT)", cls: "inline" })}</p>
+      <div class="offsite-list">${rows}</div></details>`;
+  }
+  async function randoCheck(p) {
+    randoFor = p;
+    $("rando-box")?.remove();
+    if (!p || hostShuffle()) return;
+    if (!coopDir) coopDir = await fetch("/coop-directory.json").then(r => r.ok ? r.json() : null).catch(() => null) || { games: {} };
+    if (p.item?.app) {                                   // a PC game: only the co-op projects
+      if (randoFor !== p || hubPicked !== p) return;
+      const html = coopDirBlock(p.item.name || p.name || "");
+      if (!html) return;
+      const box = document.createElement("div");
+      box.id = "rando-box"; box.className = "coop-box rando-box";
+      box.innerHTML = html;
+      ($("gba-box") || $("coop-box") || $("picked")).after(box);
+      return;
+    }
+    if (!randoData) randoData = await fetch("/randomizers.json").then(r => r.ok ? r.json() : null).catch(() => null) || { games: {} };
+    if (!apData) apData = await fetch("/archipelago.json").then(r => r.ok ? r.json() : null).catch(() => null) || { games: [] };
+    if (randoFor !== p || hubPicked !== p) return;
+    const name = p.kind === "lib" ? p.item.name : String(p.name || "").replace(/\.[^.]+$/, "");
+    const hit = randoData.games?.[matchKey(name)] || null;
+    const box = document.createElement("div");
+    box.id = "rando-box"; box.className = "coop-box rando-box";
+    const links = hit ? hit.r.map(r => UI.offsite({ href: r.url, label: r.id || "Randomizer",
+      note: [r.mw ? `Part of ${r.mw}` : "", r.os ? "Open source" : ""].filter(Boolean).join(" · ") })).join("") : "";
+    // Combo / multiworld hubs: they make seeds and patch files from your own ROMs (nothing copyrighted is hosted).
+    const key = matchKey(name), combo = [];
+    if (SMZ3_KEYS.includes(key)) combo.push(UI.offsite({ href: "https://samus.link/", label: "SMZ3 (Super Metroid + A Link to the Past)", cls: "inline" }));
+    const apHits = apMatches(name, p.system || p.item?.system || "");
+    // Not on Archipelago's official list but listed as Archipelago-ish by The BIG List: point at the main site + fork.
+    if (!apHits.length && hit?.r.some(r => r.mw === "Archipelago")) combo.push(UI.offsite({ href: "https://archipelago.gg/games", label: "Archipelago (supported games)", cls: "inline" }),
+      UI.offsite({ href: "https://multiworld.gg/", label: "Multiworld.GG (Archipelago fork, more games)", cls: "inline" }));
+    box.innerHTML = (apHits.length ? apBlock(apHits, p) : "") + (hit ? `<details><summary>🎲 ${hit.r.length} randomizer${hit.r.length === 1 ? "" : "s"} for <b>${esc(hit.g)}</b></summary>
+        <p class="small muted">Make a seed on the randomizer's own site or app with your own copy of the game, then add the
+        randomized ROM to your library (or pick it from this computer). List: <a href="https://randomizers.debigare.com" target="_blank" rel="noopener noreferrer">The BIG List of Video Game Randomizers ↗</a></p>
+        <div class="offsite-list">${links}</div></details>` : "") +
+      coopDirBlock(name) +
+      (combo.length ? `<div class="small muted">🔀 Combo &amp; multiworld (games mixed together, play with friends): ${combo.join(" ")}</div>` : "") +
+      `<div class="small muted">🤝 Co-op and multiplayer mods for any game: ${UI.offsite({ href: MEGALIST, label: "Multiplayer Mods MΞGA-LIST", cls: "inline" })}</div>`;
+    box.querySelector("[data-ap-wizard]")?.addEventListener("click", () => apWizard(apHits[0], p));
+    ($("gba-box") || $("coop-box") || $("picked")).after(box);
+  }
   // ---- 🤝 Co-op ROM hacks: a library ROM that is a listed hack's base (core/coop-hacks.json) gets "Patch for co-op"
   // next to it. Owner on the hub's own PC only (the hacks play in Project64 there). The patched copy is made by the
   // server when the game starts; the ROM itself is never changed.
@@ -1405,6 +2033,94 @@
       coopCheck(hubPicked);
     } catch (err) { toast(err.message, { kind: "bad", ms: 7000 }); }
   }
+  // ---- 🧩 Patches & variants (owner, optional: the toggle is kept per browser in Settings "variants"). The owner's
+  // own .ips/.bps/.ups/.ppf files for the picked library game (core/library/variants.mjs finds them), stacked in the
+  // order ticked; the server makes a patched COPY in cache/variants/ (same ROM + same patches = reused) and the lobby
+  // plays that copy, in the browser or a native emulator. Its file name differs, so it keeps its own saves.
+  let hubVariant = null, varState = null;
+  const VAR_BADGE = { match: ["✓", "Made for this exact ROM (checksum matches)"], unknown: ["?", "IPS/PPF patches carry no checksum: make sure it's for this version of the game"],
+    other: ["⚠", "Made for a different ROM (other version or region): it will refuse to apply"] };
+  async function varCheck(p) {
+    hubVariant = null; varState = null;
+    if (p?.kind !== "lib" || p.item.app || me.role !== "admin" || hostShuffle()) { varRender(); return; }
+    varState = { p, r: null, order: [], loading: !!Settings.get("variants") };
+    varRender();
+    if (!Settings.get("variants")) return;
+    const mine = varState;
+    const r = await fetch(`/api/variants?path=${encodeURIComponent(p.item.path)}`, { cache: "no-store" }).then(x => x.ok ? x.json() : null).catch(() => null);
+    if (varState !== mine || hubPicked !== p) return;
+    mine.r = r; mine.loading = false; varRender();
+  }
+  function varRender() {
+    let box = $("var-box");
+    if (!varState || hostShuffle()) { box?.remove(); return; }
+    if (!box) {
+      box = document.createElement("div"); box.id = "var-box"; box.className = "coop-box var-box";
+      ($("rando-box") || $("gba-box") || $("coop-box") || $("picked")).after(box);
+      box.addEventListener("click", varClick); box.addEventListener("change", varChange);
+    }
+    const on = !!Settings.get("variants"), r = varState.r;
+    let html = `<div class="row var-head"><label class="check small var-toggle"><input type="checkbox" data-var-toggle${on ? " checked" : ""}> 🧩 Patches &amp; variants</label>
+      ${window.RH.Patcher && !varState.p.item.patched ? `<button type="button" class="small" data-var-patcher title="Patch this game with a patch file, a catalog patch or a combo randomizer ROM, and save it in the library (patched/ folder next to the ROM)">🩹 Patcher…</button>` : ""}</div>`;
+    if (on && varState.loading) html += `<div class="small muted">Looking for patch files…</div>`;
+    else if (on && !r) html += `<div class="small coop-miss">Couldn't look for patches.</div>`;
+    else if (on && r.reason) html += `<div class="small muted">${esc(r.reason)}</div>`;
+    else if (on && !r.patches.length) html += `<div class="small muted">No patch files found for this game. Put <code>.ips .bps .ups .ppf</code> files in a folder named after the game
+      next to the ROM (or in its <code>patches</code> folder), or in the hub's <code>patches</code> folder. A sub-folder like <code>Co-op</code>, <code>Randomizer</code>,
+      <code>Translation</code> or <code>QoL</code> sorts them. Your ROM: CRC32 <span class="mono">${esc(r.rom?.crc32 || "?")}</span>.</div>`;
+    else if (on) {
+      const groups = {};
+      for (const pt of r.patches) (groups[pt.category] ||= []).push(pt);
+      html += `<div class="small muted">Tick patches in the order to apply them (✓ ones go first). The original ROM is never changed. CRC32 <span class="mono">${esc(r.rom.crc32)}</span></div>`;
+      for (const [cat, list] of Object.entries(groups)) {
+        html += `<div class="var-group"><div class="var-cat">${esc(r.labels?.[cat] || cat)}</div>` + list.map(pt => {
+          const n = varState.order.indexOf(pt.id), [icon, tip] = VAR_BADGE[pt.status] || VAR_BADGE.unknown;
+          return `<label class="var-row${pt.status === "other" ? " var-other" : ""}" title="${esc(pt.where)}"><input type="checkbox" data-var-id="${esc(pt.id)}"${n >= 0 ? " checked" : ""}>
+            ${n >= 0 ? `<span class="var-n">${n + 1}</span>` : ""}<span class="trunc">${esc(pt.name)}</span>
+            <span class="var-fmt mono">${esc(pt.format.toUpperCase())}</span><span class="var-badge var-${esc(pt.status)}" title="${esc(tip)}">${icon}</span></label>`;
+        }).join("") + "</div>";
+      }
+      html += `<div class="row var-act"><button type="button" class="small" data-var-make${varState.order.length ? "" : " disabled"}>🧩 Use patched copy</button>
+        ${hubVariant ? `<span class="small coop-on">✓ <b class="trunc-inline" title="${esc(hubVariant.name)}">${esc(hubVariant.name)}</b>${hubVariant.cached ? " (ready from before)" : ""} is set for this lobby. <button type="button" class="linkish" data-var-off>Play the original</button></span>` : ""}</div>`;
+    }
+    box.innerHTML = html;
+    if (hubPicked === varState.p) { const n = hubVariant ? hubVariant.name : hubPicked.name; $("host-act-name").textContent = n; $("host-act-name").title = n; }
+  }
+  function varChange(e) {
+    if (e.target.matches("[data-var-toggle]")) {
+      Settings.set("variants", e.target.checked);
+      if (!e.target.checked) { hubVariant = null; updateHostBtn(); }
+      return varCheck(hubPicked);
+    }
+    const id = e.target.dataset.varId; if (!id || !varState) return;
+    varState.order = varState.order.filter(x => x !== id);
+    if (e.target.checked) varState.order.push(id);
+    // Same order the server uses: a patch made for this exact ROM (✓) needs it unpatched, so it goes first.
+    const st = new Map((varState.r?.patches || []).map(x => [x.id, x.status]));
+    varState.order = [...varState.order.filter(x => st.get(x) === "match"), ...varState.order.filter(x => st.get(x) !== "match")];
+    if (hubVariant) { hubVariant = null; updateHostBtn(); }      // the set changed: make the copy again
+    varRender();
+  }
+  async function varClick(e) {
+    if (e.target.closest("[data-var-off]")) { hubVariant = null; varRender(); updateHostBtn(); return; }
+    if (e.target.closest("[data-var-patcher]")) {
+      const picker = $("hub-picker");
+      window.RH.Patcher.open(varState.p.item, { onSaved: () => picker.__rhRefresh?.(), onPick: path => picker.__rhPick?.(path) });
+      return;
+    }
+    const b = e.target.closest("[data-var-make]"); if (!b || !varState?.order.length) return;
+    const p = varState.p; b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = "Patching…";
+    try {
+      const r = await fetch("/api/variants/make", { method: "POST", headers: { "Content-Type": "application/json", "X-Retro-Hub": "variants" },
+        body: JSON.stringify({ path: p.item.path, patches: varState.order }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
+      if (hubPicked !== p) return;
+      hubVariant = { id: j.id, file: j.file, name: j.name, cached: j.cached };
+      toast(`${j.cached ? "Patched copy ready" : "Patched"}: open the lobby as usual and it plays that copy.`, { kind: "ok", ms: 4000 });
+    } catch (err) { toast(err.message, { kind: "bad", ms: 7000 }); }
+    finally { varRender(); updateHostBtn(); }
+  }
   // ---- 🗡️ GBA screens: GameCube games played with GBA controllers (Four Swords Adventures...). Owner on the hub's
   // own PC; Dolphin runs every port as an integrated GBA and each GBA window is streamed only to its player.
   let hubGba = null, gbaState = null;
@@ -1423,7 +2139,7 @@
     if (!r || hostShuffle()) { box?.remove(); return; }
     if (!box) { box = document.createElement("div"); box.id = "gba-box"; box.className = "coop-box gba-box"; ($("coop-box") || $("picked")).after(box); box.addEventListener("click", gbaClick); }
     const padsOk = r.pads?.ok && r.pads.mode === "gamepad";
-    const blockers = [!r.bios.ok && r.bios.error, !padsOk && "Guests need virtual gamepads for their GBAs: install ViGEmBus + vgamepad (Retro Hub's setup/deps.ps1 does it)."].filter(Boolean);
+    const blockers = [!r.bios.ok && r.bios.error, !padsOk && "Guests need virtual gamepads for their GBAs: install ViGEmBus + vgamepad (RetroDuck's setup/deps.ps1 does it)."].filter(Boolean);
     box.innerHTML = `<div class="coop-ok">🗡️ <b>${esc(r.game.name)}</b> uses Game Boy Advance controllers.</div>
       <div class="coop-row"><button type="button" class="small" data-gba-on aria-pressed="${!!hubGba}"${r.bios.ok ? "" : " disabled"}>🎮 GBA screens mode (${r.game.players} players)</button>
         <span class="small muted">Dolphin with ${r.game.players} built-in GBAs. ${esc(r.game.note)}</span></div>
@@ -1465,6 +2181,8 @@
   });
   document.addEventListener("click", e => { const i = e.target.closest?.("[data-hs-rm]")?.dataset.hsRm; if (i != null) { hostShuffleList.splice(Number(i), 1); renderHostShuffle(); } });
   function updateHostBtn() {
+    // 🏆 Achievements for the picked game on the chosen console (public/ra.js hostLine).
+    RA.hostLine($("ra-support"), { system: hostShuffle() ? "" : $("system").value, path: hubPicked?.kind === "lib" ? hubPicked.item.path : "" });
     if (hostShuffle()) {
       const ok = hostShuffleList.length >= 2 && hostShuffleList.every(g => g.system);
       $("host-btn").textContent = "Open shuffle lobby"; $("host-btn").disabled = !ok;
@@ -1519,14 +2237,15 @@
     const code = newCode();
     const coop = hubCoop && p.kind === "lib" && system === hubCoop.system
       ? { hack: hubCoop.hack, variant: hubCoop.variant, name: hubCoop.name, players: hubCoop.players, ports: hubCoop.ports } : null;
-    const params = { t: "join", role: "host", room: code, password: $("lobby-pw").value, game: coop ? coop.name : p.name, system,
+    const params = { t: "join", role: "host", room: code, password: $("lobby-pw").value, game: coop ? coop.name : hubVariant && p.kind === "lib" ? hubVariant.name : p.name, system,
       local: isNative(system) && hostMode() === "ghost" ? [0] : localSeats(), mode: isNative(system) ? "coop" : hostMode(),
       race: !isNative(system) && hostRace(), splits: (Settings.get("raceSplits") || {})[p.name] || [] };
     try {
       const sock = await GameSocket.open(params);
       if (p.kind === "lib") rememberPlayed(p.item);
       const gba = !coop && hubGba && p.kind === "lib" && system === "gc" ? { players: hubGba.players } : null;
-      enterRoom(sock, { host: true, params, picked: coop ? { ...p, name: coop.name, coop } : gba ? { ...p, gba } : p });
+      const variant = !coop && hubVariant && p.kind === "lib" ? { id: hubVariant.id, file: hubVariant.file, name: hubVariant.name } : null;
+      enterRoom(sock, { host: true, params, picked: coop ? { ...p, name: coop.name, coop } : gba ? { ...p, gba } : variant ? { ...p, name: variant.name, variant } : p });
     } catch (e) { showErr($("host-error"), e.message); }
     finally { updateHostBtn(); }
   });
@@ -1548,7 +2267,7 @@
         window.addEventListener("pagehide", e => {
           if (e.persisted || sock.closed || sock.handoff || !sock.joined) return;
           try { sessionStorage.setItem("rh-rejoin", JSON.stringify({ code: sock.joined.room, token: sock.token, at: Date.now(),
-            ...(sock.joined.host && sock.libPath ? { lib: sock.libPath, ...(sock.coop ? { coop: sock.coop } : {}), ...(sock.gba ? { gba: sock.gba } : {}) } : {}) })); } catch {}
+            ...(sock.joined.host && sock.libPath ? { lib: sock.libPath, ...(sock.coop ? { coop: sock.coop } : {}), ...(sock.gba ? { gba: sock.gba } : {}), ...(sock.variant ? { variant: sock.variant } : {}) } : {}) })); } catch {}
         });
         const connect = () => {
           const ws = sock.ws = new WebSocket(wsUrl());
@@ -1588,15 +2307,19 @@
     try { lobbyWs?.close(); } catch {}
     const isHost = opts.host;
     const code = isHost ? opts.params.room : opts.room.code;
+    // sit=1 for exactly this lobby: claim a seat on the first roster (used once)
+    let wantSit = !isHost && (() => { try { const c = sessionStorage.getItem("rh-sit"); sessionStorage.removeItem("rh-sit"); return !!c && c === String(code).toUpperCase(); } catch { return false; } })();
     window.RH.Friends?.setRoom(code);
     window.addEventListener("rh-friends", () => renderSlots());     // "+ Friend" buttons follow the list
     let picked = opts.picked || null;
-    if (isHost && picked?.kind === "lib") { sock.libPath = picked.item.path; sock.coop = picked.coop || null; sock.gba = picked.gba || null; }
+    if (isHost && picked?.kind === "lib") { sock.libPath = picked.item.path; sock.coop = picked.coop || null; sock.gba = picked.gba || null; sock.variant = picked.variant || null; }
     let players = [], phase = sock.joined.phase || "lobby", rules = { spectators: true, mode: isHost ? opts.params.mode : (opts.room.mode || "coop") }, reserved = [], staged = false;
     const ghostMode = () => rules.mode === "ghost";
     let myRom = null;            // ghost mode: { crc, size, name, file?, src } of the ROM this player will run
     let romHash = null;          // { pct, name } while hashing
     let roomGame = isHost ? opts.params.game : opts.room.game, roomSystem = isHost ? opts.params.system : opts.room.system;
+    let upNext = [];             // 📋 the lobby's game queue [{ game, system, by }] (the hub keeps it; the host edits it)
+    const upPicks = [];          // host: what was picked for each queued game, so ▶ can switch to it without picking again
     const myId = () => sock.joined.id;
     const mine = () => players.find(p => p.id === myId());
     const keyOf = id => players.find(p => p.id === id)?.key;
@@ -1604,15 +2327,75 @@
 
     // ---- views
     $("hub-main").hidden = true; $("room").hidden = false;
+    scrollTo(0, 0);              // land on the lobby header (code + invite link), not wherever the hub page was scrolled
     document.querySelectorAll("#room .host-only").forEach(el => { el.hidden = !isHost; });
     $("r-code").textContent = code;
     $("r-copy-code").onclick = () => UI.copy(code, "Code copied!");
     $("r-copy-link").onclick = () => copyInvite(code, "Copied! (password not included)");
+    // 📺 TV & console browsers: invite QR (by itself on TVs / consoles / the big screen), Back guard, one-time hints.
+    const TV = window.RH.TV;
+    if (TV) {
+      $("r-qr-btn").onclick = () => TV.showQr(inviteLink(code), `Join lobby ${code}`) || UI.toast("QR code unavailable.", { kind: "bad" });
+      TV.inlineQr($("r-qr"), inviteLink(code));
+      TV.armBack({ leave: () => ($("game").hidden ? $("r-leave") : $("g-leave")).click(), toast: UI.toast, label: "leave the lobby" });
+      TV.hint(UI.toast);
+    } else $("r-qr-btn").hidden = true;
+    // 🌐 List on Pond (host, only with a MommaDock in TETHER_URL): the lobby shows on that Pond's board and on the
+    // Ponds it is linked with, with the invite link. Off by default; unlisted as soon as the host leaves.
+    let pondLink = null;
+    const pondInfo = () => ({ title: String(roomGame || "RetroDuck lobby").replace(/\.[^.\s]{1,5}$/, "").slice(0, 60), system: String(roomSystem || ""),
+      host: String(me.name || "").slice(0, 20), seats_free: Math.max(0, Math.min(8, config.maxPlayers - players.filter(p => !p.spectator).length)),
+      spectators: Math.min(99, players.filter(p => p.spectator).length), seats: Math.max(1, Math.min(8, config.maxPlayers)), join: inviteLink(code) });
+    // 🎮 Guest Steam session (PC lobbies, the owner on this Windows PC): a seated friend signs into THEIR Steam here
+    // (QR code with the Steam phone app, or the pad's on-screen keyboard); RetroDuck never sees their login.
+    // Ends when the host presses End, leaves, or no friend has been seated for a minute: Steam closes (cloud saves
+    // sync), their login/cookies/userdata go, and the host's own Steam comes back.
+    let steamOn = false, steamBusy = false, steamIdle = 0;
+    const steamCall = (action, keepalive = false) => fetch("/api/steam-guest", { method: "POST", keepalive,
+      headers: { "Content-Type": "application/json", "X-Retro-Hub": "steam-guest" }, body: JSON.stringify({ action }) }).then(r => r.json()).catch(() => ({ ok: false, error: "The hub didn't answer." }));
+    const renderSteamBtn = () => { const b = $("r-steam"); b.textContent = steamBusy ? "🎮 Switching Steam…" : steamOn ? "🎮 End guest Steam session" : "🎮 Guest Steam session"; b.disabled = steamBusy; b.setAttribute("aria-pressed", String(steamOn)); };
+    async function steamSwitch(action, why) {
+      if (steamBusy) return;
+      steamBusy = true; renderSteamBtn();
+      const r = await steamCall(action);
+      steamBusy = false;
+      if (r.ok) { steamOn = !!r.active; toast(steamOn ? "🎮 Your Steam is closed. Share the Steam window: your friend signs in with their Steam app's QR code (or the on-screen keyboard)." : `🎮 Guest Steam session ended${why ? ` (${why})` : ""}. Their login is gone and your Steam is back.`, { ms: 6000 }); }
+      else toast(`🎮 ${r.error || "Steam couldn't switch."}`, { kind: "bad", ms: 6000 });
+      renderSteamBtn();
+    }
+    if (isHost && roomSystem === "pc" && config.steamGuest) {
+      steamCall("status").then(r => { if (r.ok) { $("r-steam").hidden = false; steamOn = !!r.active; renderSteamBtn(); } });
+      $("r-steam").onclick = () => {
+        if (steamOn) return steamSwitch("end");
+        const seated = players.filter(p => !p.host && !p.spectator && !p.away && p.slot >= 0);
+        if (!seated.length) return toast("Seat a friend first: the session is for someone playing with you.", { kind: "bad", ms: 4000 });
+        if (!confirm(["Start a guest Steam session?", "",
+          "Your Steam closes (games you're running in it stop). Your saved login is hidden, and Steam opens in Big Picture for your friend to sign into THEIR account.", "",
+          "When it ends, Steam closes again, their login and files are removed, and yours comes back."].join("\n"))) return;
+        steamSwitch("start");
+      };
+      // No seated friend for a minute (they closed the tab or went back to watching) -> clean up by itself.
+      setInterval(() => {
+        if (!steamOn || steamBusy) return;
+        const seated = players.some(p => !p.host && !p.spectator && !p.away && p.slot >= 0);
+        steamIdle = seated ? 0 : steamIdle + 5;
+        if (steamIdle >= 60) { steamIdle = 0; steamSwitch("end", "nobody seated for a minute"); }
+      }, 5000);
+    }
+    const renderPondBtn = () => { const b = $("r-pond"); b.setAttribute("aria-pressed", String(!!pondLink)); b.textContent = pondLink ? `🌐 Listed on ${pondLink.pond}` : "🌐 List on Pond"; };
+    $("r-pond").hidden = !(isHost && config.tether?.url && window.RH.PondLink);
+    $("r-pond").onclick = async () => {
+      if (pondLink) { pondLink.withdraw(); pondLink.close(); pondLink = null; renderPondBtn(); return; }
+      const link = new window.RH.PondLink(config.tether.url, { onClose: () => { if (pondLink === link) { pondLink = null; renderPondBtn(); toast("🌐 Pond link closed: this lobby is no longer listed.", { kind: "bad", ms: 3500 }); } } });
+      try { await link.start(); } catch (e) { toast(`🌐 Can't list on the Pond: ${e.message}.`, { kind: "bad", ms: 4000 }); return; }
+      pondLink = link; link.announce(pondInfo()); renderPondBtn();
+      toast(`🌐 Listed on ${link.pond}. Linked Ponds see it too.`, { ms: 3000 });
+    };
     $("r-leave").onclick = () => {
       if (isHost && players.length > 1 && !confirm("Leave the lobby? Hosting passes to another player.")) return;
       leave();
     };
-    // The Retro Hub title goes home from a lobby too, after asking (offsite.js handles it on the hub page).
+    // The RetroDuck title goes home from a lobby too, after asking (offsite.js handles it on the hub page).
     $("brand-home").onclick = e => {
       e.preventDefault();
       if (!confirm(isHost && players.length > 1 ? "Leave the lobby and go back to the home screen? Hosting passes to another player."
@@ -1620,7 +2403,8 @@
       leave();
     };
     if (opts.promoted) setTimeout(() => toast(`You're the host now. Pick the game with "Change…" to start.`, { kind: "ok", ms: 6000 }), 300);
-    const leave = () => { racePanel?.close(); raGame?.close(); game?.close?.(); sock.close(); net.close(); voice.close(); comp?.destroy(); if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {}); location.replace("/"); };
+    // 🎟 A guest pass ends with the lobby: the session cookie goes too, nothing of them stays behind.
+    const leave = () => { if (steamOn) steamCall("end", true); if ((() => { try { return sessionStorage.getItem("rh-guest-pass") === "1"; } catch { return false; } })()) { fetch("/api/logout", { method: "POST", keepalive: true }).catch(() => {}); try { sessionStorage.removeItem("rh-guest-pass"); } catch {} } obsFeed?.close(); racePanel?.close(); raGame?.close(); game?.close?.(); sock.close(); net.close(); voice.close(); comp?.destroy(); if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {}); location.replace((() => { try { return sessionStorage.getItem("rh-big"); } catch { return null; } })() ? "/big.html" : "/"); };
     window.addEventListener("beforeunload", e => { if (isHost && (phase === "playing" || phase === "loading")) { e.preventDefault(); e.returnValue = ""; } });
 
     // ---- settings panel (persisted)
@@ -1628,16 +2412,21 @@
     det.open = !!Settings.get("panels").settings;
     det.addEventListener("toggle", () => Settings.patch("panels", { settings: det.open }));
     $("s-volume").value = Settings.get("volume"); $("s-voice").value = Settings.get("voiceVolume");
-    $("s-sfx").checked = !!Settings.get("sfx"); $("s-eq").checked = !!Settings.get("equalizeLag");
+    $("s-sfx").checked = !!Settings.get("sfx"); $("s-eq").checked = !!Settings.get("equalizeLag"); $("s-padsfirst").checked = !!Settings.get("padsFirst");
     $("s-volume").addEventListener("input", () => { const v = Number($("s-volume").value); Settings.set("volume", v); applyGameVolume(v); });
     $("s-voice").addEventListener("input", () => voice.setVolume(Number($("s-voice").value)));
     $("s-sfx").addEventListener("change", () => Settings.set("sfx", $("s-sfx").checked));
     $("s-eq").addEventListener("change", () => Settings.set("equalizeLag", $("s-eq").checked));
+    $("s-padsfirst").addEventListener("change", () => { Settings.set("padsFirst", $("s-padsfirst").checked); window.dispatchEvent(new Event("rh-padsfirst")); });
+    // 🕹 Arcade encoder keys (I-PAC / MAME layout, up to 4 players on one keyboard device) + ⇄ swap P1/P2.
+    const arcadeSwapLabel = () => { $("s-arcade-swap").textContent = Input.arcadeSwapped() ? "⇄ P1/P2 swapped" : "⇄ Swap P1/P2"; $("s-arcade-swap").hidden = !$("s-arcade").checked; };
+    $("s-arcade").checked = !!Settings.get("arcadeKeys"); arcadeSwapLabel();
+    $("s-arcade").addEventListener("change", () => { Settings.set("arcadeKeys", $("s-arcade").checked); window.dispatchEvent(new Event("rh-arcadekeys")); arcadeSwapLabel(); });
+    $("s-arcade-swap").addEventListener("click", () => { Input.swapArcade(); arcadeSwapLabel(); });
     $("r-calib").onclick = () => openCalibration();
     renderCalibSummary();
     const applyGameVolume = v => {
-      if (window.EJS_emulator) { try { window.EJS_emulator.setVolume(v); } catch {} }
-      else $("guest-video").volume = v;
+      if (!EmuCore.setVolume(v)) $("guest-video").volume = v;
     };
 
     // ---- voice
@@ -1665,25 +2454,44 @@
     // ---- networking (started now so voice works in the lobby; the game stream joins at load time)
     // The game object is created when the match loads, once the mode is final:
     // co-op host (emulator + stream), co-op guest (stream), ghost player (own emulator) or ghost spectator.
-    let net, game = null, lastStream = null, netStateNow = "new";
+    let net, game = null, lastStream = null, netStateNow = "new", obsFeed = null;
+    const tapInput = (slot, v) => obsFeed?.input(slot, v);      // 🎮 OBS controller display (what each seat presses)
     let comp = null;                          // ghost compositor
     let ghostTracks = new Map();              // playerId -> remote ghost video track
     let myGhost = null;                       // this player's own ghost track
+    // Every guest frame (direct or through MommaDock) goes through here: the stall guard releases a seat whose
+    // frames stopped arriving (see Net.InputWatch).
+    const inputWatch = new Net.InputWatch(id => game?.peerLost?.(id));
+    if (isHost) setInterval(() => inputWatch.tick(), 200);
+    const guestIn = (id, v) => { inputWatch.seen(id, v); game?.input?.(id, v); };
     if (isHost) {
       net = new Net.HostNet({
         iceServers: config.iceServers,
         sendSignal: (to, data) => sock.send({ t: "signal", to, data }),
-        onInput: (id, v) => game?.input?.(id, v),
-        onState: () => { renderSlots(); game?.redraw(); },
+        onInput: guestIn,
+        onState: (id, st) => {
+          // A guest's link dropped: let go of whatever they were holding (a held accelerator would keep driving)
+          // until their next input arrives, instead of waiting for the hub to notice they're gone.
+          if (st === "disconnected" || st === "failed" || st === "closed") game?.peerLost?.(id);
+          renderSlots(); game?.redraw();
+        },
         onVoice: (id, track) => { const k = keyOf(id); if (!k) return; track ? voice.setRemote(k, track) : voice.dropRemote(k); },
         onGhost: (id, track) => { track ? ghostTracks.set(id, track) : ghostTracks.delete(id); syncGhosts(); },
         onAbuse: id => toast(`Cut off ${players.find(p => p.id === id)?.name || "a player"}'s connection: it was flooding or sending bad data.`, { kind: "bad", ms: 5000 }),
-        onCtl: (id, m) => { if (m.t === "quality") { net.setPeerCap(id, m.cap); if (Modal.isOpen($("stream-panel"))) renderStreamStats(); } },
+        onCtl: (id, m) => {
+          if (m.t === "quality") { net.setPeerCap(id, m.cap); if (Modal.isOpen($("stream-panel"))) renderStreamStats(); }
+          else if (m.t === "relay-stat" || m.t === "relay-down") relayCtl(id, m);
+        },
       });
       net.start();
+      startTether();
+      // 🎬 The OBS overlay shows this lobby's game: the same tracks the guests get (or this player's run in a race).
+      obsFeed = window.RH.ObsFeed?.attach({ sock, ice: config.iceServers,
+        tracks: () => { const t = (net.tracks || []).map(([x]) => x); return t.some(x => x.kind === "video") ? t : myGhost ? [myGhost, ...t] : t; } }) || null;
     } else {
       net = new Net.GuestNet({
         iceServers: config.iceServers,
+        tetherUrl: config.tether?.url || null, me: () => myId(),
         sendSignal: (to, data) => sock.send({ t: "signal", to, data }),
         onStream: s => { lastStream = s; game?.stream?.(s); },
         onState: st => { netStateNow = st; game?.netState?.(st); },
@@ -1696,6 +2504,123 @@
         },
       });
       net.onSide = track => window.RH.GbaView?.show(track, players.find(x => x.id === myId())?.slot);   // 🗡️ GBA screens mode: only my own GBA
+      // 🪿 Relay assist, weak player's side: tell the host how the relay link is doing (it decides keep / drop).
+      setInterval(async () => { const st = await net.relayStats?.().catch(() => null); if (st) net.sendCtl({ t: "relay-stat", ...st }); }, 2000);
+    }
+    // ---- 🪿 Relay assist (relay.js). The host's page measures every guest's link; when one is clearly worse, everyone
+    // gets a small notice, and (if the host switched it on and both opted in) a teammate with a good link passes the
+    // stream on to them. The weak player's direct link stays up the whole time, so dropping a relay is instant.
+    const Relay = window.RH.Relay;
+    const relayPlan = Relay ? new Relay.Planner() : null, relayLinks = new Map();
+    const pname = id => players.find(p => p.id === id)?.name || "a player";
+    const cleanStat = m => { const n = v => typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 60000 ? v : null; return { rtt: n(m.rtt), loss: n(m.loss), playing: m.playing === true }; };
+    function relayApply(out) {
+      if (!out) return;
+      for (const s of out.stop || []) {
+        net.setRelayed(s.g, false);                    // game picture back on the direct link first
+        relayLinks.delete(s.g);
+        sock.send({ t: "signal", to: s.g, data: { relay: null } });
+        sock.send({ t: "signal", to: s.r, data: { relay: null } });
+        if (s.why !== "off") toast(`🪿 Relay for ${pname(s.g)} ${s.why === "not-better" ? "wasn't faster, so it stays direct" : "ended, back to direct"}.`, { ms: 3000 });
+      }
+      const pairs = relayPlan.active.map(p => [p.r, p.g]);
+      if (out.start || (out.stop || []).length) {
+        sock.send({ t: "relay-set", pairs });
+        net.setRelays(pairs);
+      }
+      if (out.start) {
+        const [r, g] = out.start;
+        sock.send({ t: "signal", to: g, data: { relay: { from: r } } });      // the weak player answers ...
+        sock.send({ t: "signal", to: r, data: { relay: { serve: g } } });     // ... the relayer's offer
+      }
+      for (const g of out.go || []) {
+        sock.send({ t: "signal", to: g, data: { relay: { go: true } } });
+        setTimeout(() => { if (relayPlan.active.some(p => p.g === g && p.phase === "on")) net.setRelayed(g, true); }, 1000);
+        toast(`🪿 ${pname(relayPlan.relayerFor(g))} now relays the stream to ${pname(g)}.`, { ms: 3500 });
+      }
+    }
+    function relayCtl(id, m) {
+      if (!relayPlan) return;
+      if (m.t === "relay-stat") { if (relayPlan.relayerFor(id) != null) relayLinks.set(id, cleanStat(m)); return; }
+      // relay-down: the weak player's end (role view) or the relayer's end (role serve) closed.
+      const g = m.role === "serve" ? relayPlan.servedBy(id) : id;
+      if (g != null) relayApply({ stop: relayPlan.drop(g, "relay-bad") });
+    }
+    // 🪿 V-Formation lag map on the Pond's MommaDock (only when this hub has one and I'm a member of its Pond):
+    // every 15 s, report the links I measured (me <-> each guest, and each relay link) by account ID, say who is
+    // relaying in my lobby (their relay budget), and ask for what the Pond knows about the people in it. No IPs.
+    let vfLink = null, vfTried = 0, vfLast = 0, vfMap = { pairs: [], busy: {} };
+    async function vfSync(samples, hints, busy) {
+      if (!config.tether?.url || !window.RH.PondLink || !window.RH.Accounts?.current()) return;
+      const now = Date.now();
+      if (!vfLink && now - vfTried > 120000) {
+        vfTried = now;
+        try { vfLink = await new window.RH.PondLink(config.tether.url, { onClose: () => { vfLink = null; } }).start(); } catch { vfLink = null; }
+      }
+      if (!vfLink) return;
+      const keyOf = id => players.find(p => p.id === id)?.key;
+      const me = keyOf(myId());
+      if (now - vfLast >= 15000 && me) {
+        vfLast = now;
+        const rep = [];
+        for (const s of samples) { const k = keyOf(s.id); if (s.ok && k && k !== me && s.rtt != null) rep.push({ a: me, b: k, ms: Math.round(s.rtt), loss: s.loss || 0 }); }
+        for (const p of relayPlan.active) {
+          const l = relayLinks.get(p.g), a = keyOf(p.r), b = keyOf(p.g);
+          if (l?.rtt != null && a && b) rep.push({ a, b, ms: Math.round(l.rtt), loss: l.loss || 0 });
+        }
+        vfLink.lagReport(rep, relayPlan.active.map(p => keyOf(p.r)).filter(Boolean));
+        const m = await vfLink.lagAsk(players.map(p => p.key).filter(k => /^[0-9A-F]{16}$/.test(k || "")));
+        if (m) vfMap = { pairs: Array.isArray(m.pairs) ? m.pairs.slice(0, 200) : [], busy: m.busy && typeof m.busy === "object" ? m.busy : {} };
+      }
+      const idOf = new Map(players.map(p => [p.key, p.id]));
+      for (const h of vfMap.pairs) {
+        const a = idOf.get(h.a), b = idOf.get(h.b);
+        if (a == null || b == null || typeof h.ms !== "number") continue;
+        hints.set(a + ">" + b, { ms: h.ms, loss: h.loss }); hints.set(b + ">" + a, { ms: h.ms, loss: h.loss });
+      }
+      for (const [k, n] of Object.entries(vfMap.busy)) { const id = idOf.get(k); if (id != null && Number.isInteger(n)) busy.set(id, Math.max(busy.get(id) || 0, n)); }
+    }
+    if (isHost && relayPlan) setInterval(async () => {
+      if (rules.mode !== "coop") return;          // measured in the lobby too: the notice comes as soon as someone joins on a weak link
+      const rows = await net.stats().catch(() => []);
+      const sim = Relay.sim || {};
+      const samples = rows.map(r => {
+        const p = players.find(x => x.id === r.id), f = sim[r.id] || {};
+        const add = (v, d) => v == null && d == null ? null : (v || 0) + (d || 0);
+        return { id: r.id, ok: r.state === "connected" && !!p && !p.pad && !p.away,
+          rtt: add(r.rttMs, f.rtt), loss: f.loss != null ? Math.max(f.loss, r.lossPct || 0) : r.lossPct ?? null };
+      });
+      const enabled = !!rules.relay && !net.tether && !!net.tracks?.length;
+      // 🪿 V-Formation: hints from MommaDock's lag map (Pond members only) + each player's relay budget.
+      const hints = new Map(), busy = new Map(), budget = new Map();
+      for (const p of players) {
+        if (p.relayBudget) budget.set(p.id, p.relayBudget);
+        if (p.relayBusy) busy.set(p.id, p.relayBusy);
+      }
+      if (enabled) await vfSync(samples, hints, busy);
+      const out = relayPlan.tick({ samples, links: relayLinks, now: Date.now(), hints, busy, budget,
+        consent: new Set(players.filter(p => p.relayOk).map(p => p.id)), enabled });
+      if (out.notice) sock.send({ t: "relay-weak", id: out.weak });
+      relayApply(out);
+    }, 5000);
+    if (!isHost) net.onRelay = (what, who) => toast({ go: `🪿 Your stream now comes through ${pname(who)}.`, off: "🪿 Relay ended: your stream comes straight from the host again.",
+      serve: `🪿 You're passing the stream on to ${pname(who)}. (Uses some of your upload.)`, "serve-off": "🪿 You stopped relaying." }[what] || "", { ms: 3500 });
+    // 🪢 Tether (optional): with a MommaDock set in the hub's TETHER_URL, the host sends ONE game stream there and
+    // MommaDock fans it out. Only accounts listed on that MommaDock may host through it; anyone else, or a dock
+    // that is down, quietly keeps the normal direct streams. If it drops mid-game, guests fall back to direct.
+    function startTether() {
+      const T = window.RH.Tether;
+      if (!isHost || !config.tether?.url || !T || net.tether) return;
+      const th = new T.TetherHost({ url: config.tether.url, ice: config.iceServers,
+        onRoute: r => { if (r.route === "seaduck") toast(`🌊 Your stream goes via SeaDuck (${r.region}): ${Number.isFinite(r.direct) ? r.direct + " → " : ""}${r.via} ms.`, { ms: 4000 }); },
+        onInput: (id, v) => { if (net.peers.has(id)) guestIn(id, v); },
+        onDown: why => { if (net.tether !== th) return; net.dropTether(); toast(`🪢 MommaDock link lost (${why}). Guests are back on direct streams.`, { kind: "bad", ms: 5000 }); } });
+      th.start().then(() => { net.useTether(th); syncTetherSeats(); toast("🪢 Tether on: your PC sends one stream to MommaDock, it feeds everyone.", { ms: 3500 }); })
+        .catch(e => { th.close(); console.info("Tether not used:", e?.message || e); });
+    }
+    // Only seated guests' controller frames get through MommaDock (it drops everyone else's).
+    function syncTetherSeats() {
+      net?.tether?.seats(players.filter(p => !p.host && !p.spectator && !p.away && p.slot >= 0).map(p => p.id));
     }
     voice.onChange(() => renderSlots());
     if (!isHost) net.onSharedState = bytes => receiveSharedSave(bytes);
@@ -1767,9 +2692,13 @@
     $("chat-input").addEventListener("input", renderChatCount);
     $("chat-emote").addEventListener("click", () => window.RH.Emotes?.picker($("chat-emote"), s => window.RH.Emotes.insert($("chat-input"), s)));
     // Tab title shows unread messages while the page is in the background.
-    let titleUnread = 0;
-    const baseTitle = document.title;
-    const renderTitle = () => { document.title = titleUnread ? `(${titleUnread}) ${baseTitle}` : baseTitle; };
+    // The tab also names the lobby's game, so it's easy to find among other tabs.
+    var titleUnread = 0;
+    function renderTitle() {
+      const base = roomGame ? `${String(roomGame).replace(/\.[^.\s]{1,5}$/, "")} · RetroDuck` : "RetroDuck";
+      const t = titleUnread ? `(${titleUnread}) ${base}` : base;
+      if (document.title.replace(/^\(!\) /, "") !== t) document.title = t;
+    }
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { titleUnread = 0; renderTitle(); } });
     function noteTitle(msg) { if (document.hidden && !msg.sys && msg.key !== me.id) { titleUnread++; renderTitle(); } }
     // Typing must never leave a game button held down: release every key the moment the chat box gets focus.
@@ -1782,6 +2711,21 @@
         e.preventDefault(); $("chat-input").value = lastSent; renderChatCount();
       }
     });
+    // 💬 Chat with someone from the member list (no mic needed, handy on phones): the lobby chat, "@name " ready to type.
+    function chatTo(name) {
+      const inp = $("chat-input"), tag = `@${String(name).slice(0, 20)} `;
+      if (inGame) setChatOpen(true, true);
+      else { $("chat").scrollIntoView({ block: "nearest", behavior: "smooth" }); inp.focus(); }
+      if (!inp.value.startsWith(tag)) { inp.value = (tag + inp.value).slice(0, 300); renderChatCount(); }
+    }
+    // A flockmate gets the Flock menu (Send Instant Message, join, invite...) with the lobby chat as one choice.
+    function chatButton(b) {
+      b.onclick = () => {
+        const F = window.RH.Friends, key = b.dataset.chat, name = b.dataset.name;
+        if (F?.menu && F.isFriend(key)) { const r = b.getBoundingClientRect(); F.menu(key, r.left, r.bottom, { chat: () => chatTo(name) }); }
+        else chatTo(name);
+      };
+    }
     function setChatOpen(open, focus) {
       chatOpen = open;
       $("g-chat-drawer").hidden = !open;
@@ -1802,13 +2746,13 @@
 
     // ---- save states (co-op host). Every save is also copied to each guest, so whoever hosts next can resume.
     const savesPanel = $("saves-panel");
-    const emuReady = () => !!window.EJS_emulator?.gameManager && phase === "playing";
+    const emuReady = () => EmuCore.isRunning() && phase === "playing";
     // Hub save states are EmulatorJS's; native emulators keep their own (use the emulator's save/load keys).
     const canSave = () => isHost && !ghostMode() && !isNative(roomSystem) && picked?.kind !== "shuffle";
     async function saveNow() {
       if (!canSave()) return;
       if (!emuReady()) return toast("The game isn't running yet.", { kind: "bad" });
-      const gm = window.EJS_emulator.gameManager;
+      const gm = EmuCore.gm();
       try { if (gm.supportsStates && !gm.supportsStates()) return toast("This console's emulator can't make save states.", { kind: "bad", ms: 3500 }); } catch {}
       let bytes;
       try { bytes = gm.getState(); } catch { return toast("Couldn't save the game right now.", { kind: "bad" }); }
@@ -1834,7 +2778,7 @@
       const entry = await Saves.get(id).catch(() => null);
       if (!entry) return toast("That save is gone.", { kind: "bad" });
       let bytes;
-      try { bytes = await Saves.load(entry); window.EJS_emulator.gameManager.loadState(bytes); }
+      try { bytes = await Saves.load(entry); EmuCore.loadState(bytes); }
       catch (e) { return toast(e.message && e.message.length < 80 ? e.message : "Couldn't load that save.", { kind: "bad", ms: 3500 }); }
       sock.send({ t: "savestate", act: "load", label: `${entry.label || Saves.ago(entry.at)}${entry.by ? ` by ${entry.by}` : ""}` });
       toast("Save loaded.", { kind: "ok" });
@@ -2048,8 +2992,9 @@
       useRom(blob, picked.item.path.split("/").pop(), src, null);
     }
     const libUrl = item => {
+      if (picked?.variant && picked.item === item) return `/variants/${picked.variant.id}/${!isArcadeSys(roomSystem) ? me.id.slice(0, 8) + "__" : ""}${encodeURIComponent(picked.variant.file)}`;
       const parts = item.path.split("/");
-      if (roomSystem !== "arcade") parts[parts.length - 1] = me.id.slice(0, 8) + "__" + parts[parts.length - 1];
+      if (!isArcadeSys(roomSystem)) parts[parts.length - 1] = me.id.slice(0, 8) + "__" + parts[parts.length - 1];
       return "/roms/" + parts.map(encodeURIComponent).join("/");
     };
     function romBadge(rom, ref, host) {
@@ -2070,6 +3015,10 @@
       } else if (myRom) {
         html = `<div class="rom-row"><span class="rom-name trunc" title="${esc(myRom.name)}">${esc(myRom.name)}</span>${romBadge(myRom, refRom(), isHost)}</div>
           <div class="rom-meta trunc">CRC32 ${esc(myRom.crc)} · ${fmtSize(myRom.size)}</div>`;
+        const ref = refRom();
+        if (!isHost && ref && !Ghost.sameRom(myRom, ref))
+          html += `<div class="rom-want small">The host's copy: <b>${esc(ref.name || "?")}</b> · CRC32 <span class="mono">${esc(ref.crc)}</span> · ${fmtSize(ref.size || 0)}.
+            Same region and version keeps you in step: drop or pick a matching file below.</div>`;
       } else {
         html = `<div class="rom-row"><span class="rom-name muted">${isHost ? "Reading your game…" : "Drop your own copy of the game here"}</span>${isHost ? "" : romBadge(null)}</div>`;
       }
@@ -2111,7 +3060,7 @@
     $("r-spectate").onclick = guard($("r-spectate"), async () => {
       const m = mine();
       if (streamer?.on && m?.spectator) return sock.send({ t: "queue", on: !m.queue });
-      sock.send({ t: "spectate", on: !(m?.spectator) });
+      sock.send({ t: "spectate", on: !(m?.spectator) || !!m?.queue });     // in line: tap again to leave the line
     });
     $("r-start").onclick = guard($("r-start"), async () => { Sfx.unlock(); sock.send({ t: "start" }); });
     $("r-system").onchange = () => { if (isHost) sock.send({ t: "rules", system: $("r-system").value }); };
@@ -2122,21 +3071,70 @@
       if (mode === "ghost") sock.joinMsg = { ...sock.joinMsg, local: [Math.min(...sock.joinMsg.local)] };
     };
     $("r-spec-rule").onchange = () => { if (isHost) sock.send({ t: "rules", spectators: $("r-spec-rule").checked }); };
-    let dlgPicker = null;
-    $("r-change-game").onclick = () => {
+    $("r-relay-rule").onchange = () => { if (isHost) sock.send({ t: "relay-opt", on: $("r-relay-rule").checked }); };
+    $("r-relay-me").onchange = () => sock.send({ t: "relay-consent", on: $("r-relay-me").checked });
+    $("r-pass").onchange = () => { if (isHost) sock.send({ t: "rules", pass: Number($("r-pass").value) }); };
+    $("g-pass-next").onclick = () => { if (isHost) sock.send({ t: "pass-next" }); };
+    let dlgPicker = null, pickFor = "change";
+    function switchGame(p) {
+      picked = p;
+      sock.libPath = p.kind === "lib" ? p.item.path : null; sock.coop = null; sock.variant = null;
+      if (p.kind === "lib") rememberPlayed(p.item);
+      sock.send({ t: "rules", game: p.name, ...(p.system ? { system: p.system } : {}) });
+      sock.joinMsg = { ...sock.joinMsg, game: p.name, system: p.system || sock.joinMsg.system };
+      hashHostRom();
+      renderRoom();       // the hub sends no roster when the name didn't change (e.g. a promoted host re-picking it)
+    }
+    function openPicker(mode) {
+      pickFor = mode;
       if (!dlgPicker) dlgPicker = makePicker($("dlg-picker"), p => {
-        picked = p;
-        sock.libPath = p.kind === "lib" ? p.item.path : null; sock.coop = null;
-        if (p.kind === "lib") rememberPlayed(p.item);
         Modal.close($("game-dlg"));
-        sock.send({ t: "rules", game: p.name, ...(p.system ? { system: p.system } : {}) });
-        sock.joinMsg = { ...sock.joinMsg, game: p.name, system: p.system || sock.joinMsg.system };
-        hashHostRom();
-        renderRoom();       // the hub sends no roster when the name didn't change (e.g. a promoted host re-picking it)
+        if (pickFor === "queue") {
+          upPicks.push(p);
+          sock.send({ t: "upnext", act: "add", game: p.name, system: p.system || roomSystem });
+          return toast(`Added to Up next: ${p.name}`, { kind: "ok", ms: 2000 });
+        }
+        switchGame(p);
       });
       else dlgPicker.reset();
       Modal.open($("game-dlg"));
-    };
+    }
+    $("r-change-game").onclick = () => openPicker("change");
+    $("r-upnext-add").onclick = () => openPicker("queue");
+    $("r-upnext").addEventListener("click", e => {
+      const b = e.target.closest("button[data-uact]"); if (!b || !isHost) return;
+      const i = Number(b.dataset.i), x = upNext[i], act = b.dataset.uact;
+      if (!x) return;
+      if (act === "play") {
+        if (phase !== "lobby") return toast("Switch games from the lobby (after this match).", { ms: 2500 });
+        const p = upPicks.find(q => q.name === x.game && (q.system || roomSystem) === x.system);
+        if (p) switchGame(p);           // the hub takes it off the list when the game changes
+        else { toast(`Pick “${x.game}” again (this page was reloaded since it was added).`, { ms: 3000 }); openPicker("change"); }
+        return;
+      }
+      if (act === "remove" || act === "up") sock.send({ t: "upnext", act, i });
+    });
+    function renderUpNext() {
+      const wrap = $("r-upnext-wrap");
+      wrap.hidden = !isHost && !upNext.length;
+      $("r-upnext-add").disabled = upNext.length >= 20;
+      const ol = $("r-upnext");
+      ol.replaceChildren(...upNext.map((x, i) => {
+        const li = document.createElement("li");
+        const n = document.createElement("span"); n.className = "grow trunc"; n.textContent = x.game; n.title = x.game;
+        const s = document.createElement("span"); s.className = "muted small"; s.textContent = config.systems[x.system] || x.system || "";
+        li.append(n, s);
+        if (isHost) for (const [act, label, tip] of [["play", "▶", "Play this now"], ["up", "↑", "Move up"], ["remove", "✕", "Remove"]]) {
+          if (act === "up" && i === 0) continue;
+          const b = document.createElement("button"); b.className = "small"; b.type = "button";
+          b.dataset.uact = act; b.dataset.i = String(i); b.textContent = label; b.title = tip; b.setAttribute("aria-label", `${tip}: ${x.game}`);
+          if (act === "play") b.disabled = phase !== "lobby";
+          li.append(b);
+        }
+        return li;
+      }));
+      if (!upNext.length && isHost) { const li = document.createElement("li"); li.className = "muted small"; li.textContent = "Queue the next games here. They show on the OBS overlay's Up next bar."; ol.append(li); }
+    }
     $("game-dlg-cancel").onclick = () => Modal.close($("game-dlg"));
 
     // ---- race splits (host edits, everyone sees them). One name per line; none = a single "Finish" split.
@@ -2220,7 +3218,7 @@
       $("so-sub").textContent = `A seat is free: P${m.slot + 1} in ${roomGame || "the game"}.`;
       $("seat-offer").hidden = false; $("so-take").focus();
       Sfx.chime();
-      if (document.hidden) { try { if ("Notification" in window && Notification.permission === "granted") new Notification("Retro Hub: you're up!", { body: `Take P${m.slot + 1} now`, tag: "rh-offer", icon: "/icon.svg" }).onclick = () => window.focus(); } catch {} }
+      if (document.hidden) { try { if ("Notification" in window && Notification.permission === "granted") new Notification("RetroDuck: you're up!", { body: `Take P${m.slot + 1} now`, tag: "rh-offer", icon: "/icon.svg" }).onclick = () => window.focus(); } catch {} }
       const draw = () => { const left = Math.max(0, Math.ceil((offer?.until - Date.now()) / 1000)); $("so-left").textContent = `(${left})`; if (offer && left <= 0) closeOffer(); };
       clearInterval(offerTimer); offerTimer = setInterval(draw, 250); draw();
       const before = new Set();
@@ -2267,7 +3265,7 @@
       const g = cheatGame(); if (!g) return;
       Cheats.open({ ...g, system: roomSystem, onSave: () => {
         renderCheats();
-        const gm = window.EJS_emulator?.gameManager;
+        const gm = EmuCore.gm();
         if (gm && inGame) applyCheats(gm, true);
       } });
     };
@@ -2322,7 +3320,7 @@
       try {
         if (code === "fast") { if (start) gm.setFastForwardRatio(2); gm.toggleFastForward(start ? 1 : 0); }
         if (code === "slow") { if (start) gm.setSlowMotionRatio(2); gm.toggleSlowMotion(start ? 1 : 0); }
-        if (code === "pause") start ? window.EJS_emulator.pause() : window.EJS_emulator.play();
+        if (code === "pause") start ? EmuCore.pause() : EmuCore.play();
         if (code === "rewind" && start) {
           const target = Date.now() - 10000;
           const snap = rewindRing.filter(r => r.at <= target).at(-1) || rewindRing[0];
@@ -2398,6 +3396,7 @@
     function renderRoom() {
       const sys = config.systems[roomSystem] || "Unknown console";
       $("r-game").textContent = roomGame || "Untitled game"; $("r-game").title = roomGame || "";
+      renderTitle();
       const host = players.find(p => p.host);
       $("r-sub").textContent = `${sys} · ${rules.race ? "Race / speedrun" : ghostMode() ? "Single-Player Ghost" : "Co-op Netplay"}${streamer?.on ? " · Streamer Mode" : ""} · hosted by ${host ? host.name : "…"}`;
       $("r-ghost-badge").hidden = !ghostMode();
@@ -2411,7 +3410,18 @@
       $("r-system").value = roomSystem;
       $("r-system").disabled = !isHost || phase !== "lobby";
       $("r-spec-rule").checked = !!rules.spectators; $("r-spec-rule").disabled = !isHost || phase !== "lobby";
+      // 🪿 Relay assist: host switches it on (any phase, co-op only); everyone else opts in for themself.
+      $("r-relay-wrap").hidden = ghostMode();
+      $("r-relay-rule").checked = !!rules.relay; $("r-relay-rule").disabled = !isHost || ghostMode();
+      const meP = players.find(x => x.id === myId());
+      $("r-relay-me-wrap").hidden = isHost || !rules.relay || ghostMode() || !!meP?.pad;
+      $("r-relay-me").checked = !!meP?.relayOk;
+      // Pass the controller: co-op browser games only (a native emulator reads the host's own controllers directly).
+      const passOk = !ghostMode() && !rules.race && !rules.shuffle && !streamer?.on && !isNative(roomSystem);
+      $("r-pass-wrap").hidden = !passOk && !rules.pass;
+      $("r-pass").value = String(rules.pass || 0); $("r-pass").disabled = !isHost || phase !== "lobby" || !passOk;
       $("r-change-game").disabled = phase !== "lobby";
+      renderUpNext();
       $("r-rules-who").textContent = isHost ? "You set the rules" : "The host sets the rules";
       const m = mine();
       const ready = m?.ready === "ready";
@@ -2426,7 +3436,7 @@
       readyBtn.dataset.lockDisabled = (phase === "lobby" || phase === "countdown") && !needRom ? "0" : "1";
       readyBtn.disabled = readyBtn.dataset.lockDisabled === "1";
       $("r-spectate").hidden = isHost;
-      $("r-spectate").textContent = streamer?.on ? (m?.spectator ? (m.queue ? "Sit out" : "Join the line") : "Back to the waiting room") : m?.spectator ? "Take a player slot" : "Watch instead";
+      $("r-spectate").textContent = streamer?.on ? (m?.spectator ? (m.queue ? "Sit out" : "Join the line") : "Back to the waiting room") : m?.spectator ? (m.queue ? "Leave the line" : "Take a player slot") : "Watch instead";
       $("r-spectate").disabled = phase === "countdown" || (!m?.spectator && !rules.spectators);
       renderStreamer();
       const seated = players.filter(p => !p.spectator && !p.host);
@@ -2485,7 +3495,8 @@
             <button class="small icon${p.keep ? " on" : ""}" data-st="keep" data-id="${p.id}" aria-pressed="${!!p.keep}" title="${p.keep ? "Kept: stays on the next rotation" : "Keep this player on the next rotation (winner stays)"}">👑</button>
             <button class="small icon${p.muted ? " on" : ""}" data-st="mute-input" data-id="${p.id}" aria-pressed="${!!p.muted}" title="${p.muted ? "Inputs muted: their buttons are ignored. Click to allow." : "Mute this player's inputs"}">${p.muted ? "🚫" : "🎮"}</button>
             <button class="small icon" data-st="seat-back" data-id="${p.id}" title="Send back to the waiting room">⤺</button></span>` : ""}
-          ${!isMe && window.RH.Friends && !window.RH.Friends.isFriend(p.key) ? `<button class="small" data-addfriend="${esc(p.key)}" data-name="${esc(p.name)}" title="Add ${esc(p.name)} to your Buddy List">＋ Buddy</button>` : ""}
+          ${!isMe ? `<button class="small icon" data-chat="${esc(p.key)}" data-name="${esc(p.name)}" title="Chat with ${esc(p.name)}" aria-label="Chat with ${esc(p.name)}">💬</button>` : ""}
+          ${!isMe && window.RH.Friends && !window.RH.Friends.isFriend(p.key) ? `<button class="small" data-addfriend="${esc(p.key)}" data-name="${esc(p.name)}" title="Add ${esc(p.name)} to your Flock List">＋ Flock</button>` : ""}
           ${isHost && !p.host && phase !== "countdown" ? `<button class="small" data-swap="${s}" aria-pressed="${swapFrom === s}">${swapFrom === s ? "Cancel" : swapFrom != null ? `Swap with P${swapFrom + 1}` : "Swap"}</button>` : ""}`;
         if (phase === "loading" || (phase === "playing" && p.progress < 100)) {
           el.insertAdjacentHTML("beforeend", `<div class="bar"><i style="width:${p.progress}%"></i></div>`);
@@ -2517,10 +3528,12 @@
       if (!specs.length && streamer?.on) $("r-spec-list").innerHTML = '<li class="small muted">Nobody waiting yet. Viewers who open your invite link land here.</li>';
       else $("r-spec-list").innerHTML = specs.map(p => `<li>${streamer?.on ? `<span class="q-num">${p.queue ? "#" + p.queue : p.afk ? "away" : "out"}</span>` : ""}<span class="pname trunc grow" title="${esc(p.name)}">${esc(p.name)}${p.offered != null ? ` <small class="muted">offered P${p.offered + 1}</small>` : ""}</span>
         ${p.voice ? `<span class="vu" data-key="${esc(p.key)}"><i></i><i></i><i></i><i></i></span>` : ""}
-        <span class="ping ${pingClass(p.rtt)}">${pingLabel(p.rtt)}</span></li>`).join("");
+        <span class="ping ${pingClass(p.rtt)}">${pingLabel(p.rtt)}</span>
+        ${p.id !== myId() ? `<button class="small icon" data-chat="${esc(p.key)}" data-name="${esc(p.name)}" title="Chat with ${esc(p.name)}" aria-label="Chat with ${esc(p.name)}">💬</button>` : ""}</li>`).join("");
       $("r-count").textContent = `${players.filter(p => !p.spectator).length + reserved.filter(s => !players.some(p => p.slot === s)).length}/${config.maxPlayers}`;
       box.querySelectorAll("[data-move]").forEach(b => b.onclick = guard(b, async () => sock.send({ t: "slot", slot: Number(b.dataset.move) })));
       box.querySelectorAll("[data-mute]").forEach(b => b.onclick = () => { voice.toggleMute(b.dataset.mute); });
+      [...box.querySelectorAll("[data-chat]"), ...$("r-spec-list").querySelectorAll("[data-chat]")].forEach(chatButton);
       box.querySelectorAll("[data-st]").forEach(b => b.onclick = guard(b, async () => sock.send({ t: b.dataset.st, id: Number(b.dataset.id), on: b.getAttribute("aria-pressed") !== "true" })));
       box.querySelectorAll("[data-swap]").forEach(b => b.onclick = () => {
         const s = Number(b.dataset.swap);
@@ -2585,12 +3598,34 @@
       renderRoom();
       renderLoadBoard();
     }
+    // ☰ Guide (public/emu/blades.js): what it may show about this game. The browser emulator adds its emuBus in load().
+    function guideCtx(bus = null) {
+      const mode = picked?.kind === "shuffle" ? "shuffle" : !isHost && !ghostMode() ? "guest" : isNative(roomSystem) ? "native" : "emu";
+      return {
+        mode, bus, system: roomSystem, title: roomGame, isHost, ghost: ghostMode(),
+        game: () => {
+          const p = picked; if (!p || mode === "guest") return null;
+          if (p.kind === "file") return { name: p.file.name, size: p.file.size, source: "your file" };
+          if (p.kind !== "lib") return null;
+          return { name: (p.variant?.file || p.item.path.split("/").pop()), size: p.item.size, source: p.variant ? "patched copy" : "hub library",
+            bios: p.item.bios || "", biosMissing: !!p.item.biosMissing };
+        },
+        localSeats: () => (opts.params?.local || []).slice(),
+        keyHelp: () => { const h = Input.KEY_HELP[Input.scheme(roomSystem)]; return h ? `P1: ${h.A}  ·  P2: ${h.B}` : ""; },
+        calibrate: () => openCalibration(),
+      };
+    }
     function enterGame() {
       document.body.classList.add("playing");
       $("hub").hidden = true; $("game").hidden = false;
       $("g-title").textContent = roomGame; $("g-title").title = roomGame;
       $("g-code").textContent = code;
+      RDBlades.attach(guideCtx());
       $("g-invite").onclick = () => copyInvite(code, "Copied! (password not included)");
+      if (window.RH.TV) {
+        $("g-qr").onclick = () => window.RH.TV.showQr(inviteLink(code), `Join lobby ${code}`);
+        window.RH.TV.armBack({ leave: () => $("g-leave").click(), toast: UI.toast, label: "leave the game" });
+      } else $("g-qr").hidden = true;
       $("g-full").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else $("game").requestFullscreen?.().catch(() => {}); };
       $("g-rematch").hidden = !isHost;
       $("g-rematch").onclick = () => {
@@ -2625,7 +3660,7 @@
       // RetroAchievements: whoever runs a copy of the game looks it up by its ROM hash; co-op guests by title.
       raGame?.close();
       raGame = RA.createGame({
-        isBrowserGame: !isNative(roomSystem),
+        isBrowserGame: !isNative(roomSystem), system: roomSystem,
         chat: text => sock.send({ t: "chat", text }),
         params: async () => {
           const p = ghostMode() && !isHost ? (myRom ? { kind: "file", file: myRom.file } : null) : isHost ? picked : null;
@@ -2700,22 +3735,28 @@
     let awayIds = new Set(), hostAwayMsg = false;
     sock.on("roster", m => {
       players = m.players || [];
+      if (isHost) { syncTetherSeats(); pondLink?.announce(pondInfo()); }
+      else if (wantSit) { wantSit = false; const mine = players.find(x => x.id === myId()); if (mine?.spectator) sock.send({ t: "claim", slot: null }); }
       streamer = m.streamer || null;
       for (const a of streamer?.fx?.active || []) if (!fxActive.has(a.code) && a.left > 0) fxStart({ code: a.code, ms: a.left, by: a.by, label: a.label });
       if (!streamer?.fx?.on) for (const code of [...fxActive.keys()]) fxEnd(code);
       queueMicrotask(renderFx);
       const wasGhost = ghostMode();
       rules = m.rules || rules; reserved = m.reserved || reserved; staged = !!m.staged;
+      if (Array.isArray(m.upNext)) upNext = m.upNext;
       if (ghostMode() && !wasGhost) hashHostRom();
       if (m.game != null) roomGame = m.game;
       if (m.system) { if (m.system !== roomSystem) game?.systemChanged?.(m.system); roomSystem = m.system; }
       if (m.phase && m.phase !== phase) onPhase(m.phase); else renderRoom();
       syncRaceClock(m.race);
       showShuffle(m.shuffle);
+      setPass(m.pass);
       ensureRacePanel();
       if (isHost) {
+        duckView.sync();
         game?.roster?.(players);
-        net.setGuests(players.filter(p => !p.host).map(p => p.id));
+        net.setGuests(players.filter(p => !p.host && !p.pad).map(p => p.id));
+        net.setPads(players.filter(p => !p.host && p.pad).map(p => p.id));
         net.setVoiceOn(players.filter(p => !p.host && p.voice).map(p => p.id));
         net.setGhostOn(players.filter(p => !p.host && p.ghost).map(p => p.id));
       } else if (inGame && phase !== "lobby") {
@@ -2745,12 +3786,80 @@
       if (m.cancelled) { freezeCountdown(m.reason); return; }
       startCountdown(m.ms || 3000);
     });
+    // 🪿 Someone's connection is clearly worse than everyone else's: a small notice for the whole lobby.
+    sock.on("relay-notice", m => {
+      if (!Number.isSafeInteger(m.id) || ghostMode()) return;
+      const me = players.find(x => x.id === myId()), who = String(m.name || "A player").slice(0, 40), mine = m.id === myId();
+      const optIn = { label: "🪿 Opt in", run: () => sock.send({ t: "relay-consent", on: true }) };
+      if (isHost) toast(`📶 ${who}'s connection is much weaker than everyone else's.${m.on ? " Relay assist will try a teammate who opted in." : ""}`,
+        { kind: "bad", ms: 9000, action: m.on ? null : { label: "🪿 Turn on relay assist", run: () => sock.send({ t: "relay-opt", on: true }) } });
+      else if (mine) toast(`📶 Your connection to the host is weak.${m.on ? " A teammate can relay the stream to you (they'd see your IP address)." : ""}`,
+        { kind: "bad", ms: 9000, action: m.on && !me?.relayOk && !me?.pad ? { ...optIn, label: "🪿 Allow a relay" } : null });
+      else toast(`📶 ${who}'s connection is weak.${m.on ? " You can help by relaying the stream to them (they'd see your IP address)." : " The host can turn on relay assist."}`,
+        { kind: "bad", ms: 9000, action: m.on && !me?.relayOk && !me?.pad ? { ...optIn, label: "🪿 I can relay" } : null });
+    });
     sock.on("notice", m => {
       showErr($("r-notice"), m.msg);
       toast(m.msg, { ms: 3000 });
       clearTimeout(sock.noticeT); sock.noticeT = setTimeout(() => showErr($("r-notice"), ""), 6000);
     });
     sock.on("signal", m => net.onSignal(m.from, m.data));
+    // 🦆 Controller-only players (DuckOs handhelds): the hub relays their full-state frames (already checked there:
+    // seated, not muted). Newest wins, like the WebRTC path; the stall guard in guestIn releases a silent seat.
+    const padSeq = new Map();
+    sock.on("pad-in", m => {
+      if (!isHost || !players.some(p => p.id === m.from && p.pad && !p.host)) return;
+      if (!Number.isInteger(m.seq) || !Array.isArray(m.v) || m.v.length !== 24) return;
+      let st = padSeq.get(m.from); if (!st) padSeq.set(m.from, st = { seq: -1 });
+      if (!Net.wire.seqNewer(st, m.seq)) return;
+      guestIn(m.from, m.v.map(x => Math.max(0, Math.min(32767, Number(x) | 0))));
+    });
+    // 🦆📺 Duck View (basic): DuckOs handhelds that asked for video ("view") get the game as JPEG frames over this
+    // same hub socket (no WebRTC on the handheld). At most 640x480, ~20 fps; a frame is skipped while the socket is
+    // still busy with the last one (newest wins), and the quality steps down when frames get big.
+    const duckView = (() => {
+      const FPS = 20, MAX_W = 640, MAX_H = 480, MAX_BYTES = 90 * 1024, BUSY = 64 * 1024;
+      let src = null, timer = null, video = null, track = null, cv = null, ctx = null, busy = false, q = 0.6;
+      const wanted = () => isHost && inGame && !!src && players.some(p => p.pad && p.view && !p.host && !p.away);
+      function stop() {
+        clearInterval(timer); timer = null; busy = false;
+        try { track?.stop(); } catch {}
+        if (video) { video.srcObject = null; video = null; }
+        track = null;
+      }
+      function tick() {
+        const ws = sock.ws;
+        if (busy || !video || video.readyState < 2 || !ws || ws.readyState !== 1 || ws.bufferedAmount > BUSY) return;
+        const vw = video.videoWidth, vh = video.videoHeight;
+        if (!vw || !vh) return;
+        const s = Math.min(1, MAX_W / vw, MAX_H / vh), w = Math.max(2, Math.round(vw * s / 2) * 2), h = Math.max(2, Math.round(vh * s / 2) * 2);
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+        ctx.drawImage(video, 0, 0, w, h);
+        busy = true;
+        cv.toBlob(b => {
+          if (!b || !timer) { busy = false; return; }
+          b.arrayBuffer().then(buf => {
+            busy = false;
+            if (buf.byteLength > MAX_BYTES) { q = Math.max(0.3, q - 0.1); return; }       // too big: drop it, smaller next time
+            if (buf.byteLength < 30 * 1024 && q < 0.7) q = Math.min(0.7, q + 0.02);
+            if (sock.ws === ws && ws.readyState === 1) ws.send(buf);
+          }, () => { busy = false; });
+        }, "image/jpeg", q);
+      }
+      function sync() {
+        if (!wanted()) { if (timer) stop(); return; }
+        if (timer) return;
+        let canvas; try { canvas = src(); } catch {}
+        if (!canvas?.captureStream) return;
+        track = canvas.captureStream(FPS).getVideoTracks()[0] || null;
+        if (!track) return;
+        video = document.createElement("video"); video.muted = true; video.playsInline = true;
+        video.srcObject = new MediaStream([track]); video.play().catch(() => {});
+        cv ||= document.createElement("canvas"); ctx ||= cv.getContext("2d", { alpha: false });
+        timer = setInterval(tick, Math.round(1000 / FPS));
+      }
+      return { source(fn) { src = fn; sync(); }, sync, stop };
+    })();
     // A hub drop doesn't break the WebRTC game link, so play goes on if it's still up; the hub holds our seat for 30 s.
     let dropOverlay = false;
     sock.on("dropped", () => {
@@ -3017,15 +4126,76 @@
     // ============================================================ emulator game
     // Co-op host: runs the game, streams it, applies guests' inputs.
     // Ghost (any seated player): runs their own ROM, sends a low-rate ghost of their screen, starts on GO.
+    // 🖼 Bezel around the host's own game (The Bezel Project art, fetched and cached by the hub; the host only). The
+    // emulator is clamped into the art's see-through screen; 🖼 Bezel in the bar turns it off (remembered). The
+    // canvas guests and OBS receive is the game alone, so the frame is only on this screen.
+    function hostBezel() {
+      const stage = $("stage"), wrap = $("ejs-wrap"), btn = $("g-bezel");
+      let art = null, hole = null, on = Settings.get("bezel") !== false, tries = 0;
+      function findHole(im) {
+        const w = Math.max(64, Math.round(im.naturalWidth / 4)), h = Math.max(36, Math.round(im.naturalHeight / 4));
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h);
+        const a = g.getImageData(0, 0, w, h).data, al = (x, y) => a[(y * w + x) * 4 + 3], cx = w >> 1, cy = h >> 1;
+        if (al(cx, cy) > 64) return null;
+        let l = cx, r = cx, t = cy, b = cy;
+        while (l > 0 && al(l - 1, cy) <= 64) l--;
+        while (r < w - 1 && al(r + 1, cy) <= 64) r++;
+        while (t > 0 && al(cx, t - 1) <= 64) t--;
+        while (b < h - 1 && al(cx, b + 1) <= 64) b++;
+        const o = { x: l / w, y: t / h, w: (r - l + 1) / w, h: (b - t + 1) / h };
+        return o.w > 0.15 && o.h > 0.15 && (o.w < 0.995 || o.h < 0.995) ? o : null;
+      }
+      function layout() {
+        const ws = wrap.style;
+        if (!art || !hole || !on) {
+          if (art) art.hidden = true;
+          stage.classList.remove("has-bezel"); ws.left = ws.top = ws.width = ws.height = "";
+          return;
+        }
+        const W = stage.clientWidth, H = stage.clientHeight, k = Math.min(W / art.naturalWidth, H / art.naturalHeight);
+        const bw = art.naturalWidth * k, bh = art.naturalHeight * k, bx = (W - bw) / 2, by = (H - bh) / 2, as = art.style;
+        as.left = Math.round(bx) + "px"; as.top = Math.round(by) + "px"; as.width = Math.round(bw) + "px"; as.height = Math.round(bh) + "px";
+        ws.left = Math.round(bx + hole.x * bw) + "px"; ws.top = Math.round(by + hole.y * bh) + "px";
+        ws.width = Math.round(hole.w * bw) + "px"; ws.height = Math.round(hole.h * bh) + "px";
+        art.hidden = false; stage.classList.add("has-bezel");
+      }
+      async function load() {
+        const r = await fetch(`/api/bezel?room=${encodeURIComponent(code)}`, { cache: "no-store" }).catch(() => null);
+        if (!r) return;
+        if (r.status === 204) { if (++tries < 12) setTimeout(load, 3000); return; }   // being downloaded: ask again
+        if (!r.ok || !/^image\/png/.test(r.headers.get("Content-Type") || "")) return;
+        const im = new Image();
+        im.onload = () => {
+          try { hole = findHole(im); } catch (e) { console.warn("bezel", e); }
+          if (!hole) return;
+          art = im; im.className = "bezel-art"; im.alt = ""; im.draggable = false;
+          wrap.after(im);                // under the loading board, banners and messages that come after it
+          btn.hidden = false; btn.setAttribute("aria-pressed", String(on));
+          layout();
+        };
+        im.src = URL.createObjectURL(await r.blob());
+      }
+      btn.onclick = () => {
+        on = !on; Settings.set("bezel", on); btn.setAttribute("aria-pressed", String(on));
+        btn.title = on ? "Hide the bezel around the game" : "Show the bezel around the game (art from The Bezel Project)";
+        layout();
+      };
+      new ResizeObserver(layout).observe(stage);
+      load();
+    }
     function makeEmuGame({ ghost }) {
       const local = ghost ? [0] : opts.params.local.slice().sort((a, b) => a - b);
       const guestSlot = new Map();       // guestId -> slot
       const applied = new Map();         // slot -> last values sent to the core
       let gm = null, loaded = false, waitingRom = false, started = false, wentGo = false, goPending = false;
+      const emuBus = EmuBridge.create();   // emu-loader + emu-core -> this page (progress, ready, error, frameMetrics)
+      let emuLaunch = null;                // this game's downloads (cancelled on leave)
       const zero = () => new Array(Input.N).fill(0);
       const raw = new Map();             // slot -> buttons as pressed (before viewer effects)
       function apply(slot, values) {
         raw.set(slot, values.slice());
+        if (!ghost) tapInput(slot, values);
         push(slot, fxInput(values));
       }
       function push(slot, values) {
@@ -3034,14 +4204,37 @@
         for (let i = 0; i < Input.N; i++) if (values[i] !== prev[i]) { try { gm.simulateInput(slot, i, values[i]); } catch {} }
         applied.set(slot, values.slice());
       }
-      const pads = local.map(slot => new Input.Pad(v => apply(slot, v)));
+      // 🎮 Pass the controller: only the player whose turn it is reaches P1 (their own P1, or the host's first seat).
+      const passing = () => !ghost && !!passState;
+      const lastIn = new Map();          // player id -> their latest buttons (to hand over held buttons cleanly)
+      const localIn = (slot, v) => {
+        v = RDBlades.gate(v);                      // ☰ Guide open: this page's pads read as nothing pressed
+        if (!passing()) return apply(slot, v);
+        lastIn.set(myId(), v.slice());
+        if (passState.cur === myId() && slot === local[0]) apply(0, v);
+      };
+      const pads = local.map(slot => new Input.Pad(v => localIn(slot, v)));
+      window.addEventListener("rd-blades", () => pads.forEach(pad => pad.onChange(pad.values.slice())));
       fxGame = {
         inputChanged() { for (const [slot, v] of raw) push(slot, fxInput(v)); },
         gm: () => (!ghost && gm) || null,
       };
       let knownGuests = null;
       const api = {
-        input(id, v) { if (ghost || inputMuted(id)) return; const s = guestSlot.get(id); if (s !== undefined && s >= 0 && !local.includes(s)) apply(s, v); },
+        input(id, v) {
+          if (ghost || inputMuted(id)) return;
+          const s = guestSlot.get(id);
+          if (passing()) { if (s !== undefined && s >= 0) { lastIn.set(id, v.slice()); if (passState.cur === id) apply(0, v); } return; }
+          if (s !== undefined && s >= 0 && !local.includes(s)) apply(s, v);
+        },
+        passChanged() {
+          if (ghost) return;
+          // A new turn starts with nothing held; other seats are released too (they don't play in this mode).
+          for (let s = 0; s < config.maxPlayers; s++) apply(s, zero());
+          if (passing()) { const v = lastIn.get(passState.cur); if (v) apply(0, v); }
+          else pads.forEach((pad, i) => apply(local[i], pad.values));
+        },
+        peerLost(id) { const s = guestSlot.get(id); if (!ghost && s >= 0) apply(s, zero()); },
         roster(list) {
           if (ghost) { api.redraw(); return; }
           const before = new Map(guestSlot);
@@ -3060,7 +4253,7 @@
           if (!ghost || wentGo) return;
           if (!started) { goPending = true; return; }
           wentGo = true;
-          try { window.EJS_emulator.play(); } catch {}
+          EmuCore.play();
         },
         load() {
           if (loaded) return;
@@ -3072,89 +4265,108 @@
           }
           loaded = true;
           $("ejs-wrap").hidden = false;
-          if (ghost) { const c = ensureComp(); c.setTarget(() => window.EJS_emulator?.canvas || null); }
+          if (isHost) hostBezel();
+          if (ghost) { const c = ensureComp(); c.setTarget(() => EmuCore.canvas()); }
           // Local controllers; lag equalization only matters with two or more players on this computer.
           // Ghost mode: one player per computer, so any keyboard layout or gamepad drives P1.
           const lagFor = Settings.get("equalizeLag") && local.length > 1
             ? Input.lagPlan(["keyboard", ...Array.from(navigator.getGamepads?.() || []).filter(Boolean).map(g => g.id)]) : null;
-          Input.attachKeyboard(roomSystem, { A: pads[0], B: pads[1] }, { lagFor });
+          Input.attachKeyboard(roomSystem, { A: pads[0], B: pads[1], C: pads[2], D: pads[3] }, { lagFor });
           Input.attachGamepads(roomSystem, ghost ? () => pads[0] : order => pads[order] || null, { lagFor });
           const help = Input.KEY_HELP[Input.scheme(roomSystem)];
           const helpText = `<div class="small muted" style="margin-top:8px">P1 keys: ${esc(help.A)}${pads[1] ? `<br>P2 keys: ${esc(help.B)}` : ""}</div>`;
           // Capture the game's audio for the guests (must happen before the emulator makes its AudioContext).
           if (!ghost) Net.tapPageAudio(track => net.addTrack(track));
           const tag = me.id.slice(0, 8) + "__";           // separate saves per account on a shared computer
-          const arcade = roomSystem === "arcade";          // arcade romsets must keep their exact file name
+          const arcade = isArcadeSys(roomSystem);          // arcade romsets must keep their exact file name
           const p = ghost && !isHost ? (myRom?.file ? { kind: "file", file: myRom.file } : null) : picked;
           if (!p) { message("Load your ROM in the lobby first (it's needed again after a page reload).", true); return; }
+          // 🦆 emu-loader fetches and checks the game file while emu-core boots the emulator; both report on emuBus.
+          // EmulatorJS still sees the same game URL / name as before, so in-game saves keep their names.
+          emuLaunch = EmuLoader.newLaunch();
+          let gameUrl, gameName = "", rom;
           if (p.kind === "lib") {
-            const parts = p.item.path.split("/");
-            if (!arcade) parts[parts.length - 1] = tag + parts[parts.length - 1];
-            window.EJS_gameUrl = "/roms/" + parts.map(encodeURIComponent).join("/");
+            if (p.variant) gameUrl = `/variants/${p.variant.id}/${arcade ? "" : tag}${encodeURIComponent(p.variant.file)}`;
+            else {
+              const parts = p.item.path.split("/");
+              if (!arcade) parts[parts.length - 1] = tag + parts[parts.length - 1];
+              gameUrl = "/roms/" + parts.map(encodeURIComponent).join("/");
+            }
+            rom = EmuLoader.fetchRom(gameUrl, { name: decodeURIComponent(gameUrl.split("/").pop()), launch: emuLaunch,
+              onProgress: d => emuBus.emit("progress", { stage: "rom", ...d }) });
           } else {
-            window.EJS_gameUrl = URL.createObjectURL(p.file);
-            window.EJS_gameName = (arcade ? "" : tag) + p.file.name;
+            gameUrl = emuLaunch.objectUrl(p.file);
+            gameName = (arcade ? "" : tag) + p.file.name;
+            rom = EmuLoader.checkFile(p.file);
           }
+          // 🕹 Arcade games that need a BIOS (Neo Geo, PGM...): the hub serves <set>.zip from roms/bios; given the bare
+          // file name and kept as a zip, EmulatorJS puts it beside the game, where FBNeo looks for it.
+          const biosSet = arcade && p.kind === "lib" && p.item?.bios && !p.item.biosMissing ? p.item.bios : "";
+          if (arcade && p.kind === "lib" && p.item?.biosMissing) toast(`This game needs ${p.item.bios}.zip: put it in RetroDuck's roms/bios folder.`, { kind: "bad", ms: 8000 });
           const noKeys = {};
           for (let pl = 0; pl < 4; pl++) { noKeys[pl] = {}; for (let i = 0; i < 30; i++) noKeys[pl][i] = { value: "", value2: "" }; }
-          Object.assign(window, {
-            EJS_player: "#ejs-player", EJS_core: config.cores?.[roomSystem] || roomSystem, EJS_pathtodata: "/data/", EJS_startOnLoaded: true,
-            EJS_threads: !!window.crossOriginIsolated && typeof SharedArrayBuffer === "function",
-            EJS_color: "#ffd60a", EJS_backgroundColor: "#000000", EJS_language: "en-US", EJS_disableAutoLang: false,
-            EJS_volume: Settings.get("volume"),
-            EJS_defaultControls: noKeys,     // Retro Hub handles keyboards and gamepads itself (local seats + guests)
-            EJS_Buttons: { netplay: false },
-            EJS_onGameStart: () => {
-              gm = window.EJS_emulator.gameManager;
+          // 👥 SNES and PlayStation have 2 controller ports: P3 / P4 only work through a multitap. It's plugged in only
+          // when seat 3 or 4 is in use at the start, because games without multitap support can misread pads through
+          // one. PlayStation: pcsx_rearmed's own option (P1-P4 on port 1). SNES: emu-core adds RetroArch's port setting.
+          const topSeat = Math.max(0, ...local, ...reserved, ...players.filter(pl => !pl.spectator && pl.slot >= 0).map(pl => pl.slot));
+          const tap = !ghost && topSeat >= 2 && (roomSystem === "snes" || roomSystem === "psx");
+          if (tap) toast(`Multitap on: up to ${roomSystem === "snes" ? 5 : 4} players (the game has to support it).`, { ms: 5000 });
+          // Progress: the ROM download and the core download run side by side (4..84%), then unpacking, then 100.
+          const prog = { rom: p.kind === "lib" ? 0 : 100, core: 0 };
+          let failed = false;
+          emuBus.on("progress", d => {
+            if (d.stage === "rom" || d.stage === "core") { prog[d.stage] = d.pct; reportProgress(4 + (prog.rom + prog.core) * 0.4); }
+            else if (d.stage === "extract") reportProgress(85 + d.pct * 0.1);
+          });
+          emuBus.on("error", e => {
+            if (failed || e.code === "aborted") return;
+            failed = true;
+            emuLaunch?.abort("failed");
+            $("load-help").textContent = `The emulator couldn't load the game: ${e.message} Leave and try again.`;
+            $("load-help").classList.add("error-text");
+          });
+          emuBus.once("ready", () => {
+            try {
+              gm = EmuCore.gm();
               applyCheats(gm, true);
               if (ghost) {
                 // Hold at the first frame until GO so every run starts together (late joiners start at once).
-                if (phase !== "playing" && !goPending) { try { window.EJS_emulator.pause(); } catch {} }
+                if (phase !== "playing" && !goPending) EmuCore.pause();
                 else wentGo = true;
                 started = true;
                 if (goPending) { goPending = false; api.go(); }
-                myGhost = window.EJS_emulator.canvas.captureStream(Net.GHOST_FPS).getVideoTracks()[0] || null;
+                myGhost = EmuCore.canvas().captureStream(Net.GHOST_FPS).getVideoTracks()[0] || null;
                 if (myGhost) {
                   try { myGhost.contentHint = "motion"; } catch {}
                   isHost ? net.setHostGhost(myGhost, myId()) : net.setGhost(myGhost);
                   sock.send({ t: "ghost", on: true });
                 }
               } else {
-                const stream = window.EJS_emulator.canvas.captureStream(60);
+                const stream = EmuCore.canvas().captureStream(60);
                 stream.getVideoTracks().forEach(t => net.addTrack(t));
               }
+              if (isHost && !ghost) duckView.source(() => EmuCore.canvas());   // 🦆📺 DuckOs viewers, if any
               pads.forEach((pad, i) => apply(local[i], pad.values));
-              reportProgress(100);
-              obs?.disconnect();
               api.helpText = helpText;
-            },
+            } finally {
+              reportProgress(100);
+              emuLaunch?.release();       // the emulator has its own copy of the game now
+            }
           });
-          // EmulatorJS has no progress API: read the percentage from its loading text.
           reportProgress(2);
-          let obs = null;
-          const watch = () => {
-            const el = document.querySelector("#ejs-player .ejs_loading_text");
-            if (!el) return setTimeout(watch, 100);
-            const read = () => {
-              const t = el.textContent || "", n = Number((/(\d{1,3})%/.exec(t) || [])[1]);
-              if (/error|failed/i.test(t) || el.classList.contains("ejs_error_text")) {
-                $("load-help").textContent = `The emulator couldn't load the game: ${t}. Leave and try again.`;
-                $("load-help").classList.add("error-text");
-                return;
-              }
-              if (/core/i.test(t)) reportProgress(5 + (Number.isFinite(n) ? n * 0.4 : 0));
-              else if (/game data|download/i.test(t)) reportProgress(45 + (Number.isFinite(n) ? n * 0.4 : 0));
-              else if (/decompress|extract/i.test(t)) reportProgress(85 + (Number.isFinite(n) ? n * 0.1 : 0));
-              else if (/loading/i.test(t)) reportProgress(4);
-            };
-            obs = new MutationObserver(read); obs.observe(el, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class"] }); read();
-          };
-          watch();
-          const s = document.createElement("script");
-          s.src = "/data/loader.js";
-          s.onerror = () => message("Couldn't load the emulator files.", true);
-          document.body.appendChild(s);
+          RDBlades.attach(guideCtx(emuBus));
+          EmuCore.start({
+            bridge: emuBus, player: "#ejs-player", core: config.cores?.[roomSystem] || roomSystem,
+            gameUrl, gameName, rom,
+            biosUrl: biosSet ? biosSet + ".zip" : "", dontExtractBIOS: !!biosSet,
+            defaultOptions: roomSystem === "psx" ? { pcsx_rearmed_multitap: tap ? "port 1" : "disabled" } : {},
+            snesTap: tap && roomSystem === "snes",
+            controls: noKeys,                 // RetroDuck handles keyboards and gamepads itself (local seats + guests)
+            threads: !!window.crossOriginIsolated && typeof SharedArrayBuffer === "function",
+            volume: Settings.get("volume"),
+          });
         },
+        close() { emuLaunch?.abort("left the lobby"); EmuCore.destroy(); },
       };
       api.started = () => {
         if (ghost) {
@@ -3183,17 +4395,49 @@
       // Headless: the emulator's window stays off-screen and the host plays it in this page (the captured window
       // is shown here). Needs virtual gamepads: keyboard-mode keys only reach a focused emulator window.
       let headless = false, detachKb = null, winShown = false;
+      // Android shown in this page (scrcpy server over adb, no window to share): the launch result says so.
+      let mirror = null, view = null;
       const nraw = new Map();            // slot -> buttons as pressed (viewer effects are applied on the way out)
       // 🤝 Co-op ROM hack: each online seat goes to the controller port the hack reads (OoT Multiplayer 2P: P2 is
       // controller 4); null = that seat has no player in this hack. The host's own seats are never moved.
       const coopPorts = picked?.coop?.ports || null;
       const portOf = s => !coopPorts || local.includes(s) || !(String(s) in coopPorts) ? s : coopPorts[String(s)];
-      const toPad = (s, v) => { const t = portOf(s); if (t != null) bridge?.send(t, v); };
+      const toPad = (s, v) => { tapInput(s, v); const t = portOf(s); if (t != null) bridge?.send(t, v); };
       const padOnline = [...new Set([...online, ...online.map(portOf).filter(t => t != null)])].sort((a, b) => a - b);
+      // 🪑 Every console: only seats with a guest in them get a virtual pad (0 guests seated = 0 virtual pads). A pad
+      // for an EMPTY seat is a dummy controller: shadPS4 and RPCS3's SDL handler give players out in the order pads
+      // are listed (virtual pads first), so the host's own pad could end up with no player at all. A guest who sits
+      // down later gets a pad plugged in live (bridge.plug) and loses it the moment they leave or go back to watching.
+      // PS3 / PS4 / Switch set up players at the start, so there a late guest needs a Restart (exactPads).
+      const exactPads = () => ["ps3", "ps4", "switch"].includes(roomSystem);
+      const seatedPads = (list = players) => {
+        // A disconnected guest's seat is held for a reconnect, but has no pad until they are back (p.away).
+        const on = online.filter(s => list.some(p => !p.host && !p.spectator && !p.away && p.slot === s));
+        return [...new Set([...on, ...on.map(portOf).filter(t => t != null)])].sort((a, b) => a - b);
+      };
+      let padsAtLaunch = null;           // the guest pads plugged in for this launch
+      let playersAtLaunch = 1;           // players the emulator was set up for at this launch
+      // 🪑 Virtual pads follow the seats: plug one for a guest who sat down, unplug the moment a guest leaves or goes
+      // back to watching. PS3 / PS4 / Switch only unplug live (a new pad there waits for Restart, see above).
+      // Headless: the host's own seats keep their pads.
+      function syncPads(list = players) {
+        if (!bridge) return;
+        const want = new Set([...seatedPads(list), ...(headless ? local : [])]);
+        for (const s of [...bridge.plugged]) if (!want.has(s)) bridge.unplug(s);
+        // PS3 / PS4 / Switch mid-game: only a seat that had a pad at launch gets it back (a guest reconnecting).
+        for (const s of want) if (!(exactPads() && launched) || padsAtLaunch?.has(s) || local.includes(s)) bridge.plug(s);
+      }
+      const lateNoted = new Set();       // guests already told to wait for a Restart
       fxGame = { inputChanged() { for (const [slot, v] of nraw) local.includes(slot) ? bridge?.send(slot, fxInput(v)) : toPad(slot, fxInput(v)); }, gm: () => null };
       const hlBox = $("nv-headless");
       hlBox.checked = Settings.get("nativeHeadless") !== false;
       hlBox.onchange = () => { Settings.set("nativeHeadless", hlBox.checked); toast(launched ? `Applies the next time ${emuName()} starts (Restart).` : "Saved.", { ms: 3000 }); };
+      // 🤝 Fair play lock: only consoles whose adapter has one (core/runner/adapters/fairplay.py).
+      const FAIR_SYSTEMS = ["ps2", "ps3", "xbox360", "dreamcast", "naomi"];
+      const fairBox = $("nv-fair");
+      $("nv-fair-wrap").hidden = !FAIR_SYSTEMS.includes(roomSystem);
+      fairBox.checked = FAIR_SYSTEMS.includes(roomSystem) && Settings.get("nativeFair") === true;
+      fairBox.onchange = () => { Settings.set("nativeFair", fairBox.checked); toast(launched ? `Applies the next time ${emuName()} starts (Restart).` : "Saved.", { ms: 3000 }); };
       $("g-emuwin").onclick = guard($("g-emuwin"), async () => {
         try { await Native.showWindow(!winShown); winShown = !winShown; } catch (e) { toast(e.message, { kind: "bad" }); }
         $("g-emuwin").setAttribute("aria-pressed", String(winShown));
@@ -3215,7 +4459,8 @@
           li.querySelector(".nv-state").textContent = `: ${STATE_TEXT[li.dataset.state]}`;
           if (j === at) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
         });
-        box.querySelector('[data-step="launch"] .nv-label').textContent = `Start ${emuName()}`;
+        box.querySelector('[data-step="launch"] .nv-label').textContent = roomSystem === "webpage" ? "Open the game's page" : `Start ${emuName()}`;
+        box.querySelector('[data-step="share"] .nv-label').textContent = roomSystem === "webpage" ? "Share its tab" : "Share its window";
         $("nv-share").hidden = !(name === "share" && state === "active");
         const again = $("nv-relaunch");
         again.hidden = name === "launch" && state === "active";
@@ -3228,6 +4473,7 @@
       box.insertBefore($("load-help"), box.querySelector(".row"));     // read order: steps, what to do now, buttons
       async function start() {
         $("loadboard").hidden = false;
+        if (roomSystem === "webpage") return startWebPage();
         if (picked?.kind !== "lib") return fail("Native games must come from the server library. Leave and pick it from the library.");
         step("launch", "active", `Starting ${emuName()}…`);
         reportProgress(10);
@@ -3237,6 +4483,7 @@
         if (st.runner && !st.runner.ok) return fail(st.runner.error);
         const sys = st.systems?.[roomSystem];
         if (roomSystem !== "pc" && sys?.emulatorLabel) appName = sys.emulatorLabel;
+        if (!sys?.installed && roomSystem === "android") return fail(`adb wasn't found, so Android games can't be installed. Unzip scrcpy (it includes adb) into the emulators/scrcpy folder (${st.folder}), or set ANDROID_ADB in .env, and have an Android emulator (MuMu, BlueStacks...) or phone ready. Then press Retry.`);
         if (!sys?.installed) return fail(`${emuName()} isn't installed. Put a portable build in the emulators/${sys?.emulator || ""} folder (${st.folder}) or add one with "python apps.py", then press Retry.`);
         keyMode = st.bridge?.ok && st.bridge.mode === "keyboard";
         headless = hlBox.checked && /Windows/.test(navigator.userAgent) && !!st.bridge?.ok && !keyMode;
@@ -3244,17 +4491,27 @@
           ? `Headless needs virtual gamepads (ViGEmBus + vgamepad, see requirements-native.txt): without them, keys only reach a focused ${emuName()} window, so it opens normally.`
           : "Headless works on Windows only; the emulator opens normally.", { kind: "bad", ms: 9000 });
         // Headless: the host's local seats get virtual controllers too, fed from this page's keyboard.
-        const padSlots = headless ? [...new Set([...local, ...padOnline])].sort((a, b) => a - b) : padOnline;
+        const guestPads = seatedPads();
+        padsAtLaunch = new Set(guestPads);
+        const padSlots = headless ? [...new Set([...local, ...guestPads])].sort((a, b) => a - b) : guestPads;
+        const padAllowed = headless ? [...new Set([...local, ...padOnline])].sort((a, b) => a - b) : padOnline;
+        // Who is really playing: the host's seats + the seated guests (never the lobby's empty seats). A co-op hack
+        // can move a guest to a higher controller port, so the emulator gets ports up to the highest pad in use.
+        const seatedN = online.filter(s => players.some(p => !p.host && !p.spectator && p.slot === s)).length;
+        const playing = exactPads() ? Math.min(4, local.length + guestPads.length)
+          : Math.max(1, Math.min(4, Math.max(local.length + seatedN, guestPads.length ? Math.max(...guestPads) + 1 : 0)));
+        playersAtLaunch = playing;
         padNote = !st.bridge?.ok ? ` Guest controllers are off: ${st.bridge?.error || "the input bridge isn't available."}`
           : keyMode ? " Guests' buttons arrive as keyboard keys (emulators/KEYBOARD.md): click the game window after sharing so they reach it."
           : "";
         // Plug the guests' virtual controllers in BEFORE the emulator boots: xemu, melonDS, Dolphin and others only
         // see controllers that exist when they start, so pads added later (after "Share the window") never worked.
-        if (st.bridge?.ok && padSlots.length && !bridge) {
-          step("launch", "active", `Connecting ${padSlots.length} virtual controller${padSlots.length === 1 ? "" : "s"} (P${padSlots.map(s => s + 1).join("/P")})…`);
+        // No guest seated yet: the bridge still starts (with 0 pads) so a guest who sits down later gets one live.
+        if (st.bridge?.ok && padAllowed.length && !bridge) {
+          if (padSlots.length) step("launch", "active", `Connecting ${padSlots.length} virtual controller${padSlots.length === 1 ? "" : "s"} (P${padSlots.map(s => s + 1).join("/P")})…`);
           await new Promise(resolve => {
             const t = setTimeout(resolve, 9000);
-            bridge = new Native.Bridge(padSlots, { onState: (s, info) => {
+            bridge = new Native.Bridge(padAllowed, { plugged: padSlots, onState: (s, info) => {
               if (s === "ready" || s === "unavailable") { clearTimeout(t); resolve(); }
               if (s === "unavailable") toast(`Guest controllers are off: ${info}`, { kind: "bad", ms: 8000 });
             } });
@@ -3263,18 +4520,80 @@
         // Wii U: say whether Cemu will be online through Pretendo Network (the game's own online modes).
         if (roomSystem === "wiiu") await pretendoCheck();
         else window.RH.Online?.launchNote(roomSystem);   // other consoles: RPCN, Insignia... (core/online)
+        // 🧰 First time with this emulator (or something it needs is missing): the pre-flight wizard.
+        if (roomSystem !== "pc" && roomSystem !== "android" && Native.wizard) {
+          step("launch", "active", `Checking ${emuName()}…`);
+          if (!(await Native.wizard(roomSystem, picked.item.path, { headless, players: playing || Math.min(4, 1 + padSlots.length) })))
+            return fail("Cancelled: the emulator check wasn't finished.");
+        }
         step("launch", "active", `Starting ${emuName()}…`);
         if (picked.coop) step("launch", "active", `Patching ${picked.coop.name} and switching on its Project64 cheats…`);
+        // Slow starts (Android: the emulator boots, the APK installs) report what they're doing: show it.
+        const progressTimer = setInterval(async () => {
+          try { const p = (await Native.status())?.running?.progress; if (p) step("launch", "active", p); } catch {}
+        }, 2000);
         try {
-          const r = await Native.launch(picked.item.path, roomSystem, { headless, coop: picked.coop, gba: picked.gba });
+          const fair = !$("nv-fair-wrap").hidden && $("nv-fair").checked;
+          const r = await Native.launch(picked.item.path, roomSystem, { headless, fair, coop: picked.coop, gba: picked.gba, variant: picked.variant, players: playing })
+            .finally(() => clearInterval(progressTimer));
           launched = true; winShown = false; watchExit();
+          // 🤝 What the lock couldn't switch off by itself (RPCS3 patches, Flycast per-game settings...).
+          if (r.fair) toast(["🤝 Fair play is on for this run.", ...r.fair].join(" "), { ms: r.fair.length ? 12000 : 4000 });
+          mirror = r.mirror || null;
+          $("nv-share").textContent = mirror ? "📱 Show Android" : "📺 Share the window";
           if (r.coop) toast(`${r.coop.name} started${r.coop.cheats ? ` with ${r.coop.cheats} Project64 cheats on` : ""}.`, { kind: "ok", ms: 5000 });
         }
         catch (e) { return fail(e.message); }
         reportProgress(40);
+        if (mirror) return step("share", "active", `${mirror.device || "Android"} is ready. Press "Show Android" to play it right here: click or tap the screen to touch it, right-click for Back.${mirror.audio ? "" : " No game sound: that needs Android 11 or newer."}${keyMode ? " Guests' controllers reach Android only as virtual gamepads (ViGEmBus + vgamepad, see requirements-native.txt)." : padNote}`);
         step("share", "active", headless
           ? `${emuName()} is running off-screen. Press "Share the window" and pick the ${emuName()} window: you'll play it right here.${padNote}`
           : `When the game is on screen, press "Share the window" and pick the ${emuName()} window.${padNote}`);
+      }
+      // 🔑 The web page lobby's key: 10 random letters/digits, made here and never sent anywhere but this computer's
+      // own game pages (BroadcastChannel: same origin only) and the hub's keyboard bridge. The pages show it in their
+      // tab title; the bridge types guests' keys only into a browser window whose title holds it.
+      const webKey = {
+        code: "", ch: null, timer: 0,
+        start() {
+          if (this.code) return;
+          const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+          this.code = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => A[b % A.length]).join("");
+          try { this.ch = new BroadcastChannel("rh-webhost"); } catch { this.ch = null; }
+          const say = () => { try { this.ch?.postMessage({ t: "key", key: this.code, game: roomGame || "" }); } catch {} };
+          say(); this.timer = setInterval(say, 1500);
+        },
+        stop() {
+          clearInterval(this.timer); this.timer = 0;
+          try { this.ch?.postMessage({ t: "end", key: this.code }); this.ch?.close(); } catch {}
+          this.ch = null; this.code = "";
+        },
+      };
+      // 🌐 Web page lobby: nothing to start. The game runs in one of the hub's player pages (Flash, phone games,
+      // ScummVM, PC) in another tab of this browser; that tab is shared (with its sound), and guests' buttons arrive
+      // as the keys browser games use, only while that page is the focused tab.
+      async function startWebPage() {
+        appName = picked?.name || roomGame || "the game page";
+        webKey.start();
+        step("launch", "active", "Checking guest controls…");
+        let st; try { st = await Native.status(); } catch { st = null; }
+        if (!st?.available) return fail(st?.reason || "Web page lobbies are hosted by the owner, from a browser on the hub's own computer.");
+        keyMode = true; headless = false;
+        padNote = !/Windows/.test(navigator.userAgent) ? " Guests can watch; their controls work on Windows hosts only."
+          : !online.length ? "" : " Guests' buttons arrive as keys (arrows, Z, X, C, Space, Enter, Shift) while the game's tab is the one in front (its tab title shows 🔑 and this lobby's code).";
+        if (online.length && !bridge && /Windows/.test(navigator.userAgent)) {
+          await new Promise(resolve => {
+            const t = setTimeout(resolve, 9000);
+            bridge = new Native.Bridge(padOnline, { web: webKey.code, plugged: seatedPads(), onState: (s, info) => {
+              if (s === "ready" || s === "unavailable") { clearTimeout(t); resolve(); }
+              if (s === "unavailable") toast(`Guest controls are off: ${info}`, { kind: "bad", ms: 8000 });
+            } });
+          });
+        }
+        launched = true;
+        $("nv-share").textContent = "📺 Share the game's tab";
+        reportProgress(40);
+        step("share", "active", `Start the game in its page (another tab of this browser), then press "Share the game's tab", pick that tab and keep "Share tab audio" on.${padNote}`);
       }
       async function pretendoCheck() {
         let p; try { p = await fetch("/api/pretendo?fresh", { cache: "no-store" }).then(r => r.json()); } catch { return; }
@@ -3311,8 +4630,21 @@
       }
       async function share() {
         let stream;
-        try { stream = await Native.capture({ headless }); }
-        catch (e) { if (e.name !== "NotAllowedError") toast(e.message || "Couldn't capture the window.", { kind: "bad", ms: 4000 }); return; }
+        if (mirror) {
+          try {
+            view?.close();
+            view = await window.RH.AndroidView.open({ el: preview, onEnd: () => {
+              view = null;
+              toast("The Android screen stopped: guests see a frozen picture.", { kind: "bad", ms: 6000 });
+              $("loadboard").hidden = false;
+              step("share", "active", 'The Android screen stopped. Press "Show Android" to connect it again, or Restart.');
+            } });
+            stream = view.stream;
+          } catch (e) { toast(e.message || "Couldn't show the Android screen.", { kind: "bad", ms: 6000 }); return; }
+        } else {
+          try { stream = await Native.capture({ headless, tab: roomSystem === "webpage" }); }
+          catch (e) { if (e.name !== "NotAllowedError") toast(e.message || "Couldn't capture the window.", { kind: "bad", ms: 4000 }); return; }
+        }
         const prev = shared;
         shared = stream;
         for (const t of stream.getTracks()) net.replaceTrack(prev?.getTracks().find(o => o.kind === t.kind) || null, t);
@@ -3329,18 +4661,22 @@
         // Headless: this page's keyboard drives the host's seats through their virtual controllers (gamepads
         // plugged into this PC are read by the emulator itself, as usual).
         if (headless && !detachKb && bridge) {
-          const pads = local.map(slot => new Input.Pad(vals => { nraw.set(slot, vals.slice()); bridge?.send(slot, fxInput(vals)); }));
-          detachKb = Input.attachKeyboard(roomSystem, { A: pads[0], B: pads[1] });
+          const pads = local.map(slot => new Input.Pad(vals => { vals = RDBlades.gate(vals); nraw.set(slot, vals.slice()); bridge?.send(slot, fxInput(vals)); }));
+          window.addEventListener("rd-blades", () => pads.forEach(pad => pad.onChange(pad.values.slice())));
+          detachKb = Input.attachKeyboard(roomSystem, { A: pads[0], B: pads[1], C: pads[2], D: pads[3] });
           const help = Input.KEY_HELP[Input.scheme(roomSystem)];
           toast(`Playing here. Keyboard → virtual controller P${local[0] + 1} (${help.A}); map it in ${emuName()}'s controller settings once. Your own gamepad works in ${emuName()} directly.`, { ms: 10000 });
         }
-        if (!stream.getAudioTracks().length) toast("Sharing video only. For game sound, share your whole screen and tick \"Share system audio\".", { ms: 6000 });
-        if (!bridge && online.length) {
-          bridge = new Native.Bridge(padOnline, { onState: (s, info) => {
+        if (mirror) toast(`Playing Android here: click or tap the screen to touch it, right-click for Back.${stream.getAudioTracks().length ? "" : " (No game sound: Android 11 or newer is needed.)"}`, { ms: 8000 });
+        else if (!stream.getAudioTracks().length) toast("Sharing video only. For game sound, share your whole screen and tick \"Share system audio\".", { ms: 6000 });
+        // Only if the start didn't open the bridge: pads for the seats occupied now (more are plugged in live).
+        if (!bridge && online.length && !padsAtLaunch) {
+          if (roomSystem === "webpage") webKey.start();
+          bridge = new Native.Bridge(padOnline, { web: roomSystem === "webpage" ? webKey.code : "", plugged: seatedPads(), onState: (s, info) => {
             if (s === "unavailable") toast(`Guest controllers are off: ${info}`, { kind: "bad", ms: 8000 });
           } });
         }
-        if (keyMode) toast("Now click the game window: guests' keys only reach it while it's focused.", { ms: 7000 });
+        if (keyMode && !mirror) toast("Now click the game window: guests' keys only reach it while it's focused.", { ms: 7000 });
         renderGbaBtns();
         if (phase === "playing" && !(gbaN && gbaTracks.size < gbaN)) { step("live", "done"); $("loadboard").hidden = true; }      // re-shared mid-match
         else step("live", "active", "Waiting for everyone to finish loading…");
@@ -3380,15 +4716,36 @@
         routeGba(); renderGbaBtns();
       }
       $("nv-gba").onclick = e => { const b = e.target.closest("[data-gba-share]"); if (b) shareGba(Number(b.dataset.gbaShare)); };
-      $("nv-relaunch").onclick = guard($("nv-relaunch"), async () => { await Native.stop(); launched = false; await start(); });
+      $("nv-relaunch").onclick = guard($("nv-relaunch"), async () => {
+        view?.close(); view = null; await Native.stop(); launched = false;
+        // Plug pads in again for whoever is seated now (PS3 / PS4 / Switch: a guest who joined late gets one).
+        bridge?.close(); bridge = null; lateNoted.clear();
+        await start();
+      });
       const api = {
         input(id, v) { if (inputMuted(id)) return; const s = guestSlot.get(id); if (s !== undefined && s >= 0 && !local.includes(s)) { nraw.set(s, v.slice()); toPad(s, fxInput(v)); } },
+        peerLost(id) { const s = guestSlot.get(id); if (s >= 0 && !local.includes(s)) toPad(s, zero()); },
         roster(list) {
           const before = new Map(guestSlot);
           guestSlot.clear();
           for (const p of list) if (!p.host) guestSlot.set(p.id, p.slot);
           for (const [id, slot] of before) if (slot >= 0 && (!guestSlot.has(id) || guestSlot.get(id) !== slot)) toPad(slot, zero());
           for (const p of list) if (p.muted && p.slot >= 0 && !p.host && !local.includes(p.slot)) toPad(p.slot, zero());
+          syncPads(list);
+          // A guest who sat down after the start: PS3 / PS4 / Switch (and seats past the ports the emulator was set up
+          // with) have no controller until the game restarts.
+          if (padsAtLaunch && launched) for (const p of list) {
+            const t = portOf(p.slot);
+            if (p.host || p.spectator || p.slot < 0 || local.includes(p.slot) || t == null || padsAtLaunch.has(t) || lateNoted.has(p.id)) continue;
+            // Emulators that only look for controllers when they boot (xemu, melonDS, Dolphin's bindings): the pad is
+            // plugged in, but the game may not see it until a Restart. Others pick it up by themselves (hot-plug).
+            const bootScan = ["xbox", "ndsnative", "gc", "wii", "triforce"].includes(roomSystem);
+            if (!exactPads() && !bootScan && t < playersAtLaunch) continue;   // plugged in live, and its port is set up
+            lateNoted.add(p.id);
+            toast(bootScan && !exactPads() && t < playersAtLaunch
+              ? `${p.name || "A player"} sat down: their controller is plugged in, but ${emuName()} may only see it after a Restart.`
+              : `${p.name || "A player"} joined after ${emuName()} started: press Restart to give them a controller.`, { ms: 9000 });
+          }
           routeGba(); renderGbaBtns();
           api.redraw();
         },
@@ -3405,12 +4762,38 @@
           detachKb?.(); detachKb = null;
           bridge?.close(); bridge = null;
           shared?.getTracks().forEach(t => t.stop()); shared = null;
+          view?.close(); view = null;
           for (const t of gbaTracks.values()) t.stop();
           gbaTracks.clear(); if (gbaN) { net.clearSides(); window.RH.GbaView?.show(null); }
           if (launched) Native.stop();
+          webKey.stop();
         },
       };
       return api;
+    }
+
+    // ============================================================ 🎮 Pass the controller: whose turn it is
+    // The hub picks the player; the host's page sends only their buttons to P1 (makeEmuGame). Everyone sees a banner.
+    let passState = null, passAt = 0, passTimer = 0;
+    function setPass(p) {
+      const was = passState?.cur;
+      passState = p || null; passAt = Date.now();
+      if (passState && passState.cur !== was && inGame && passState.cur === myId()) toast("🎮 Your turn with the controller!", { kind: "ok", ms: 3000 });
+      if ((passState?.cur ?? null) !== (was ?? null)) game?.passChanged?.();     // only on a new turn (or on / off)
+      renderPass();
+      clearInterval(passTimer);
+      if (passState) passTimer = setInterval(renderPass, 1000);
+    }
+    function renderPass() {
+      const b = $("g-pass");
+      $("g-pass-next").hidden = !(isHost && passState && inGame);
+      if (!passState || !inGame) { b.hidden = true; return; }
+      const left = Math.max(0, Math.ceil((passState.left - (Date.now() - passAt)) / 1000));
+      const t = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+      const mineNow = passState.cur === myId();
+      b.textContent = mineNow ? `🎮 Your turn · ${t}` : `🎮 ${passState.name || "Someone"} has the controller · ${t}`;
+      b.classList.toggle("mine", mineNow);
+      b.hidden = false;
     }
 
     // ============================================================ 🔀 Shuffle lobby: everyone sees which game is on
@@ -3434,14 +4817,15 @@
       const box = $("sh-lobby-stage");
       let engine = null, video = null, started = false, won = false, detach = [], inputSystem = "";
       const fmtT = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-      const send = (slot, v) => { rawIn.set(slot, v.slice()); engine?.input(slot, fxInput(v)); };
-      const pads = local.map(slot => new Input.Pad(v => send(slot, v)));
+      const send = (slot, v) => { rawIn.set(slot, v.slice()); tapInput(slot, v); engine?.input(slot, fxInput(v)); };
+      const pads = local.map(slot => new Input.Pad(v => send(slot, RDBlades.gate(v))));
+      window.addEventListener("rd-blades", () => pads.forEach(pad => pad.onChange(pad.values.slice())));
       fxGame = { inputChanged() { for (const [slot, v] of rawIn) engine?.input(slot, fxInput(v)); }, gm: () => engine?.gm() || null };
       function attachInput(system) {
         if (system === inputSystem) return;
         inputSystem = system;
         detach.forEach(fn => { try { fn(); } catch {} }); detach = [];
-        detach.push(Input.attachKeyboard(system, { A: pads[0], B: pads[1] }));
+        detach.push(Input.attachKeyboard(system, { A: pads[0], B: pads[1], C: pads[2], D: pads[3] }));
         detach.push(Input.attachGamepads(system, order => pads[order] || null));
       }
       function useVideo() {
@@ -3470,6 +4854,7 @@
       function beaten() { const g = engine?.markBeaten(); if (g) toast(`✓ ${g.name} beaten!`, { kind: "ok", ms: 3000 }); }
       const api = {
         input(id, v) { if (inputMuted(id)) return; const s = guestSlot.get(id); if (s !== undefined && s >= 0 && !local.includes(s)) send(s, v); },
+        peerLost(id) { const s = guestSlot.get(id); if (s >= 0) { rawIn.delete(s); engine?.release(s); } },
         roster(list) {
           const before = new Map(guestSlot);
           guestSlot.clear();
@@ -3496,6 +4881,7 @@
             volume: () => Settings.get("volume") ?? 0.5,
             games: picked.list.map(g => ({ name: g.name, system: g.system,
               url: g.kind === "lib" ? "/roms/" + g.item.path.split("/").map(encodeURIComponent).join("/") : URL.createObjectURL(g.file),
+              bios: g.kind === "lib" && g.item.bios && !g.item.biosMissing ? g.item.bios : "",
               saveName: "shuffle__" + (g.kind === "lib" ? g.item.path.split("/").pop() : g.file.name) })),
             onLoad: (i, text) => { if (/Ready|Failed|memory saver/.test(text)) { done++; reportProgress(5 + Math.round(90 * done / total)); }
               $("load-help").textContent = `Shuffle: ${picked.list[i].name}: ${text}`; },
@@ -3565,8 +4951,9 @@
     // ============================================================ guest game
     function makeGuestGame() {
       const video = $("guest-video");
-      let touch = null, gotVideo = false, system = roomSystem, loaded = false;
-      const pad = new Input.Pad(v => net.sendInput(v));
+      let touch = null, motion = null, gotVideo = false, system = roomSystem, loaded = false;
+      const pad = new Input.Pad(v => net.sendInput(RDBlades.gate(v)));
+      window.addEventListener("rd-blades", () => pad.onChange(pad.values.slice()));
       const progressFor = () => {
         if (gotVideo && video.readyState >= 2) return 100;
         if (gotVideo) return 80;
@@ -3597,7 +4984,7 @@
           if (st === "failed") message("Couldn't connect to the host directly. The hub owner may need to set up a TURN server.", true);
           else if (st === "disconnected") message("Connection to the host is unstable…", true);
         },
-        systemChanged(sys) { system = sys; if (loaded) buildTouch(); },
+        systemChanged(sys) { system = sys; if (loaded) buildTouch(); motion?.system(sys); },
         load() {
           if (loaded) return; loaded = true;
           video.hidden = false;
@@ -3605,6 +4992,8 @@
           Input.attachGamepads(system, () => pad);
           buildTouch();
           $("g-touch").hidden = false;
+          // 🎮 Controllers 2.0: 📳 phone motion + 👆 touch on the picture (Wii / Wii U / Switch / DS / 3DS hosts)
+          motion = window.RH.Motion?.attach(pad, { video, button: $("g-motion"), system }) || null;
           bump();
         },
         started() {

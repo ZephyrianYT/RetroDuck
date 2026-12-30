@@ -2,7 +2,7 @@
 // (same origin): pause / play / volume / simulateInput. Keys and gamepads are read by the parent, not here.
 (function () {
   "use strict";
-  window.startGame = ({ url, core, name, volume }) => new Promise((resolve, reject) => {
+  window.startGame = ({ url, core, name, volume, bios }) => new Promise((resolve, reject) => {
     const noKeys = {};
     for (let p = 0; p < 4; p++) { noKeys[p] = {}; for (let i = 0; i < 30; i++) noKeys[p][i] = { value: "", value2: "" }; }
     let done = false;
@@ -14,6 +14,8 @@
       EJS_Buttons: { netplay: false },
       EJS_onGameStart: () => { done = true; resolve(window.EJS_emulator); },
     });
+    // 🕹 An arcade BIOS (neogeo.zip...) from roms/bios, kept as a zip beside the game (see app.js).
+    if (bios && /^[a-z0-9_]{2,24}$/.test(bios)) Object.assign(window, { EJS_biosUrl: bios + ".zip", EJS_dontExtractBIOS: true });
     // EmulatorJS has no progress or error callback: watch its loading text.
     const watch = setInterval(() => {
       const el = document.querySelector(".ejs_loading_text");

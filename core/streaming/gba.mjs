@@ -1,5 +1,5 @@
 // 🗡️ GameCube games played with Game Boy Advance controllers (Four Swords Adventures, Final Fantasy Crystal
-// Chronicles): each player has their own GBA screen next to the shared TV. Retro Hub runs them in Dolphin's
+// Chronicles): each player has their own GBA screen next to the shared TV. RetroDuck runs them in Dolphin's
 // GBA (Integrated) mode on the host (apps.py dolphin_gba_args) and streams each GBA window only to its player.
 // This file: recognise those games by the disc's game ID, and find the owner's own GBA BIOS (never shipped).
 import fs from "node:fs";
@@ -8,7 +8,7 @@ import path from "node:path";
 // Game ID = first 4 bytes of the disc header (region letter and maker follow). Checked against real discs.
 export const GBA_GAMES = {
   G4S: { name: "The Legend of Zelda: Four Swords Adventures", players: 4,
-    note: "Every player needs their own GBA screen: Retro Hub sends each one only to its player, so solo rooms stay secret." },
+    note: "Every player needs their own GBA screen: RetroDuck sends each one only to its player, so solo rooms stay secret." },
   GCC: { name: "Final Fantasy Crystal Chronicles", players: 4,
     note: "Multiplayer needs a GBA per player; each player's GBA screen (map, menus) goes only to them." },
 };
@@ -34,7 +34,7 @@ export function gbaGame(file) {
   return g ? { id, ...g } : null;
 }
 
-// The owner's GBA BIOS: GBA_BIOS in .env, else gba_bios.bin / gba.bin / bios.gba in <Retro Hub>/bios/. 16 KB exactly.
+// The owner's GBA BIOS: GBA_BIOS in .env, else gba_bios.bin / gba.bin / bios.gba in <RetroDuck>/bios/. 16 KB exactly.
 export function findGbaBios(root) {
   const ok = f => { try { return fs.statSync(f).isFile() && fs.statSync(f).size === 16384; } catch { return false; } };
   const env = String(process.env.GBA_BIOS || "").trim();

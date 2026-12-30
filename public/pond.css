@@ -1,0 +1,73 @@
+/* 🌊 Pond: event join page. Theme variables only (docs/UI-TOKENS.md), mobile first. */
+.pond-wrap { max-width: 980px; }
+.pond-title { font-family: var(--font-head); margin: 14px 0 2px; overflow-wrap: anywhere; }
+
+.pond-join { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.pond-qr { width: 168px; height: 168px; flex: none; border-radius: var(--radius); overflow: hidden; }
+.pond-qr svg { width: 100%; height: 100%; display: block; }
+/* QR codes must stay dark-on-light in every theme or phone cameras can't read them. */
+.pond-qr .qr-bg { fill: #fff; }
+.pond-qr .qr-fg { fill: #000; }
+.pond-join-text { flex: 1 1 220px; min-width: 0; }
+.pond-join-text h2 { margin: 0 0 4px; }
+.pond-url { margin: 6px 0 8px; overflow-wrap: anywhere; }
+.pond-url code { font-family: var(--mono); font-size: 15px; }
+
+.pond-lobby { display: flex; align-items: center; gap: 10px; }
+.pond-lobby .grow { min-width: 0; }
+.pond-lobby-game { font-weight: 600; }
+.pond-lobby .btn { flex: none; min-width: 84px; text-align: center; }
+.pond-lobby .btn[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+
+.pond-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 10px; }
+.pond-game { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--surface-2); color: var(--text); text-decoration: none; min-width: 0; }
+.pond-game:hover, .pond-game:focus-visible { border-color: var(--accent); outline: none; }
+.pond-art { aspect-ratio: 3 / 4; border-radius: var(--radius); background: var(--surface); display: grid; place-items: center; overflow: hidden; }
+.pond-art img { width: 100%; height: 100%; object-fit: cover; }
+.pond-art-sys { font-family: var(--font-head); color: var(--muted); padding: 6px; text-align: center; }
+.pond-game-name { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+
+.pond-results li { gap: 8px; }
+.pond-results .trunc { min-width: 0; }
+.pond-owner .row + .row, .pond-owner .row + p { margin-top: 10px; }
+
+/* Phones: big tap targets, QR on top. */
+@media (max-width: 560px) {
+  .pond-join { flex-direction: column; align-items: stretch; text-align: center; }
+  .pond-qr { margin: 0 auto; width: 150px; height: 150px; }
+  .pond-games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pond-lobby .btn { min-height: 44px; display: inline-grid; place-items: center; }
+}
+
+/* 📺 TV mode (?tv=1): a big code and the game names for a screen at the venue; no buttons to press. */
+body.pond-tv .topbar .btn, body.pond-tv #pond-who, body.pond-tv #pond-copy, body.pond-tv .pond-owner { display: none !important; }
+body.pond-tv .pond-wrap { max-width: 1400px; }
+body.pond-tv .pond-title { font-size: clamp(32px, 5vw, 64px); text-align: center; }
+body.pond-tv .pond-join { justify-content: center; }
+body.pond-tv .pond-qr { width: min(42vh, 420px); height: min(42vh, 420px); }
+body.pond-tv .pond-join-text h2 { font-size: clamp(24px, 3vw, 40px); }
+body.pond-tv .pond-url code { font-size: clamp(18px, 2.2vw, 30px); }
+body.pond-tv .pond-game { pointer-events: none; }
+
+/* 🏆 High score boards (scores.html) */
+.sc-list { counter-reset: none; }
+.sc-row { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto auto auto; gap: 10px; align-items: center; }
+.sc-row.sc-me { border-color: var(--accent); }
+.sc-rank { font-family: var(--mono); color: var(--muted); }
+.sc-score { font-family: var(--mono); font-weight: 700; text-align: right; }
+.sc-badge { font-size: 12px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.sc-badge.ok { color: var(--ok); border-color: var(--ok); }
+.sc-badge.unv { color: var(--muted); }
+.pond-game-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pond-scores-link { text-align: center; }
+@media (max-width: 560px) {
+  .sc-row { grid-template-columns: 2.6em minmax(0, 1fr) auto; }
+  .sc-row .sc-badge { grid-column: 2; justify-self: start; }
+  .sc-row .sc-when { display: none; }
+}
+body.pond-tv .pond-scores-link { display: none; }
+/* 🌐 Pond board: a flockmate's lobby */
+.pond-lobby.flock { box-shadow: inset 3px 0 0 var(--accent); }
+.pond-mesh-admin { margin-top: 12px; }
+.pond-mesh-admin .row { gap: 8px; flex-wrap: wrap; }

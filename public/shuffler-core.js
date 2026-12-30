@@ -5,7 +5,7 @@
 // then booted again and restored when it comes back (a few seconds instead of instant).
 (function () {
   "use strict";
-  const HEAVY = new Set(["psx", "n64", "nds", "psp", "segaSaturn", "segaCD", "jaguar", "arcade", "ndsnative"]);
+  const HEAVY = new Set(["psx", "n64", "nds", "psp", "segaSaturn", "segaCD", "jaguar", "arcade", "mame", "ndsnative"]);
   const N = () => window.RH.Input.N;
 
   // opts: { stage, games: [{ name, system, url, saveName }], cores, min, max (seconds), volume, memorySaver,
@@ -34,7 +34,7 @@
         f.addEventListener("load", async () => {
           try {
             if (mixDest) tapFrameAudio(f.contentWindow);
-            const emu = await f.contentWindow.startGame({ url: g.url, core: opts.cores?.[g.system] || g.system, name: g.saveName, volume });
+            const emu = await f.contentWindow.startGame({ url: g.url, core: opts.cores?.[g.system] || g.system, name: g.saveName, volume, bios: g.bios });
             g.emu = emu;
             resolve(emu);
           } catch (e) { reject(e); }

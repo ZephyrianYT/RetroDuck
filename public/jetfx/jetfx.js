@@ -1,4 +1,4 @@
-// Jet FX: the pixel-art jet as Retro Hub's loading screen, controller test and screensaver.
+// Jet FX: the pixel-art jet as RetroDuck's loading screen, controller test and screensaver.
 //
 // Self-contained: it only needs jet-scene.js (window.RH.JetScene, built from retro-hub-loading-screen)
 // and, when it is there, RH.Input (the hub's own controller pipeline) and RH.UI.Settings.
@@ -121,7 +121,7 @@
       <canvas class="jfx-fire" aria-hidden="true"></canvas>
       <div class="jfx-shade" aria-hidden="true"></div>
       <header class="jfx-top">
-        <div class="jfx-brand"><span class="jfx-dot"></span>Retro Hub</div>
+        <div class="jfx-brand"><span class="jfx-dot"></span>RetroDuck</div>
         <p class="jfx-hint" aria-live="off"></p>
         <span class="jfx-badge" title="Controllers connected" hidden></span>
         <button type="button" class="small jfx-pads-btn" aria-expanded="false" title="Input tester (Select / I)">🎮 Inputs</button>
@@ -298,7 +298,7 @@
             <img src="/icon.svg" alt="" width="64" height="64" class="jfx-duck${ready ? " still" : ""}" draggable="false">
             <div class="jfx-what">
               <p class="jfx-kicker">${ready ? "Ready" : esc(o.kicker || "Now loading")}</p>
-              <h2 class="jfx-title" title="${esc(o.title)}">${esc(o.title || "Retro Hub")}</h2>
+              <h2 class="jfx-title" title="${esc(o.title)}">${esc(o.title || "RetroDuck")}</h2>
               <div class="jfx-chips">${[o.console, o.modeLabel].filter(Boolean).map(c => `<span>${esc(c)}</span>`).join("")}</div>
             </div>
           </div>
@@ -353,10 +353,10 @@
         let cal = {}; try { cal = JSON.parse(localStorage.getItem("rh-calibration") || "{}") || {}; } catch {}
         drawer.innerHTML = `<div class="jfx-dh"><b>Input tester</b><span class="grow"></span>
             <button type="button" class="small" data-act="calib" title="Measure lag and stick deadzones">Calibrate</button>
-            <button type="button" class="small" data-act="learn" title="Learn a layout for guitars, drums and odd controllers">Learn layout</button></div>` +
+            <button type="button" class="small" data-act="learn" title="Learn a layout for guitars, drums, dance mats and odd controllers">Learn layout</button></div>` +
           (list.length ? list.map((g, order) => `<div class="jfx-pad" data-gp="${g.index}">
             <div class="jfx-ph"><b>Controller ${order + 1}</b><span class="trunc" title="${esc(g.id)}">${esc(g.id.replace(/\s*\(.*?\)\s*/g, " ").trim() || g.id)}</span>
-              ${maps[g.id] ? '<span class="jfx-tag">learned layout</span>' : g.mapping === "standard" ? '<span class="jfx-tag ok">standard</span>' : '<span class="jfx-tag warn" title="The browser does not know this layout: use Learn layout">non-standard</span>'}
+              ${maps[g.id] ? `<span class="jfx-tag">${({ guitar: "guitar", drums: "drum kit", dance: "dance mat" })[maps[g.id].kind] || "learned"} layout</span>` : g.mapping === "standard" ? '<span class="jfx-tag ok">standard</span>' : '<span class="jfx-tag warn" title="The browser does not know this layout: use Learn layout">non-standard</span>'}
               ${cal[g.id] ? '<span class="jfx-tag">calibrated</span>' : ""}</div>
             <div class="jfx-sticks">${[0, 2].filter(i => g.axes.length > i + 1).map(i => `<span class="jfx-stick" data-ax="${i}"><i></i></span>`).join("")}
               <div class="jfx-raw">${g.buttons.map((_, i) => `<i data-b="${i}">${i}</i>`).join("")}</div></div>

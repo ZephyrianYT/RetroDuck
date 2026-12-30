@@ -1,6 +1,6 @@
 // 🌐 Online services: which emulators are set up for their game-online service (Pretendo, RPCN, Insignia...).
 // Owner on the hub's own PC only (the server answers 403 to anyone else, and the button stays hidden).
-// Retro Hub's own play works for every console without any of this; these are the games' OWN online modes.
+// RetroDuck's own play works for every console without any of this; these are the games' OWN online modes.
 // Cemu also gets buttons: copy files to where Cemu reads them, import own files, pick the network service.
 (function () {
   "use strict";
@@ -10,7 +10,7 @@
   const STATE = {
     ready: ["✅", "Ready", "ok"], partial: ["🟡", "Almost", "mid"], limited: ["⚠️", "Limited until set up", "bad"],
     builtin: ["✅", "Built in, nothing to set up", "ok"], guide: ["📘", "Set up in the emulator (can't be checked)", "mid"],
-    none: ["➖", "No online service: Retro Hub play only", "muted"], missing: ["⬜", "Not installed", "muted"], unknown: ["❔", "Couldn't check", "mid"],
+    none: ["➖", "No online service: RetroDuck play only", "muted"], missing: ["⬜", "Not installed", "muted"], unknown: ["❔", "Couldn't check", "mid"],
   };
   let data = null, busy = false;
 
@@ -67,13 +67,14 @@
       <label class="small">Host code to join <span class="muted">(leave empty to host)</span><input type="text" class="ol-hostcode" maxlength="8" placeholder="e.g. 1a2b3c4d" spellcheck="false"></label>
       <label class="small">Highest ping in ms <span class="muted">(sets the pad buffer)</span><input type="number" class="ol-ping" min="0" max="600" placeholder="e.g. 60"></label>
       <button type="button" class="small primary" data-dolphin="netplay">Open Dolphin for GBA netplay</button>
-      <p class="muted small">Opens Dolphin with 4 GBA ports, your GBA BIOS (Retro Hub's bios folder), Hide Remote GBAs and traversal (no port forwarding), in its own settings folder. Then Tools → Start NetPlay → Host, or Connect with the code.</p>
+      <p class="muted small">Opens Dolphin with 4 GBA ports, your GBA BIOS (RetroDuck's bios folder), Hide Remote GBAs and traversal (no port forwarding), in its own settings folder. Then Tools → Start NetPlay → Host, or Connect with the code.</p>
     </div>`;
   }
   function cemuTools(e) {
     const c = e.cemu || {};
     return `<div class="ol-tools">
       ${c.stray?.length ? `<button type="button" class="primary small" data-cemu="move">📂 Copy them to where Cemu reads</button>` : ""}
+      <button type="button" class="small primary" data-cemu="wizard" title="Pick your Wii U files, choose the server, save and open Cemu">🧭 Guided setup…</button>
       <button type="button" class="small" data-cemu="import">📥 Import my files…</button>
       <button type="button" class="small" data-cemu="pretendo"${c.service === "Pretendo" && c.online && !c.proxy ? " disabled" : ""}>🌐 Use Pretendo</button>
       <button type="button" class="small" data-cemu="own">🖥️ My own server…</button>
@@ -89,7 +90,7 @@
           <input type="text" class="ol-proxy" placeholder="http://192.168.1.20:8080" value="${esc(c.proxy || "")}" spellcheck="false"></label>
         <button type="button" class="small primary" data-cemu="own-go">Use my server</button>
       </div>
-      <p class="muted small">Close Cemu first: it rewrites its settings when it exits. Anything replaced is backed up in Retro Hub's backup folder.</p>
+      <p class="muted small">Close Cemu first: it rewrites its settings when it exits. Anything replaced is backed up in RetroDuck's backup folder.</p>
     </div>`;
   }
 
@@ -98,8 +99,8 @@
     if (!data) { list.innerHTML = `<p class="muted">Couldn't check the emulators.</p>`; return; }
     const lim = limitedRows();
     $("online-summary").innerHTML = lim.length
-      ? `⚠️ <b>Limited use until set up:</b> ${lim.map(e => esc(`${e.consoles} (${e.service})`)).join(", ")}. The games' own online modes won't connect yet. <b>Retro Hub co-op still works for every console.</b>`
-      : `✅ Every installed emulator that Retro Hub can check is set up. Retro Hub co-op works for every console.`;
+      ? `⚠️ <b>Limited use until set up:</b> ${lim.map(e => esc(`${e.consoles} (${e.service})`)).join(", ")}. The games' own online modes won't connect yet. <b>RetroDuck co-op still works for every console.</b>`
+      : `✅ Every installed emulator that RetroDuck can check is set up. RetroDuck co-op works for every console.`;
     const order = ["limited", "partial", "unknown", "guide", "ready", "builtin", "none", "missing"];
     const rows = [...data.emulators].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state));
     list.innerHTML = `<article class="ol-card ol-ok"><header><b>${esc(data.hub.label)}</b><span class="muted small">${esc(data.hub.consoles)}</span><span class="spacer"></span>
@@ -142,7 +143,8 @@
     if (a === "move") {
       if (!confirm("Copy otp.bin, seeprom.bin, network_services.xml and the Wii U accounts from Cemu's program folder to the folder Cemu reads? An account with the same number there is replaced (backed up first).")) return;
       cemuAction({ action: "import", from: "" }, copiedMsg);
-    } else if (a === "import") { box.querySelector(".ol-import").hidden = false; box.querySelector(".ol-from").focus(); }
+    } else if (a === "wizard") { window.RH.WiiuWizard?.open(); }
+    else if (a === "import") { box.querySelector(".ol-import").hidden = false; box.querySelector(".ol-from").focus(); }
     else if (a === "import-go") {
       const from = box.querySelector(".ol-from").value.trim();
       if (!from) return toast("Type the folder that has your otp.bin and seeprom.bin.", { kind: "bad" });
@@ -182,7 +184,7 @@
     const lim = limitedRows(), sig = lim.map(e => e.id).sort().join(",");
     if (lim.length && Settings.get("onlineNoted") !== sig) {
       Settings.set("onlineNoted", sig);
-      toast(`Online for ${lim.map(e => e.consoles).join(", ")} is limited until it's set up. Retro Hub co-op works for every console.`,
+      toast(`Online for ${lim.map(e => e.consoles).join(", ")} is limited until it's set up. RetroDuck co-op works for every console.`,
         { ms: 10000, action: { label: "See how", run: () => open() } });
     }
   }

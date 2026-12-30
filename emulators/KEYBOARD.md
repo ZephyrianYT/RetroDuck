@@ -1,5 +1,12 @@
 # Keyboard mode: guest key layout
 
+> **Web page lobbies** (📡 Host a lobby on the Flash, Phone games, ScummVM and PC pages) use their own layout,
+> the same for every guest: D-pad and left stick = arrow keys, A = X, B = Z, Y = C, X (top) = Space, Start = Enter,
+> Select = Left Shift, L/R = Q/W, L2/R2 = A/S, L3/R3 = 1/2, right stick = I J K L. Keys go only to a browser
+> (Chrome, Edge, Firefox, Brave, Opera, Vivaldi) whose tab title shows this lobby's random key (🔑 + 10 letters/digits).
+> The lobby tells only the hub's own game pages (same-site browser channel) and they add it to their title, so no other
+> site, the sign-in page or the OBS overlay ever gets guests' keys.
+
 When neither virtual-gamepad option is installed (vgamepad + ViGEmBus on Windows), Retro Hub falls back to
 **keyboard mode**, which needs no installs. Each guest seat gets its own keys, pressed with Windows' own
 `SendInput`. Bind these keys **once** in each emulator's controller settings for ports 2, 3 and 4.

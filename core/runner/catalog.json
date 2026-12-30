@@ -1,5 +1,5 @@
 {
-  "_comment": "Built-in native systems and emulators. product: the exe's Windows ProductName must contain one of these (when it has one), and an exe with that ProductName is found in any emulators/ subfolder whatever its file name. Read by apps.py (launches them) and server.mjs (library detection). Add your own in emulators/apps.json with `python apps.py`, not here. {game} in args is replaced by the game's full path. link.args: extra arguments for a network link-cable session ({link_host} {link_port} {link_players} {link_role}); VBA-M reads NAME=VALUE arguments as settings (Options > Link > Start Network Link then uses them).",
+  "_comment": "Built-in native systems and emulators. product: the exe's Windows ProductName must contain one of these (when it has one), and an exe with that ProductName is found in any emulators/ subfolder whatever its file name. Read by apps.py (launches them) and server.mjs (library detection). Add your own in emulators/apps.json with `python apps.py`, not here. {game} in args is replaced by the game's full path. link.args: extra arguments for a network link-cable session ({link_host} {link_port} {link_players} {link_role}); VBA-M reads NAME=VALUE arguments as settings (Options > Link > Start Network Link then uses them). core: a RetroArch core (\"fuse\" = cores/fuse_libretro.dll); {core} in args is its path. RetroArch itself is found by apps.py find_retroarch() (apps.json, RETROARCH_DIR, emulators/retroarch, Steam libraries, standard folders). os: the systems an emulator exists for (windows / linux / mac); no os = all three. One list for every system: Check for Emus says Found wherever it is installed (.exe, Mac .app, Flatpak, AppImage, EmuDeck).",
   "systems": {
     "ps2": {
       "label": "PlayStation 2",
@@ -60,6 +60,43 @@
       "emulators": [
         "rpcs3"
       ]
+    },
+    "ps4": {
+      "label": "PlayStation 4",
+      "ext": [],
+      "dirs": [
+        "ps4",
+        "playstation4"
+      ],
+      "emulators": [
+        "shadps4"
+      ]
+    },
+    "psvita": {
+      "label": "PlayStation Vita",
+      "ext": [],
+      "dirs": [
+        "psvita",
+        "vita",
+        "psv"
+      ],
+      "emulators": [
+        "vita3k"
+      ]
+    },
+    "ngage": {
+      "label": "N-Gage",
+      "ext": [
+        "zip"
+      ],
+      "dirs": [
+        "ngage",
+        "n-gage"
+      ],
+      "emulators": [
+        "eka2l1"
+      ],
+      "folderOnly": true
     },
     "xbox360": {
       "label": "Xbox 360",
@@ -233,6 +270,432 @@
       "emulators": [
         "project64"
       ]
+    },
+    "android": {
+      "label": "Android (APK)",
+      "ext": [
+        "apk",
+        "apks",
+        "xapk"
+      ],
+      "dirs": [
+        "android",
+        "apk",
+        "apks",
+        "xapk"
+      ],
+      "emulators": [
+        "android"
+      ]
+    },
+    "naomi": {
+      "label": "Arcade: NAOMI / Atomiswave (Flycast)",
+      "ext": [
+        "zip",
+        "7z"
+      ],
+      "dirs": [
+        "naomi",
+        "naomi2",
+        "naomigd",
+        "atomiswave",
+        "awave"
+      ],
+      "emulators": [
+        "flycast"
+      ]
+    },
+    "teknoparrot": {
+      "label": "Arcade PC (TeknoParrot)",
+      "ext": [
+        "xml"
+      ],
+      "dirs": [
+        "teknoparrot",
+        "userprofiles"
+      ],
+      "emulators": [
+        "teknoparrot"
+      ]
+    },
+    "zxspectrum": {
+      "label": "ZX Spectrum (RetroArch)",
+      "ext": [
+        "tzx",
+        "tap",
+        "z80",
+        "rzx",
+        "scl",
+        "trd",
+        "dsk",
+        "dck",
+        "sna",
+        "szx",
+        "zip"
+      ],
+      "dirs": [
+        "zxspectrum",
+        "zx",
+        "spectrum"
+      ],
+      "emulators": [
+        "ra_fuse"
+      ],
+      "folderOnly": true
+    },
+    "amiga": {
+      "label": "Commodore Amiga (RetroArch)",
+      "ext": [
+        "adf",
+        "adz",
+        "dms",
+        "fdi",
+        "ipf",
+        "hdf",
+        "hdz",
+        "lha",
+        "cue",
+        "ccd",
+        "chd",
+        "m3u",
+        "uae",
+        "zip",
+        "7z"
+      ],
+      "dirs": [
+        "amiga",
+        "cd32"
+      ],
+      "emulators": [
+        "ra_puae"
+      ],
+      "folderOnly": true
+    },
+    "dos": {
+      "label": "DOS (RetroArch)",
+      "ext": [
+        "zip",
+        "dosz",
+        "exe",
+        "com",
+        "bat",
+        "iso",
+        "chd",
+        "cue",
+        "img",
+        "ima",
+        "vhd",
+        "m3u",
+        "conf"
+      ],
+      "dirs": [
+        "dos",
+        "msdos",
+        "dosbox"
+      ],
+      "emulators": [
+        "ra_dosbox_pure"
+      ],
+      "folderOnly": true
+    },
+    "wasm4": {
+      "label": "WASM-4 (RetroArch)",
+      "ext": [
+        "wasm"
+      ],
+      "dirs": [
+        "wasm4",
+        "wasm-4"
+      ],
+      "emulators": [
+        "ra_wasm4"
+      ],
+      "folderOnly": true
+    },
+    "msx": {
+      "label": "MSX (RetroArch)",
+      "ext": [
+        "rom",
+        "ri",
+        "mx1",
+        "mx2",
+        "dsk",
+        "cas",
+        "m3u"
+      ],
+      "dirs": [
+        "msx",
+        "msx2"
+      ],
+      "emulators": [
+        "ra_bluemsx"
+      ],
+      "folderOnly": true
+    },
+    "vectrex": {
+      "label": "Vectrex (RetroArch)",
+      "ext": [
+        "vec",
+        "bin"
+      ],
+      "dirs": [
+        "vectrex"
+      ],
+      "emulators": [
+        "ra_vecx"
+      ],
+      "folderOnly": true
+    },
+    "atari5200": {
+      "label": "Atari 5200 (RetroArch)",
+      "ext": [
+        "a52",
+        "bin"
+      ],
+      "dirs": [
+        "atari5200",
+        "5200"
+      ],
+      "emulators": [
+        "ra_a5200"
+      ],
+      "folderOnly": true
+    },
+    "supervision": {
+      "label": "Watara Supervision (RetroArch)",
+      "ext": [
+        "sv",
+        "bin"
+      ],
+      "dirs": [
+        "supervision",
+        "watara"
+      ],
+      "emulators": [
+        "ra_potator"
+      ],
+      "folderOnly": true
+    },
+    "pc98": {
+      "label": "NEC PC-98 (RetroArch)",
+      "ext": [
+        "d98",
+        "98d",
+        "dcp",
+        "fdi",
+        "fdd",
+        "nfd",
+        "hdm",
+        "hdi",
+        "thd",
+        "nhd",
+        "hdd",
+        "hdn",
+        "cue",
+        "ccd",
+        "iso",
+        "m3u",
+        "xdf",
+        "d88",
+        "88d"
+      ],
+      "dirs": [
+        "pc98",
+        "pc-98"
+      ],
+      "emulators": [
+        "ra_np2kai"
+      ],
+      "folderOnly": true
+    },
+    "x68000": {
+      "label": "Sharp X68000 (RetroArch)",
+      "ext": [
+        "dim",
+        "img",
+        "d88",
+        "88d",
+        "hdm",
+        "dup",
+        "2hd",
+        "xdf",
+        "hdf",
+        "cmd",
+        "m3u",
+        "zip"
+      ],
+      "dirs": [
+        "x68000",
+        "x68k"
+      ],
+      "emulators": [
+        "ra_px68k"
+      ],
+      "folderOnly": true
+    },
+    "pokemini": {
+      "label": "Pokémon Mini (RetroArch)",
+      "ext": [
+        "min"
+      ],
+      "dirs": [
+        "pokemini",
+        "pokemonmini"
+      ],
+      "emulators": [
+        "ra_pokemini"
+      ],
+      "folderOnly": true
+    },
+    "pcfx": {
+      "label": "NEC PC-FX (RetroArch)",
+      "ext": [
+        "cue",
+        "ccd",
+        "toc",
+        "chd"
+      ],
+      "dirs": [
+        "pcfx",
+        "pc-fx"
+      ],
+      "emulators": [
+        "ra_mednafen_pcfx"
+      ],
+      "folderOnly": true
+    },
+    "cdi": {
+      "label": "Philips CD-i (RetroArch)",
+      "ext": [
+        "chd",
+        "iso",
+        "cue"
+      ],
+      "dirs": [
+        "cdi",
+        "cd-i"
+      ],
+      "emulators": [
+        "ra_same_cdi"
+      ],
+      "folderOnly": true
+    },
+    "tic80": {
+      "label": "TIC-80 (RetroArch)",
+      "ext": [
+        "tic"
+      ],
+      "dirs": [
+        "tic80",
+        "tic-80"
+      ],
+      "emulators": [
+        "ra_tic80"
+      ],
+      "folderOnly": true
+    },
+    "webpage": {
+      "label": "Web page (Flash, phone, ScummVM, PC)",
+      "ext": [],
+      "dirs": [],
+      "emulators": [],
+      "folderOnly": true
+    },
+    "palm": {
+      "label": "Palm OS (RetroArch)",
+      "ext": [
+        "prc",
+        "pqa",
+        "pdb",
+        "img",
+        "zip"
+      ],
+      "dirs": [
+        "palm",
+        "palmos",
+        "palm-os"
+      ],
+      "emulators": [
+        "ra_mu"
+      ],
+      "folderOnly": true
+    },
+    "model3": {
+      "label": "Arcade: Sega Model 3 (Supermodel)",
+      "ext": [
+        "zip"
+      ],
+      "dirs": [
+        "model3",
+        "supermodel"
+      ],
+      "emulators": [
+        "supermodel"
+      ],
+      "folderOnly": true
+    },
+    "symbian": {
+      "label": "Symbian S60v3 / N-Gage 2.0 (EKA2L1)",
+      "ext": [
+        "sis",
+        "sisx"
+      ],
+      "dirs": [
+        "symbian",
+        "s60",
+        "s60v3",
+        "ngage2"
+      ],
+      "emulators": [
+        "eka2l1sis"
+      ]
+    },
+    "ios": {
+      "label": "iPhone OS (touchHLE)",
+      "ext": [
+        "ipa"
+      ],
+      "dirs": [
+        "ios",
+        "iphone",
+        "iphoneos",
+        "touchhle"
+      ],
+      "emulators": [
+        "touchhle"
+      ]
+    },
+    "triforce": {
+      "label": "Arcade: Triforce (Dolphin)",
+      "ext": [
+        "iso",
+        "gcm",
+        "rvz",
+        "ciso"
+      ],
+      "dirs": [
+        "triforce",
+        "tri-force"
+      ],
+      "emulators": [
+        "dolphintri"
+      ],
+      "folderOnly": true
+    },
+    "ouya": {
+      "label": "OUYA (Android)",
+      "ext": [
+        "apk",
+        "apks",
+        "xapk"
+      ],
+      "dirs": [
+        "ouya"
+      ],
+      "emulators": [
+        "ouya"
+      ],
+      "folderOnly": true
     }
   },
   "emulators": {
@@ -282,16 +745,96 @@
         "{game}"
       ]
     },
+    "shadps4": {
+      "label": "shadPS4",
+      "folders": [
+        "ps4/shadps4",
+        "shadps4",
+        "ps4"
+      ],
+      "win": [
+        "shadPS4.exe"
+      ],
+      "nix": [
+        "shadps4",
+        "Shadps4-sdl.AppImage"
+      ],
+      "versions_json": [
+        "launcher/versions.json",
+        "Emulator/launcher/versions.json"
+      ],
+      "workdir_near": [
+        "shadPS4QtLauncher.exe",
+        "shadPS4QtLauncher"
+      ],
+      "args": [
+        "-g",
+        "{game}"
+      ]
+    },
+    "vita3k": {
+      "label": "Vita3K",
+      "folders": [
+        "vita3k",
+        "psvita"
+      ],
+      "product": [
+        "vita3k"
+      ],
+      "win": [
+        "Vita3K.exe"
+      ],
+      "nix": [
+        "Vita3K",
+        "Vita3K-x86_64.AppImage"
+      ],
+      "args": [
+        "{game}"
+      ]
+    },
+    "eka2l1": {
+      "label": "EKA2L1",
+      "folders": [
+        "ngage",
+        "eka2l1"
+      ],
+      "win": [
+        "eka2l1_qt.exe"
+      ],
+      "nix": [
+        "eka2l1_qt",
+        "EKA2L1-x86_64.AppImage"
+      ],
+      "args": [
+        "--mount",
+        "{game}",
+        "--runng"
+      ]
+    },
     "xenia": {
       "label": "Xenia",
+      "os": ["windows"],
       "win": [
         "xenia_canary.exe",
-        "xenia.exe"
+        "xenia.exe",
+        "xenia_canary_netplay.exe"
       ],
       "nix": [],
       "args": [
         "{game}"
-      ]
+      ],
+      "link": {
+        "_comment": "System Link rooms (core/net/syslink.mjs) run the Xenia Canary netplay build; core/runner/adapters/xenia.py adds --network_mode=1 --network_interface={GUID}.",
+        "win": [
+          "xenia_canary_netplay.exe"
+        ],
+        "folders": [
+          "xenia-netplay",
+          "xenia_netplay",
+          "xenia"
+        ],
+        "args": []
+      }
     },
     "cemu": {
       "label": "Cemu",
@@ -480,6 +1023,7 @@
     },
     "project64": {
       "label": "Project64",
+      "os": ["windows"],
       "folders": [
         "project64",
         "pj64"
@@ -494,6 +1038,433 @@
       "args": [
         "{game}"
       ]
+    },
+    "android": {
+      "label": "Android (adb)",
+      "kind": "android",
+      "_comment": "Not one program: apps.py (core/runner/android.py) installs the game with adb on a running Android emulator or phone, starts it, and shows it in scrcpy when that is in emulators/scrcpy/. players = Android emulators it can start when no device is connected (looked for in emulators/android/, then at paths under Program Files). ports = where those emulators listen for adb.",
+      "folders": [
+        "android"
+      ],
+      "players": [
+        "MuMuPlayer.exe",
+        "MuMuNxMain.exe",
+        "HD-Player.exe",
+        "dnplayer.exe",
+        "Nox.exe",
+        "MEmu.exe"
+      ],
+      "players_nix": [],
+      "paths": [
+        "Netease/MuMuPlayer-12.0/shell/MuMuPlayer.exe",
+        "Netease/MuMu Player 12/shell/MuMuPlayer.exe",
+        "Netease/MuMuPlayer/nx_main/MuMuNxMain.exe",
+        "BlueStacks_nxt/HD-Player.exe",
+        "LDPlayer/LDPlayer9/dnplayer.exe",
+        "Nox/bin/Nox.exe",
+        "Microvirt/MEmu/MEmu.exe"
+      ],
+      "ports": [
+        16384,
+        7555,
+        5555,
+        5557,
+        62001,
+        21503
+      ]
+    },
+    "teknoparrot": {
+      "label": "TeknoParrot",
+      "os": ["windows"],
+      "_comment": "Games are TeknoParrot's own game profiles (UserProfiles/<Game>.xml, made when you set a game up in TeknoParrot); TeknoParrotUi.exe starts the one named in --profile. near_game: folders (relative to the game file's folder) also searched for the exe, so a TeknoParrot folder kept anywhere works when its UserProfiles folder is the library folder.",
+      "folders": [
+        "teknoparrot"
+      ],
+      "win": [
+        "TeknoParrotUi.exe"
+      ],
+      "nix": [],
+      "near_game": [
+        ".."
+      ],
+      "args": [
+        "--profile={game_file}"
+      ]
+    },
+    "ra_fuse": {
+      "label": "RetroArch (fuse)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "fuse",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_puae": {
+      "label": "RetroArch (puae)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "puae",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_dosbox_pure": {
+      "label": "RetroArch (dosbox_pure)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "dosbox_pure",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_wasm4": {
+      "label": "RetroArch (wasm4)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "wasm4",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_bluemsx": {
+      "label": "RetroArch (bluemsx)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "bluemsx",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_vecx": {
+      "label": "RetroArch (vecx)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "vecx",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_a5200": {
+      "label": "RetroArch (a5200)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "a5200",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_potator": {
+      "label": "RetroArch (potator)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "potator",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_np2kai": {
+      "label": "RetroArch (np2kai)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "np2kai",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_px68k": {
+      "label": "RetroArch (px68k)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "px68k",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_pokemini": {
+      "label": "RetroArch (pokemini)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "pokemini",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_mednafen_pcfx": {
+      "label": "RetroArch (mednafen_pcfx)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "mednafen_pcfx",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_same_cdi": {
+      "label": "RetroArch (same_cdi)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "same_cdi",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_tic80": {
+      "label": "RetroArch (tic80)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "tic80",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "ra_mu": {
+      "label": "RetroArch (mu)",
+      "win": [
+        "retroarch.exe"
+      ],
+      "nix": [
+        "retroarch"
+      ],
+      "folders": [
+        "retroarch"
+      ],
+      "core": "mu",
+      "args": [
+        "-L",
+        "{core}",
+        "{game}"
+      ]
+    },
+    "supermodel": {
+      "label": "Supermodel",
+      "folders": [
+        "supermodel"
+      ],
+      "win": [
+        "Supermodel.exe"
+      ],
+      "nix": [
+        "supermodel"
+      ],
+      "args": [
+        "{game}",
+        "-window",
+        "-input-system=sdlgamepad"
+      ]
+    },
+    "eka2l1sis": {
+      "label": "EKA2L1 (install .sis)",
+      "folders": [
+        "ngage",
+        "eka2l1"
+      ],
+      "win": [
+        "eka2l1_qt.exe"
+      ],
+      "nix": [
+        "eka2l1_qt",
+        "EKA2L1-x86_64.AppImage"
+      ],
+      "args": [
+        "--install",
+        "{game}"
+      ],
+      "adapter": "generic"
+    },
+    "touchhle": {
+      "label": "touchHLE",
+      "os": ["windows", "mac"],
+      "folders": [
+        "touchhle"
+      ],
+      "win": [
+        "touchHLE.exe"
+      ],
+      "nix": [
+        "touchHLE"
+      ],
+      "args": [
+        "{game}"
+      ]
+    },
+    "dolphintri": {
+      "label": "Dolphin (Triforce)",
+      "win": [
+        "dolphin.exe"
+      ],
+      "nix": [
+        "dolphin-emu"
+      ],
+      "args": [
+        "-b",
+        "-e",
+        "{game}"
+      ],
+      "adapter": "dolphin",
+      "triforce": true,
+      "folders": [
+        "dolphin"
+      ]
+    },
+    "ouya": {
+      "label": "Android (adb) + OUYA Framework",
+      "kind": "android",
+      "folders": [
+        "android"
+      ],
+      "players": [
+        "MuMuPlayer.exe",
+        "MuMuNxMain.exe",
+        "HD-Player.exe",
+        "dnplayer.exe",
+        "Nox.exe",
+        "MEmu.exe"
+      ],
+      "players_nix": [],
+      "paths": [
+        "Netease/MuMuPlayer-12.0/shell/MuMuPlayer.exe",
+        "Netease/MuMu Player 12/shell/MuMuPlayer.exe",
+        "Netease/MuMuPlayer/nx_main/MuMuNxMain.exe",
+        "BlueStacks_nxt/HD-Player.exe",
+        "LDPlayer/LDPlayer9/dnplayer.exe",
+        "Nox/bin/Nox.exe",
+        "Microvirt/MEmu/MEmu.exe"
+      ],
+      "ports": [
+        16384,
+        7555,
+        5555,
+        5557,
+        62001,
+        21503
+      ],
+      "ouya": true
     }
   }
 }

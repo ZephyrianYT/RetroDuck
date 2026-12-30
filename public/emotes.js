@@ -2,7 +2,7 @@
 // every screen; the hub only ever relays the text. Pictures live in public/emotes/<code>.png (128x128, transparent).
 (function () {
   "use strict";
-  // "classic" = simple expression set drawn in Figma (file "Retro Hub Duck Emotes"; source in
+  // "classic" = simple expression set drawn in Figma (file "RetroDuck Duck Emotes"; source in
   // Tools/retro-hub/duck_emotes_svg.mjs); "duck" = the Durag Duck sticker sheets.
   const GROUPS = { classic: "Classic", duck: "Durag Duck" };
   const LIST = [

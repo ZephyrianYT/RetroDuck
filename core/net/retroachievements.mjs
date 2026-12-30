@@ -56,7 +56,7 @@ export async function createRetroAchievements({ cacheDir, log = console }) {
       if (!Array.isArray(games)) throw new Error("Unexpected answer from RetroAchievements.");
       const slim = games.map(g => ({ ID: g.ID, Title: g.Title, ImageIcon: g.ImageIcon, NumAchievements: g.NumAchievements, Points: g.Points,
         Hashes: (g.Hashes || []).map(h => String(h).toLowerCase()) }));
-      try { fs.writeFileSync(file + ".tmp", JSON.stringify(slim)); fs.renameSync(file + ".tmp", file); } catch {}
+      try { const tmp = `${file}.${process.pid}.tmp`; fs.writeFileSync(tmp, JSON.stringify(slim)); fs.renameSync(tmp, file); } catch {}
       const done = index(slim, Date.now()); lists.set(cid, done); return done;
     }).catch(err => { lists.delete(cid); throw err; });
     lists.set(cid, { ...(e || {}), pending });
@@ -124,7 +124,7 @@ export async function createRetroAchievements({ cacheDir, log = console }) {
   const slimGame = (g, by) => g ? { id: g.ID, title: g.Title, icon: g.ImageIcon, achievements: g.NumAchievements, points: g.Points, matchedBy: by } : null;
 
   // GET /api/ra/... (session already checked by the caller). libFile(path) -> { file, system, ext } for owner library games.
-  async function handle(req, res, urlPath, session, { json, libFile, sendFile }) {
+  async function handle(req, res, urlPath, session, { json, libFile, sendFile, raOf = id => id }) {
     const q = new URL(req.url, "http://x").searchParams;
     if (urlPath.startsWith("/api/ra/media/")) {     // badges and game icons, cached forever (their names are content ids)
       const rel = urlPath.slice("/api/ra/media/".length);
@@ -136,7 +136,7 @@ export async function createRetroAchievements({ cacheDir, log = console }) {
           if (!r.ok || !/^image\//.test(r.headers.get("content-type") || "")) { res.writeHead(404); return res.end(); }
           const buf = Buffer.from(await r.arrayBuffer());
           if (buf.length > 512 * 1024) { res.writeHead(404); return res.end(); }
-          fs.writeFileSync(f + ".tmp", buf); fs.renameSync(f + ".tmp", f);
+          const tmp = `${f}.${process.pid}.tmp`; fs.writeFileSync(tmp, buf); fs.renameSync(tmp, f);
         } catch { res.writeHead(502); return res.end(); }
       }
       return sendFile(req, res, f, "private, max-age=604800");
@@ -152,12 +152,14 @@ export async function createRetroAchievements({ cacheDir, log = console }) {
       }
       if (urlPath === "/api/ra/lookup") {
         // Which RetroAchievements game is this? By hash (library path, or md5 from the page), else by title.
-        let system = String(q.get("system") || ""), ext = String(q.get("ext") || "").toLowerCase(), md5 = String(q.get("md5") || "").toLowerCase();
-        const name = String(q.get("name") || "").slice(0, 120);
+        let system = raOf(String(q.get("system") || "")), ext = String(q.get("ext") || "").toLowerCase(), md5 = String(q.get("md5") || "").toLowerCase();
+        let name = String(q.get("name") || "").slice(0, 120);
         if (q.get("path")) {
           const lf = libFile(q.get("path"), session);
           if (!lf) return json(res, 404, { error: "That game isn't in the library." });
           system = lf.system; ext = lf.ext;
+          // Library games are also title-matched by their file name (disc games can't be hashed here).
+          if (!name) name = path.basename(lf.file).replace(/\.[^.]+$/, "").slice(0, 120);
           md5 = hashFile(lf.file, system, ext) || "";
         }
         const cid = RAH.consoleId(system, ext);
@@ -165,9 +167,25 @@ export async function createRetroAchievements({ cacheDir, log = console }) {
         const list = await gameList(cid, creds);
         if (/^[0-9a-f]{32}$/.test(md5) && list.byHash.has(md5)) return json(res, 200, { game: slimGame(list.byHash.get(md5), "hash"), md5 });
         const byName = name ? list.byTitle.get(RAH.normTitle(name)) : null;
-        if (byName) return json(res, 200, { game: slimGame(byName, "title"), md5: md5 || null });
-        return json(res, 200, { game: null, md5: md5 || null,
-          reason: md5 ? "This exact ROM isn't one RetroAchievements supports (different dump or region)." : "No RetroAchievements set found for this game." });
+        // A hash the hub could work out that RetroAchievements doesn't list = not a recognised dump of that game
+        // (patched / translated / hacked, a bad or overdumped ROM, another revision, or a leftover header).
+        // The emulator won't load the set for it, so the 🏆 panel says so and lists the dumps RA does accept.
+        const hashed = /^[0-9a-f]{32}$/.test(md5);
+        const hint = /\((hack|translated|beta|proto)[^)]*\)|\[(h|t[+-]?|b|o|a|f|p)\d*[^\]]*\]|\bpatched\b/i.test(name + " " + String(q.get("path") || "")) ? "patched" : "";
+        if (byName) return json(res, 200, { game: slimGame(byName, "title"), md5: md5 || null, hashMismatch: hashed, hint,
+          supportedFiles: hashed ? (byName.Hashes || []).length : undefined });
+        return json(res, 200, { game: null, md5: md5 || null, hashMismatch: hashed, hint,
+          reason: hashed ? "This exact ROM isn't one RetroAchievements recognises (a patched or bad dump, another revision or region), and no set matches its title." : "No RetroAchievements set found for this game." });
+      }
+      if (urlPath === "/api/ra/hashes") {
+        // The ROM files RetroAchievements accepts for a game (name, MD5, labels such as nointro / redump, patch link).
+        const id = Number(q.get("game"));
+        if (!Number.isInteger(id) || id <= 0) return json(res, 400, { error: "Bad game id" });
+        const r = await call("API_GetGameHashes.php", { i: id }, creds);
+        const https = u => { try { const x = new URL(String(u)); return x.protocol === "https:" ? x.href : ""; } catch { return ""; } };
+        return json(res, 200, { hashes: (Array.isArray(r?.Results) ? r.Results : []).slice(0, 100).map(h => ({
+          name: String(h.Name || "").slice(0, 200), md5: String(h.MD5 || "").toLowerCase().slice(0, 32),
+          labels: (Array.isArray(h.Labels) ? h.Labels : []).map(String).slice(0, 6), patch: https(h.PatchUrl) })) });
       }
       if (urlPath === "/api/ra/progress") {
         const id = Number(q.get("game"));
@@ -185,5 +203,13 @@ export async function createRetroAchievements({ cacheDir, log = console }) {
     }
     return json(res, 404, { error: "Not found" });
   }
-  return { handle, hashFile };
+  // "Refresh RetroAchievements lists" (owner): forget every cached per-console game list, in memory and on disk.
+  // Badge images stay (their names never change). The next lookup per console fetches its list again.
+  function clearLists() {
+    lists.clear(); hashCache.clear();
+    let removed = 0;
+    for (const f of fs.readdirSync(dir)) if (/^games-\d+\.json(\.tmp)?$/.test(f)) { try { fs.unlinkSync(path.join(dir, f)); removed++; } catch {} }
+    return removed;
+  }
+  return { handle, hashFile, clearLists };
 }

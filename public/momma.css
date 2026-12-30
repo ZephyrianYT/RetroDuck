@@ -1,0 +1,25 @@
+/* 🦆 MommaDock board (momma.html). Tokens only (docs/UI-TOKENS.md), so every theme styles it. */
+.momma-wrap { max-width: 1200px; }
+.momma-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.momma-duck { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); padding: 12px;
+  display: flex; flex-direction: column; gap: 6px; min-width: 0; border-left: 4px solid var(--line); }
+.momma-duck.is-up { border-left-color: var(--ok); }
+.momma-duck.is-down { border-left-color: var(--bad); background: var(--bad-t); }
+.momma-duck.is-stopped { opacity: .7; }
+.momma-head { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.momma-name { font-family: var(--font-head); font-size: 1.05rem; flex: 1 1 8em; min-width: 0; }
+.momma-state { font-family: var(--mono); font-size: .8rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
+.momma-state.st-up { color: var(--ok); border-color: var(--ok); }
+.momma-state.st-down { color: var(--bad); border-color: var(--bad); }
+.momma-facts { font-family: var(--mono); overflow-wrap: anywhere; }
+.momma-play { font-weight: 600; }
+.momma-duck.is-pending { border-left-color: var(--accent); }
+.momma-state.st-pending { color: var(--accent); border-color: var(--accent); }
+.momma-code { font-family: var(--mono); font-size: 1.6rem; letter-spacing: .08em; }
+.momma-code b { color: var(--accent); }
+.momma-result { font-family: var(--mono); overflow-wrap: anywhere; max-height: 6.5em; overflow: auto; }
+.momma-result.ok { color: var(--ok); }
+.momma-result.bad { color: var(--bad); }
+.momma-duck .row { flex-wrap: wrap; gap: 6px; }
+@media (max-width: 560px) { .momma-grid { grid-template-columns: 1fr; } }

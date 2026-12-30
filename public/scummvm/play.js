@@ -1,4 +1,4 @@
-// Retro Hub's ScummVM page: the Module setup from the ScummVM web build's own page, plus a game to start.
+// RetroDuck's ScummVM page: the Module setup from the ScummVM web build's own page, plus a game to start.
 // play.html?game=<folder in roms/scummvm> starts that folder with --auto-detect (ScummVM finds the game itself);
 // with no game, ScummVM's own launcher opens (its "Add Game..." can browse /data/games).
 "use strict";
@@ -15,7 +15,7 @@
       // so the game is added here (a folder name with spaces stays one argument, unlike the #hash form).
       if (game && !/[\\]|(^|\/)\.\.(\/|$)/.test(game)) {
         Module.arguments.push("--path=/data/games/" + game, "--auto-detect");
-        document.title = "Retro Hub · " + game;
+        document.title = "RetroDuck · " + game;
       }
     }],
     postRun: [],

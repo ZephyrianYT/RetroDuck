@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RetroDuck · Java applets</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/theme.js"></script>
+</head>
+<body class="flash-page">
+  <header class="topbar">
+    <a class="brand" href="/" title="Back to the home screen"><img class="brand-logo" src="/icon.svg" alt="" width="30" height="30">RetroDuck</a>
+    <span class="small muted">☕ Java applets</span>
+    <span class="spacer"></span>
+    <span class="small muted trunc" id="ap-name"></span>
+    <button class="small" id="ap-full" hidden>Fullscreen</button>
+    <a class="btn small" href="/">← Back to the hub</a>
+  </header>
+
+  <main class="wrap" id="ap-setup">
+    <section class="card">
+      <div class="card-head"><h2>☕ Java applets</h2></div>
+      <p class="small muted">Play old Java browser games (applets, the ones that needed the Java plug-in) from this hub's
+        <b>applets</b> folder, with <a href="https://cheerpj.com/" target="_blank" rel="noopener noreferrer" title="Opens cheerpj.com in a new tab">CheerpJ</a>,
+        a Java runtime that works in the browser without any plug-in.</p>
+      <div class="msg">Needs internet: CheerpJ is downloaded from <b>cjrtnc.leaningtech.com</b> (Leaning Technologies) each time.
+        That site sees your IP address, like any website. The game files come from this hub and are not sent to it.</div>
+      <div id="ap-lib-wrap" hidden>
+        <label>On this hub</label>
+        <div class="fl-lib" id="ap-lib"></div>
+      </div>
+      <div class="msg" id="ap-empty" hidden></div>
+      <p class="small muted">Owner: one folder per game in <b>roms/applets/</b>: the game's <b>.jar</b> plus either the applet's
+        original web page (<b>.html</b> with its <code>&lt;applet&gt;</code> tag) or an <b>applet.json</b>
+        (<code>{"code": "Game.class", "archive": ["game.jar"], "width": 640, "height": 480, "params": {}}</code>). A .png or .jpg in
+        the folder is its cover. Applets that need their old website or an online server won't work.</p>
+    </section>
+  </main>
+
+  <main class="wrap ap-run" id="ap-run" hidden>
+    <div class="ap-stage" id="ap-stage"></div>
+    <div class="msg error" id="ap-error" hidden></div>
+  </main>
+  <script src="/applet/applet.js"></script>
+  <script src="/webhost.js"></script>
+</body>
+</html>

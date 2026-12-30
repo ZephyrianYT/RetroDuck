@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RetroDuck · Big screen</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/big.css">
+  <link rel="stylesheet" href="/big-layouts.css">
+  <link rel="stylesheet" href="/big-themes.css">
+  <script src="/station.js"></script>
+  <script src="/theme.js"></script>
+</head>
+<body class="big">
+  <div class="big-hero" id="big-hero" aria-hidden="true"></div>
+  <header class="big-top">
+    <div class="big-brand"><img src="/icon.svg" alt="" width="40" height="40"><span>RetroDuck</span></div>
+    <div class="big-status" id="big-status" aria-live="polite"></div>
+    <div class="big-me" id="big-me"></div>
+    <div class="big-clock" id="big-clock" aria-hidden="true"></div>
+  </header>
+
+  <nav class="big-cats" id="big-cats" aria-label="Categories"></nav>
+
+  <main class="big-main">
+    <section class="big-list-wrap" aria-label="Items">
+      <h1 class="big-cat-title" id="big-cat-title"></h1>
+      <ol class="big-list" id="big-list" role="listbox" aria-labelledby="big-cat-title"></ol>
+      <div class="big-empty" id="big-empty" hidden></div>
+    </section>
+    <aside class="big-detail" id="big-detail" aria-live="polite">
+      <div class="big-cover" id="big-cover"><span class="big-cover-ph" id="big-cover-ph"></span></div>
+      <h2 class="big-title" id="big-title"></h2>
+      <div class="big-sub" id="big-sub"></div>
+      <div class="big-note" id="big-note"></div>
+      <dl class="big-facts" id="big-facts"></dl>
+      <div class="big-actions" id="big-actions" role="group" aria-label="Actions"></div>
+    </aside>
+  </main>
+
+  <div class="big-strip" id="big-strip" aria-label="Open lobbies"></div>
+
+  <footer class="big-help" id="big-help" aria-hidden="true"></footer>
+
+  <div class="big-search" id="big-search" hidden role="dialog" aria-modal="true" aria-label="Search games">
+    <div class="big-search-box">
+      <input id="big-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search all games" aria-label="Search all games">
+      <div class="big-keys" id="big-keys" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div class="big-menu" id="big-menu" hidden role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="big-menu-box" id="big-menu-box"></div>
+  </div>
+
+  <div class="big-menu big-box" id="big-box" hidden role="dialog" aria-modal="true" aria-label="Box settings">
+    <div class="big-menu-box big-box-in" id="big-box-in"></div>
+  </div>
+
+  <script src="/big-box.js"></script>
+  <script src="/big.js"></script>
+  <script src="/wave.js" defer></script>
+</body>
+</html>

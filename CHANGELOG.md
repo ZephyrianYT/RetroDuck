@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.48.0 - 2026-12-26
+
+Released as **RetroDuck 0.6.2**: the "organized and easier" release. The community mostly asked for RetroDuck to be
+tidier and easier to find your way around, so this one adds no features: it cleans up what you see. (There is no
+0.6.1: the release after 0.6.0 is 0.6.2.)
+
+### 🔒 Security
+- Updated `ws`, the library behind RetroDuck's live connections, from 8.22.2 to 8.23.4. Older versions let someone who
+  could connect use up the hub's memory until it stopped (denial of service). Updating is recommended for everyone,
+  most of all if you play over the internet. MommaDock (the optional Pond server) needs the same update: rebuild its
+  Docker image.
+- One broken request or connection can no longer stop the hub or MommaDock for everyone. It gets an error instead.
+- Behind a proxy or tunnel, a visitor can't get around the wrong-password limit by inventing addresses. Two proxies in a
+  row (Cloudflare, then your own Nginx)? Set `TRUST_PROXY=2`.
+- Limits on open connections and on lobby password tries, so one person can't slow the hub down for the others.
+  MommaDock lets go of connections that never sign in or that vanished.
+- **Docker:** both containers now run on a read-only system with no admin rights and a memory limit. All settings are in
+  `.env`, and `sh docker-start.sh` starts everything (it makes an owner password the first time and keeps an existing
+  `./cache` folder).
+
+### 🗂 A tidy folder
+- The Windows, Linux and Mac downloads now open with only what you use: **Install RetroDuck**, **Start RetroDuck**,
+  **Stop RetroDuck**, `START-HERE.txt`, `README.md` (this system's guide), `roms` (your games and BIOS) and
+  `emulators`. Every program file moved into an `app` folder you never need to open. Before: 27 items at the top.
+- RetroDuck finds `roms` and `emulators` next to `app` by itself. A folder set in Settings (or `.env`) still wins.
+- **Updating from 0.6.0 or older keeps your folder as it is** (everything at the top, `launch.bat` / `launch.sh` /
+  `RetroDuck.command` to start). Only new downloads have the `app` folder. Docker keeps its flat folder.
+- New **Stop RetroDuck** launcher on every PC system.
+
+### ☰ The menu in groups
+- ☰ Menu opens one panel with labelled groups: **Play**, **Games and emulators**, **Friends and internet**,
+  **Controllers and look**, **Account** and **Support RetroDuck**. Same buttons as before; a group with nothing for you
+  (owner-only, or advanced in the simple view) hides itself.
+
+### 📄 Fewer docs up front
+- Each system's guide is now simply `README.md` at the top of its folder; the long docs are in `app/docs`.
+- The release page leads with the README, the beginner's guide and a short **What's new**; the changelog, fix log and
+  advanced guide sit in a `More docs` folder.
+
+### 📦 Clearer downloads
+- The app files share one naming style: `Swan-0.5.7-alpha.apk`, `Sparrow-0.2.2-alpha.apk` (in `Swan/OldDevices`),
+  `DuckOs-0.1.0-alpha.5.zip`. The apps themselves are unchanged.
+- The all-systems bundle's README points to the one-system downloads (about 20 MB each) for people who need only one.
+
 ## 1.47.0 - 2026-12-16
 
 Released as **RetroDuck 0.6.0**: the next big update the community asked for once they'd played enough of 0.5.

@@ -73,7 +73,7 @@ window.RufflePlayer.config = {
     $("fl-stage").hidden = false;
     $("fl-full").hidden = $("fl-eject").hidden = false;
     $("fl-name").textContent = title;
-    document.title = "Retro Hub · " + title;
+    document.title = "RetroDuck · " + title;
     const api = typeof player.ruffle === "function" ? player.ruffle() : player;
     try {
       await api.load({ data, swfFileName: fileName });
@@ -89,7 +89,7 @@ window.RufflePlayer.config = {
     $("fl-setup").hidden = false;
     $("fl-full").hidden = $("fl-eject").hidden = true;
     $("fl-name").textContent = "";
-    document.title = "Retro Hub · Flash";
+    document.title = "RetroDuck · Flash";
     $("fl-file").value = "";
   }
 

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Builds the Retro Hub icon (the mascot: a red-and-white chibi duck in a purple bandana) in every format.
+"""Builds the RetroDuck icon (the mascot: a red-and-white chibi duck in a purple bandana) in every format.
 
   python assets/icon/make_icon.py
 
 Writes, next to this file:
   retrohub.svg        vector source (also the browser tab icon: public/icon.svg)
-  retrohub.png        512 x 512 (Linux desktop entries, the Retro Hub window)
-  retrohub-64.png     64 x 64 (the Retro Hub window's title bar)
+  retrohub.png        512 x 512 (Linux desktop entries, the RetroDuck window)
+  retrohub-<n>.png    16 ... 1024
   retrohub.ico        Windows (16, 24, 32, 48, 64, 128, 256)
   retrohub.icns       macOS
 
 The shapes are defined once below and drawn both as SVG and (4x supersampled) with Pillow, so the formats match.
-Only needed to change the icon: the generated files are part of Retro Hub, players never run this (needs Pillow).
+Only needed to change the icon: the generated files are part of RetroDuck, players never run this (needs Pillow).
 """
 from __future__ import annotations
 
@@ -84,7 +84,7 @@ def points(data):
 
 def svg() -> str:
     out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">',
-           "<title>Retro Hub</title>"]
+           "<title>RetroDuck</title>"]
     for kind, data, fill, stroke, sw in SHAPES:
         st = f' stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round"' if stroke else ""
         if kind == "ellipse":
@@ -124,8 +124,9 @@ def main() -> None:
     from PIL import Image
     (HERE / "retrohub.svg").write_text(svg(), encoding="utf-8")
     master = raster(1024)
-    master.resize((512, 512), Image.LANCZOS).save(HERE / "retrohub.png", optimize=True)
-    master.resize((64, 64), Image.LANCZOS).save(HERE / "retrohub-64.png", optimize=True)
+    for n in (16, 24, 32, 48, 64, 128, 256, 512, 1024):
+        master.resize((n, n), Image.LANCZOS).save(HERE / f"retrohub-{n}.png", optimize=True)
+    shutil.copyfile(HERE / "retrohub-512.png", HERE / "retrohub.png")
     master.save(HERE / "retrohub.ico", sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])
     master.save(HERE / "retrohub.icns")
     shutil.copyfile(HERE / "retrohub.svg", ROOT / "public" / "icon.svg")

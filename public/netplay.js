@@ -105,6 +105,12 @@
   // (no JSON, no dynamic objects): [u8 opcode=1][u8 version=1][u16 0][u32 seq][24 x u16 button/axis 0..32767].
   // Text messages (pings, maps) are size-capped before JSON.parse and checked field by field.
   const OP_INPUT = 1, INPUT_VER = 1, INPUT_N = 24, INPUT_BYTES = 8 + INPUT_N * 2;
+  // 🎮 Frame v2 = the v1 frame with version 2 and a fixed 22-byte tail: [u16 L2][u16 R2] 0..32767,
+  // [i16 gyro pitch, yaw, roll][i16 accel x, y, z], [u16 touch x][u16 touch y] 0..32767, [u16 touch down 0/1].
+  // A guest sends v2 only to a host that said it reads it (offer meta in2), and only while a tail value is set,
+  // so an older host never sees one (it would count it as garbage). Relays and Tether docks always carry v1.
+  const INPUT_VER2 = 2, EXT_N = 11, INPUT2_BYTES = INPUT_BYTES + EXT_N * 2;
+  const EXT_SIGNED = i => i >= 2 && i <= 7;       // tail index 2..7 = gyro + accel
   const MAX_TEXT = 4096;              // longest text message accepted on any channel
   const RATE_MAX = 600;               // messages per second per channel before excess is dropped (normal: under 150)
   const BAD_MAX = 20;                 // malformed messages per second before it counts as a strike
@@ -144,18 +150,48 @@
       cur.buf.set(b, cur.n); cur.n += b.length;
     };
   }
-  function encodeInput(seq, values) {
-    const buf = new ArrayBuffer(INPUT_BYTES), dv = new DataView(buf);
-    dv.setUint8(0, OP_INPUT); dv.setUint8(1, INPUT_VER); dv.setUint32(4, seq >>> 0, true);
+  const tailSet = values => { for (let i = INPUT_N; i < INPUT_N + EXT_N; i++) if (values[i]) return true; return false; };
+  // v2 = allow the v2 tail (the host reads it); it's used only when a tail value is actually set.
+  function encodeInput(seq, values, v2 = false) {
+    const two = v2 && values.length > INPUT_N && tailSet(values);
+    const buf = new ArrayBuffer(two ? INPUT2_BYTES : INPUT_BYTES), dv = new DataView(buf);
+    dv.setUint8(0, OP_INPUT); dv.setUint8(1, two ? INPUT_VER2 : INPUT_VER); dv.setUint32(4, seq >>> 0, true);
     for (let i = 0; i < INPUT_N; i++) dv.setUint16(8 + i * 2, Math.max(0, Math.min(32767, Math.round(Number(values[i]) || 0))), true);
+    if (two) for (let j = 0; j < EXT_N; j++) {
+      const x = Math.round(Number(values[INPUT_N + j]) || 0), o = INPUT_BYTES + j * 2;
+      if (EXT_SIGNED(j)) dv.setInt16(o, Math.max(-32767, Math.min(32767, x)), true);
+      else dv.setUint16(o, Math.max(0, Math.min(j === 10 ? 1 : 32767, x)), true);
+    }
     return buf;
   }
+  // 🪿 Relay assist: a relayer passes a weak guest's frame on to the host with that guest's id appended:
+  // [the guest's own input frame, opcode changed to OP_RELAYED][u32 guest id]. The host only takes it from the
+  // relayer it assigned to that guest, and dedupes it against the guest's direct frames by their own seq.
+  const OP_RELAYED = 2, RELAYED_BYTES = INPUT_BYTES + 4;
+  function encodeRelayed(frame, forId) {
+    const out = new Uint8Array(RELAYED_BYTES);
+    out.set(new Uint8Array(frame, 0, INPUT_BYTES)); out[0] = OP_RELAYED;
+    new DataView(out.buffer).setUint32(INPUT_BYTES, forId >>> 0, true);
+    return out.buffer;
+  }
+  function decodeRelayed(buf) {
+    if (!(buf instanceof ArrayBuffer) || buf.byteLength !== RELAYED_BYTES || new DataView(buf).getUint8(0) !== OP_RELAYED) return null;
+    const inner = buf.slice(0, INPUT_BYTES); new DataView(inner).setUint8(0, OP_INPUT);
+    const f = decodeInput(inner); if (!f) return null;
+    f.forId = new DataView(buf).getUint32(INPUT_BYTES, true);
+    return isId(f.forId) ? f : null;
+  }
+  // v1 (56 bytes) -> v of 24; v2 (78 bytes) -> v of 35 (24 + tail). Anything else is null.
   function decodeInput(buf) {
-    if (!(buf instanceof ArrayBuffer) || buf.byteLength !== INPUT_BYTES) return null;
-    const dv = new DataView(buf);
-    if (dv.getUint8(0) !== OP_INPUT || dv.getUint8(1) !== INPUT_VER || dv.getUint16(2, true) !== 0) return null;
-    const v = new Array(INPUT_N);
+    if (!(buf instanceof ArrayBuffer) || (buf.byteLength !== INPUT_BYTES && buf.byteLength !== INPUT2_BYTES)) return null;
+    const dv = new DataView(buf), ver = dv.getUint8(1), two = buf.byteLength === INPUT2_BYTES;
+    if (dv.getUint8(0) !== OP_INPUT || ver !== (two ? INPUT_VER2 : INPUT_VER) || dv.getUint16(2, true) !== 0) return null;
+    const v = new Array(two ? INPUT_N + EXT_N : INPUT_N);
     for (let i = 0; i < INPUT_N; i++) v[i] = Math.min(32767, dv.getUint16(8 + i * 2, true));
+    if (two) for (let j = 0; j < EXT_N; j++) {
+      const o = INPUT_BYTES + j * 2;
+      v[INPUT_N + j] = EXT_SIGNED(j) ? Math.max(-32767, dv.getInt16(o, true)) : Math.min(j === 10 ? 1 : 32767, dv.getUint16(o, true));
+    }
     return { seq: dv.getUint32(4, true), v };
   }
   // Size-capped JSON for text frames; anything else (binary, huge, not an object) is null.
@@ -183,6 +219,26 @@
       return this.n <= RATE_MAX;
     }
     bad() { const now = this._tick(); if (++this.badN === BAD_MAX + 1) this._strike(now); }
+  }
+  // Stall guard: a seated guest whose frames stop arriving while the link still looks up (Wi-Fi blackout, frozen
+  // tab) would keep holding whatever they held until the connection times out (5-15 s). Guests re-send their full
+  // state at least every 150 ms, so after STALE_MS with nothing, their buttons are released once; the next frame
+  // (a full snapshot) puts them back exactly as they are.
+  const STALE_MS = 1000;
+  class InputWatch {
+    constructor(onStale, ms = STALE_MS) { this.onStale = onStale; this.ms = ms; this.last = new Map(); }
+    seen(id, v, now = performance.now()) { this.last.set(id, { at: now, held: v.some(x => x !== 0) }); }
+    forget(id) { this.last.delete(id); }
+    tick(now = performance.now()) {
+      for (const [id, s] of this.last) if (s.held && now - s.at > this.ms) { s.held = false; this.onStale(id); }
+    }
+  }
+  // Newest wins: an older or repeated frame is ignored (a huge jump back = the 32-bit counter wrapped). A guest whose
+  // counter restarted on the same link (page reload) sends nothing but "older" frames: 3 in a row are taken as the
+  // new count, so their input never locks up. Plain reordering only ever makes one frame late at a time.
+  function seqNewer(st, seq) {
+    if (seq > st.seq || st.seq - seq >= 1e6 || (st.stale = (st.stale || 0) + 1) >= 3) { st.seq = seq; st.stale = 0; return true; }
+    return false;
   }
   const isId = x => Number.isSafeInteger(x) && x > 0;
   // { slot: playerId|null } maps from the host: integer slots in range, integer ids only.
@@ -218,11 +274,47 @@
       this.ghostOn = new Set();    // guest ids sending a ghost
       this.side = new Map();       // guest id -> its own side-screen track (GBA screens mode: that player's GBA only)
       this.quality = { ...QUALITY_DEFAULT };
+      this.tether = null;          // 🪢 TetherHost (tether.js) while a MommaDock carries the game stream
+      this.relayFor = new Map();   // 🪿 relayer id -> the weak guest id it may pass input on for (host-assigned)
+      this.relayed = new Set();    // 🪿 guests whose game picture comes through a relayer: no game video sent to them
+    }
+    // ---- 🪿 Relay assist (relay.js decides; this just routes)
+    setRelays(map) { this.relayFor = new Map(map); }
+    setRelayed(id, on) {
+      if (on) this.relayed.add(id); else this.relayed.delete(id);
+      this._gameRoute();
+    }
+    _noGame(id) { return !!this.tether || this.relayed.has(id); }
+    // ---- 🪢 Tether: the game video/audio go to MommaDock once instead of to every guest. The direct links stay
+    // (voice, chat, ghosts, saves); their game senders just carry nothing until the Tether drops.
+    useTether(th) {
+      this.tether = th;
+      const last = {};
+      for (const [t] of this.tracks) last[t.kind] = t;
+      for (const t of Object.values(last)) th.setTrack(t);
+      th.setBitrate(this.quality.maxKbps);
+      this._gameRoute();
+      for (const id of this.peers.keys()) this._sendTicket(id);
+    }
+    dropTether() {
+      if (!this.tether) return;
+      this.tether = null;
+      this._gameRoute();
+      for (const id of this.peers.keys()) this.sendSignal(id, { tether: null });
+    }
+    _sendTicket(id) { if (this.tether?.lobby) this.sendSignal(id, { tether: { lobby: this.tether.lobby, ticket: this.tether.allow(id) } }); }
+    _gameRoute() {
+      for (const [id, p] of this.peers) for (const tx of p.pc.getTransceivers()) {
+        if (!tx.__rhGame) continue;
+        const want = this._noGame(id) ? null : tx.__rhGame;
+        if (tx.sender.track !== want) { tx.sender.__rhKey = null; tx.sender.replaceTrack(want).then(() => this._tune(p.pc)).catch(() => {}); }
+      }
     }
     // Host's stream settings for everyone; each guest may also ask for a lower bitrate cap for themselves.
     setQuality(q) {
       const prevCodec = this.quality.codec;
       this.quality = cleanQuality(q);
+      this.tether?.setBitrate(this.quality.maxKbps);
       for (const p of this.peers.values()) {
         const txs = this.quality.codec !== prevCodec ? this._gameVideoTx(p.pc) : [];
         if (txs.length) {                                             // no game video yet (lobby): applied when it's added
@@ -279,7 +371,8 @@
       if (this.tracks.some(([t]) => t === track)) return;
       this.stream.addTrack(track);
       this.tracks.push([track, this.stream]);
-      for (const p of this.peers.values()) this._addTo(p.pc, track);
+      this.tether?.setTrack(track);
+      for (const [id, p] of this.peers) this._addTo(p.pc, track, id);
     }
     // Swaps a game track for a new one of the same kind (e.g. a native emulator window shared again) without
     // renegotiating; with no old track of that kind it is simply added.
@@ -290,7 +383,12 @@
       try { this.stream.removeTrack(old); } catch {}
       this.stream.addTrack(track);
       if (track.kind === "video") try { track.contentHint = "motion"; } catch {}
-      for (const p of this.peers.values()) for (const s of p.pc.getSenders()) if (s.track === old) { s.__rhKey = null; s.replaceTrack(track).then(() => this._tune(p.pc)).catch(() => {}); }
+      this.tether?.setTrack(track);
+      for (const [id, p] of this.peers) for (const tx of p.pc.getTransceivers()) {
+        if (tx.__rhGame !== old) continue;
+        tx.__rhGame = track;
+        if (!this._noGame(id)) { const s = tx.sender; s.__rhKey = null; s.replaceTrack(track).then(() => this._tune(p.pc)).catch(() => {}); }
+      }
     }
     start() { this.ready = true; for (const id of this.wanted) this._ensure(id); }
     setGuests(ids) {
@@ -302,13 +400,17 @@
     drop(id) {
       const p = this.peers.get(id); if (!p) return;
       this.peers.delete(id);
+      this.tether?.revoke(id);
+      this.relayed.delete(id); this.relayFor.delete(id);
       try { p.pc.close(); } catch {}
       this.onVoice(id, null);
       this.onGhost(id, null);
       this.onState(id, "closed");
     }
     close() { for (const id of [...this.peers.keys()]) this.drop(id); }
-    state(id) { const p = this.peers.get(id); return p ? p.pc.connectionState : "new"; }
+    // 🦆 DuckOs / controller-only players: no WebRTC link (no video to send them); their frames come through the hub.
+    setPads(ids) { this.pads = new Set(ids); }
+    state(id) { const p = this.peers.get(id); return p ? p.pc.connectionState : this.pads?.has(id) ? "connected" : "new"; }
     rtt(id) { return this.peers.get(id)?.rtt ?? null; }
     broadcastCtl(msg) { for (const p of this.peers.values()) this._ctl(p, msg); }
     // Copies a packed save state to every connected guest. Resolves with how many got it.
@@ -380,9 +482,11 @@
     }
     _ctl(p, msg) { if (p.ctl && p.ctl.readyState === "open") try { p.ctl.send(JSON.stringify(msg)); } catch {} }
 
-    _addTo(pc, track) {
+    _addTo(pc, track, id) {
       // addTransceiver (not addTrack) so a game track can never be put on one of the voice transceivers.
-      const tx = pc.addTransceiver(track, { direction: "sendonly", streams: [this.stream] });
+      // While tethered the transceiver starts empty; tx.__rhGame remembers which game track it carries.
+      const tx = pc.addTransceiver(this._noGame(id) ? track.kind : track, { direction: "sendonly", streams: [this.stream] });
+      tx.__rhGame = track;
       if (track.kind === "video") {
         try { track.contentHint = "motion"; } catch {}
         if (this.quality.codec !== "auto") setCodecPref(tx, this.quality.codec);   // before the first offer
@@ -419,11 +523,18 @@
       dc.onmessage = e => {
         if (!p.guard.ok()) return;
         if (typeof e.data !== "string") {
+          // 🪿 A frame this guest relays for the weak player it was assigned (anything else from it is ignored).
+          if (e.data instanceof ArrayBuffer && e.data.byteLength === RELAYED_BYTES) {
+            const r = decodeRelayed(e.data);
+            if (!r) return p.guard.bad();
+            const w = this.relayFor.get(id) === r.forId ? this.peers.get(r.forId) : null;
+            if (w && seqNewer(w, r.seq)) this.onInput(r.forId, r.v);
+            return;
+          }
           const f = decodeInput(e.data);
           if (!f) return p.guard.bad();
           // Out-of-order (older) frames are ignored; a big backwards jump means the guest restarted its counter.
-          if (f.seq <= p.seq && p.seq - f.seq < 1e6) return;
-          p.seq = f.seq;
+          if (!seqNewer(p, f.seq)) return;
           return this.onInput(id, f.v);
         }
         const m = parseText(e.data);
@@ -459,12 +570,13 @@
         p.needOffer = false;
         try {
           await pc.setLocalDescription(await pc.createOffer());
-          this.sendSignal(id, { sdp: pc.localDescription.toJSON(), meta: { game: this.stream.id, voice: p.voice.map(t => t.mid), ghost: p.ghost.map(t => t.mid), side: p.side.mid } });
+          this.sendSignal(id, { sdp: pc.localDescription.toJSON(), meta: { game: this.stream.id, voice: p.voice.map(t => t.mid), ghost: p.ghost.map(t => t.mid), side: p.side.mid, in2: true } });
         } catch (e) { console.warn("offer failed", e); }
       };
       pc.onnegotiationneeded = () => p.offer();
-      for (const [t] of this.tracks) this._addTo(pc, t);
+      for (const [t] of this.tracks) this._addTo(pc, t, id);
       this.onState(id, "connecting");
+      this._sendTicket(id);
       this._routeVoice(); this._routeGhost();
     }
     async onSignal(from, data) {
@@ -486,8 +598,10 @@
 
   // Guest side: answers whatever the current host offers.
   class GuestNet {
-    constructor({ iceServers, sendSignal, onStream, onState, onVoice, onCtl, onGhosts, onAbuse }) {
+    constructor({ iceServers, sendSignal, onStream, onState, onVoice, onCtl, onGhosts, onAbuse, tetherUrl, me }) {
       this.ice = iceServers; this.sendSignal = sendSignal;
+      this.tetherUrl = tetherUrl || null; this.me = me || (() => 0);
+      this.view = null; this.p2pStream = null;     // 🪢 TetherView while the host's game comes through MommaDock
       this.onAbuse = onAbuse || (() => {});     // (): the host was cut off for flooding / malformed data
       this.guard = null; this.guardPc = null;
       this.onStream = onStream; this.onState = onState || (() => {});
@@ -503,10 +617,68 @@
       this.onSharedState = null;                 // (Uint8Array): a save state the host shared
       this.cap = 0;                              // asked-for bitrate cap for my stream (kbps, 0 = host's setting)
       this.memo = {};
+      this.serve = null;                         // 🪿 RelayServe: I pass the host's stream on to a weak player
+      this.relay = null; this.relayGo = false;   // 🪿 RelayView: a teammate passes the host's stream on to me
       this.timer = setInterval(() => this._flush(), 150);   // heartbeat: re-send state so a lost packet can't stick a button
       this.pinger = setInterval(() => this._ping(), 2000);
     }
-    close() { clearInterval(this.timer); clearInterval(this.pinger); try { this.pc?.close(); } catch {} this.pc = null; }
+    close() { clearInterval(this.timer); clearInterval(this.pinger); this.view?.close(); this.view = null; this._relayOff(); this._serveOff(); try { this.pc?.close(); } catch {} this.pc = null; }
+    // ---- 🪿 Relay assist. The host says (through the hub): {serve: id} = pass my stream on to that player,
+    // {from: id} = a teammate will feed me, {go: true} = show the teammate's picture now, null = back to direct.
+    _relayMsg(m) {
+      const Relay = window.RH.Relay, isId = x => Number.isSafeInteger(x) && x > 0;
+      if (m && "serve" in m) {
+        this._serveOff();
+        if (!isId(m.serve) || !Relay?.RelayServe || this.view) return;
+        const sv = new Relay.RelayServe({ ice: this.ice, to: m.serve, sendSignal: this.sendSignal,
+          onInput: buf => { if (this.dc && this.dc.readyState === "open") try { this.dc.send(encodeRelayed(buf, sv.to)); } catch {} },
+          onDown: why => { if (this.serve === sv) { this.serve = null; this.sendCtl({ t: "relay-down", role: "serve", why: String(why).slice(0, 20) }); } } });
+        this.serve = sv;
+        if (this.p2pStream) sv.setStream(this.p2pStream);
+        this.onRelay?.("serve", sv.to);
+        return;
+      }
+      if (m && "from" in m) {
+        this._relayOff();
+        if (!isId(m.from) || !Relay?.RelayView) return;
+        const rv = new Relay.RelayView({ ice: this.ice, from: m.from, sendSignal: this.sendSignal,
+          onStream: s => { if (this.relay === rv && this.relayGo && !this.view) this.onStream(s); },
+          onDown: why => { if (this.relay !== rv) return; this._relayOff(); this.sendCtl({ t: "relay-down", role: "view", why: String(why).slice(0, 20) }); } });
+        this.relay = rv;
+        return;
+      }
+      if (m && m.go === true && this.relay) {
+        this.relayGo = true;
+        if (this.relay.stream.getTracks().length && !this.view) this.onStream(this.relay.stream);
+        this.onRelay?.("go", this.relay.from);
+        return;
+      }
+      if (m === null) { this._relayOff(); this._serveOff(); }
+    }
+    _relayOff() {
+      const rv = this.relay, was = this.relayGo;
+      this.relay = null; this.relayGo = false;
+      rv?.close("off");
+      if (was && !this.view && this.p2pStream) this.onStream(this.p2pStream);
+      if (was) this.onRelay?.("off");
+    }
+    _serveOff() { const sv = this.serve; this.serve = null; sv?.close("off"); if (sv) this.onRelay?.("serve-off"); }
+    get relayed() { return !!(this.relay && this.relayGo); }
+    get relaying() { return this.serve?.to ?? null; }
+    async relayStats() { return this.relay ? this.relay.stats() : null; }
+    // 🪢 The host says: watch through MommaDock with this ticket ({lobby, ticket}), or null = back to the direct stream.
+    _tether(from, t) {
+      this.view?.close(); this.view = null;
+      const Tether = window.RH.Tether;
+      const ok = t && this.tetherUrl && Tether && /^[0-9a-f]{16}$/.test(t.lobby) && /^[A-Za-z0-9_-]{16,64}$/.test(t.ticket);
+      if (!ok) { if (this.p2pStream) this.onStream(this.p2pStream); return; }
+      const view = new Tether.TetherView({ url: this.tetherUrl, ice: this.ice, lobby: t.lobby, who: this.me(), ticket: t.ticket,
+        onStream: s => { if (this.view === view) this.onStream(s); },
+        onDown: () => { if (this.view !== view) return; this.view = null; if (this.p2pStream) this.onStream(this.p2pStream); } });
+      this.view = view;
+      view.start().catch(e => { console.warn("tether", e); view._down(); });
+    }
+    get tethered() { return !!this.view; }
     sendInput(values) { this.last = values.slice(); this._flush(); }
     // Ask the host for a lighter stream for this guest only (0 = the host's setting).
     setCap(kbps) { this.cap = Number(kbps) || 0; this.sendCtl({ t: "quality", cap: this.cap }); }
@@ -566,9 +738,15 @@
       this.onVoice(out);
     }
     _flush() {
-      if (this.dc && this.dc.readyState === "open") {
-        try { this.dc.send(encodeInput(this.seq, this.last)); this.seq = (this.seq + 1) >>> 0; } catch {}
-      }
+      // Through MommaDock while tethered, else (or if that channel isn't open) straight to the host.
+      const dock = this.view?.channelOpen, direct = this.dc && this.dc.readyState === "open", relay = this.relay?.channelOpen;
+      if (!dock && !direct && !relay) return;
+      const buf = encodeInput(this.seq, this.last);
+      const own = this.meta?.in2 === true ? encodeInput(this.seq, this.last, true) : buf;   // 🎮 v2 tail only straight to a host that reads it
+      this.seq = (this.seq + 1) >>> 0;
+      if (!(dock && this.view.send(buf)) && direct) try { this.dc.send(own); } catch {}
+      // 🪿 With a relay, the same frame (same seq) also goes through the teammate; the host keeps whichever is first.
+      if (relay) this.relay.send(buf);
     }
     _ping() { if (this.dc && this.dc.readyState === "open") try { this.dc.send(JSON.stringify({ t: "ping", ts: performance.now(), rtt: this.rtt })); } catch {} }
     _newPc(from) {
@@ -578,7 +756,10 @@
       pc.ontrack = e => {
         const s = e.streams[0];
         const isGame = this.meta?.game ? s && s.id === this.meta.game : true;
-        if (isGame) this.onStream(s || new MediaStream([e.track]));
+        if (!isGame) return;
+        this.p2pStream = s || new MediaStream([e.track]);
+        this.serve?.setStream(this.p2pStream);
+        if (!this.view && !this.relayed) this.onStream(this.p2pStream);
       };
       pc.ondatachannel = e => {
         const ch = e.channel;
@@ -621,6 +802,14 @@
     }
     async onSignal(from, data) {
       if (!data) return;
+      if ("tether" in data) return this._tether(from, data.tether);
+      // 🪿 Relay orders come only from the host; relay link signals only from the one teammate on the other end.
+      if ("relay" in data) { if (from === this.hostId) this._relayMsg(data.relay); return; }
+      if ("rl" in data) {
+        if (this.serve && from === this.serve.to) return this.serve.onSignal(data.rl);
+        if (this.relay && from === this.relay.from) return this.relay.onSignal(data.rl);
+        return;
+      }
       try {
         if (data.sdp && data.sdp.type === "offer") {
           // Same host renegotiating keeps the connection; a different (reconnected) host gets a fresh one.
@@ -676,5 +865,5 @@
   }
 
   window.RH = Object.assign(window.RH || {}, { Net: { HostNet, GuestNet, tapPageAudio, VOICE_SLOTS, GHOST_SLOTS, GHOST_FPS, QUALITY_DEFAULT, cleanQuality, supportedVideoCodecs,
-    wire: { encodeInput, decodeInput, parseText, cleanMap, PeerGuard, INPUT_BYTES } } });
+    InputWatch, STALE_MS, wire: { encodeInput, decodeInput, encodeRelayed, decodeRelayed, seqNewer, parseText, cleanMap, PeerGuard, INPUT_BYTES, INPUT2_BYTES, RELAYED_BYTES } } });
 })();

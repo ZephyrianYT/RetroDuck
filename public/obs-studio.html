@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>RetroDuck · Overlay Studio</title>
+  <!-- 🎬 Overlay Studio = the hub's OBS overlay page (☰ › 📺 OBS overlay opens it). One window that holds the whole stream
+       (game picture, the RetroDuck overlay, up to 2 cameras, up to 3 widget frames), so OBS captures a single window.
+       http://localhost:<port>/overlay/studio[?key=<overlay key>]
+       Options: transparent=1 (OBS Browser Source: no game picture, see-through background, camera frames only, play mode). -->
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/obs-studio.css">
+</head>
+<body class="st-page">
+  <div id="stage" class="st-stage">
+    <div id="l0" class="st-layer st-l0"><video id="game" class="st-game" playsinline autoplay muted hidden></video>
+      <div id="game-empty" class="st-game-empty" hidden><b>🪟 No game window yet</b><span>Pick your emulator's window in the Studio panel (Game picture).</span></div></div>
+    <iframe id="hud" class="st-layer st-l1" title="RetroDuck overlay" tabindex="-1"></iframe>
+    <div id="l2" class="st-layer st-l2"></div>
+    <div id="l3" class="st-layer st-l3"><div id="alert" class="st-alert" hidden><span class="st-alert-k">🔔 New follower</span><b>DuckFan42</b><span>Thanks for the follow!</span></div></div>
+    <div id="edit" class="st-layer st-edit"></div>
+    <div id="offline" class="st-offline" hidden><span class="dot"></span>Be right back</div>
+  </div>
+  <div id="diag" class="st-diag" hidden aria-live="off"></div>
+
+  <div id="bar" class="st-bar" hidden>
+    <a class="st-brand" href="/" title="Back to the hub">🎬 Overlay Studio</a>
+    <button type="button" class="small" id="b-mode" title="Edit / Play (F8)">🔓 Edit mode</button>
+    <span class="st-sep"></span>
+    <span class="small muted">Test:</span>
+    <button type="button" class="small" data-mock="full" title="Preview: 4 players joined">👥 4-player join</button>
+    <button type="button" class="small" data-mock="started" title="Preview: game started (controllers)">🎮 Game started</button>
+    <button type="button" class="small" id="b-alert" title="Show a sample alert">🔔 Mock alert</button>
+    <button type="button" class="small ghost" data-mock="" title="Back to the live lobby">⏺ Live</button>
+    <button type="button" class="small" id="b-sim" title="Lobby card → loading → in game → intermission, on this screen only">🎬 Simulate game switch</button>
+    <span class="spacer"></span>
+    <button type="button" class="small" id="b-help" aria-expanded="false" aria-controls="help" title="How it works">❓</button>
+    <button type="button" class="small" id="b-full" title="Fullscreen (F11 works too)">⛶</button>
+    <button type="button" class="small" id="b-panel" aria-expanded="true">⚙ Panel</button>
+    <span id="pv-state" class="st-pv pv-live">🔴 LIVE = this layout</span>
+    <button type="button" class="small primary" id="b-save" title="Send this layout to OBS and second PCs (they keep the last pushed one while you edit)">🚀 Push to live</button>
+  </div>
+
+  <aside id="panel" class="st-panel" hidden>
+    <div class="msg" id="msg" hidden></div>
+
+    <section class="st-sec st-scenes" aria-labelledby="scene-h">
+      <h3 id="scene-h">🎬 Scene</h3>
+      <div class="st-scene-grid" role="radiogroup" aria-label="Scene" id="scenes"></div>
+      <p class="small muted" id="scene-tip"></p>
+      <div id="dir-opts" class="st-dir"></div>
+      <div class="st-saved-head"><b class="small">💾 Your saved layouts</b></div>
+      <div id="saved" class="st-saved"></div>
+      <div class="row"><input type="text" id="save-name" maxlength="30" placeholder="Name this layout" aria-label="Name for the saved layout">
+        <button type="button" class="small" id="b-saveas">💾 Save as</button></div>
+    </section>
+
+    <details open class="st-sec"><summary>🎮 Game picture</summary>
+      <div class="row st-radio" role="radiogroup" aria-label="Game picture">
+        <label class="chip"><input type="radio" name="game" value="hub"> RetroDuck browser game</label>
+        <label class="chip"><input type="radio" name="game" value="window"> Emulator window</label>
+        <label class="chip"><input type="radio" name="game" value="none"> None</label>
+      </div>
+      <p class="small muted" data-for="hub">The game you host in a RetroDuck lobby on this PC, sent straight in. Native emulators: press <b>Share the window</b> when hosting, as always.</p>
+      <div data-for="window"><p class="small muted">RetroArch, Dolphin, PCSX2… running behind this window. Your browser asks which window to show; pick the emulator.</p>
+        <button type="button" class="small primary" id="b-pick">🪟 Pick emulator window</button> <button type="button" class="small ghost" id="b-stop" hidden>Stop</button></div>
+      <p class="small muted" data-for="window">Sound for a second PC: Windows browsers only share sound with a <b>whole screen</b> (tick “Also share system audio”). A single window comes without sound: then keep game audio on this PC's own audio route.</p>
+      <div class="obs-opts small" id="game-opts"></div>
+    </details>
+
+    <details class="st-sec"><summary>🧩 Overlay options</summary><div id="hud-opts"></div></details>
+
+    <details class="st-sec"><summary>🔳 Streamer Mode: join QR, chat bot</summary>
+      <p class="small">Viewers scan the QR (or open the chat bot's link) and land in your lobby <b>taking a seat</b>, or the line when it's full. It uses the hub's <b>public address</b> (🌍 Internet link or PUBLIC_URL), never your home address: with none set, no QR appears.</p>
+      <div class="obs-opts small" id="sm-opts"></div>
+      <div class="row"><button type="button" class="small" id="b-forceqr" aria-pressed="false">🔳 Force QR</button></div>
+      <p class="small"><b>🤖 Chat bot</b>: viewers type <b>!join</b> and the bot answers with the open seats and the link.</p>
+      <div id="bot"></div>
+      <p class="small muted">The bot link has its own key: it can only read seat text.</p>
+    </details>
+
+    <details class="st-sec"><summary>🕹 Play with the emulator behind</summary>
+      <p class="small"><b>Controllers</b> keep working while this window is in front if the emulator reads them in the background: turn on its <i>background input</i> option (Dolphin: Controllers › <i>Background Input</i>; in other emulators, check that they don't pause or ignore input when they lose focus).</p>
+      <p class="small"><b>Keyboard</b> keys are not passed on: a web page can't type into other programs, and RetroDuck won't install a key-injecting helper. Play with a controller, or click the emulator, play, then click back here between games.</p>
+      <p class="small muted">Gamepads seen by this page: <span id="pads">none yet (press a button)</span></p>
+    </details>
+
+    <details class="st-sec"><summary>📷 Cameras (up to 2)</summary>
+      <div id="cams"></div>
+      <p class="small muted">Your camera stays on this PC: it's drawn in this window only, never sent to the hub.</p>
+    </details>
+
+    <details class="st-sec"><summary>🌐 Widgets (alerts, events, chat)</summary>
+      <p class="small">Paste a widget link from StreamElements, Streamlabs, Kick/Twitch tools… (<b>https</b> only). It runs inside your stream window, so only add links you trust. Some sites refuse to be framed: use a normal OBS Browser Source for those.</p>
+      <p class="small warn">🔊 If OBS also has a Browser Source with the <b>same alert link</b>, every alert plays twice. Keep alerts in one place: here (capture this window) <i>or</i> in OBS.</p>
+      <div id="webs"></div>
+    </details>
+
+    <details class="st-sec"><summary>🎨 Look</summary>
+      <label class="small">Theme <select id="theme">
+        <option value="classic">RetroDuck Classic</option><option value="arcade-crt">Arcade CRT</option><option value="glass">Minimal Glass</option>
+        <option value="cyber">Cyberpunk HUD</option><option value="broadcast">Clean Broadcast</option></select></label>
+      <label class="small">Font <select id="font">
+        <option value="theme">Overlay default</option><option value="bahnschrift">Bahnschrift (clean)</option><option value="pixel">Press Start 2P (pixel)</option>
+        <option value="rajdhani">Rajdhani</option><option value="mono">JetBrains Mono</option><option value="inter">Inter</option><option value="custom">My own font…</option></select></label>
+      <input type="text" id="font-custom" class="mono" placeholder="Font name installed on this PC" maxlength="80" hidden>
+      <p class="small muted">Fonts come from this PC (nothing is downloaded): if one isn't installed, a similar one is used.</p>
+      <div class="row st-colors">
+        <label class="small">Accent <input type="color" id="c-accent"></label>
+        <label class="small">Text <input type="color" id="c-text"></label>
+        <label class="small">Panels <input type="color" id="c-surface"></label>
+        <label class="small">Lines <input type="color" id="c-line"></label>
+      </div>
+      <label class="small">Panel opacity <input type="range" id="c-alpha" min="0" max="100"></label>
+      <label class="check small"><input type="checkbox" id="use-look"> Restyle the RetroDuck HUD too (seat bar, QR, controllers)</label>
+    </details>
+
+    <details class="st-sec"><summary>📐 Layout boxes</summary>
+      <p class="small muted">In <b>Edit mode</b> drag a box to move it and its corner to resize it (10 px grid). <b>F8</b> switches to Play mode: boxes lock and hide. The seat bar, QR and controller boxes move in the <b>🎨 Custom</b> scene; the ready scenes place them for you.</p>
+      <div id="hudlist"></div>
+      <p class="small"><a href="/obs-custom.html" target="_blank" rel="noopener">🖼 PNG layers (logos, borders): open the customizer</a></p>
+    </details>
+
+    <details class="st-sec" id="timer-sec"><summary>⏱ Speedrun timer</summary>
+      <div class="obs-timer"><span class="obs-time mono" id="time">0:00.00</span>
+        <div class="row"><button type="button" class="small primary" data-tm="start">▶ Start</button><button type="button" class="small" data-tm="split">⏭ Split</button>
+        <button type="button" class="small" data-tm="pause">⏸ Pause</button><button type="button" class="small" data-tm="undo">↶ Undo split</button>
+        <button type="button" class="small" data-tm="finish">🏁 Finish</button><button type="button" class="small" data-tm="reset">⟲ Reset</button></div>
+        <p class="small muted">Shows in the overlay's clock (Overlay options › Clock). Races between players have their own clock, stamped by the hub.</p></div>
+    </details>
+
+    <details class="st-sec" id="chat-sec"><summary>💬 Chat on stream (Twitch, YouTube)</summary><div class="obs-chat" id="chat">Loading…</div></details>
+
+    <details class="st-sec"><summary>💾 Profile + OBS links</summary>
+      <p class="small"><b>One window (recommended):</b> in OBS add a <i>Window Capture</i> of this browser window (fullscreen it with ⛶ first, then F8 for Play mode). For the game's sound add an <i>Application Audio Capture</i> of the browser.</p>
+      <p class="small"><b>Or as a Browser Source</b> (1920 × 1080, put your camera and game sources under it): it follows this Studio live.</p>
+      <div class="row"><input type="text" id="obs-url" class="mono grow" readonly spellcheck="false" aria-label="Transparent Browser Source URL"><button type="button" class="small primary" data-copy="obs-url">📋 Copy</button></div>
+      <p class="small"><b>Just the overlay</b> (the old Browser Source: game + HUD, no cameras or widgets):</p>
+      <div class="row"><input type="text" id="ov-url" class="mono grow" readonly spellcheck="false" aria-label="Overlay Browser Source URL"><button type="button" class="small" data-copy="ov-url">📋 Copy</button></div>
+      <div class="row"><button type="button" class="small" id="b-export">⬇ Export .json</button>
+        <button type="button" class="small" id="b-import">⬆ Import .json</button><input type="file" id="f-import" accept="application/json,.json" hidden></div>
+      <p class="small"><button type="button" class="small" id="b-rewizard" title="Back to the default layout and the setup wizard (your saved layouts and PNG pictures stay)">↺ Reset &amp; run setup wizard</button></p>
+      <p class="small muted">These links hold your overlay key: don't show them on stream. If one leaks: <button type="button" class="small" id="b-reset">🔑 New link</button></p>
+    </details>
+
+    <details class="st-sec" id="live-sec"><summary>📡 Second PC (OBS on another computer)</summary>
+      <p class="small">Stream from a second PC with <b>no capture card</b>: its OBS gets this layout <b>and the game itself</b> (picture + sound) in one Browser Source, over your home network. The game comes from 🎮 your hosted lobby or 🪟 the emulator window picked here (keep this Studio open), sent straight from this PC (about 20 Mbps on a home network; a slow link drops to 720p30). Cameras plug into the second PC.</p>
+      <p class="small" id="live-listen"></p>
+      <label class="check small"><input type="checkbox" id="live-on"> Let a second PC show this overlay</label>
+      <div id="live-body" hidden>
+        <div class="obs-opts small"><span class="small muted">Allowed networks:</span>
+          <label class="check small" title="192.168.x.x, 10.x.x.x, 172.16-31.x.x"><input type="checkbox" id="live-lan"> 🏠 Home network</label>
+          <label class="check small" title="Tailscale and other VPNs in 100.64.0.0/10, and IPv6 fd00::/8"><input type="checkbox" id="live-vpn"> 🔐 VPN (Tailscale)</label></div>
+        <p class="small">In the second PC's OBS add a <b>Browser Source</b>, 1920 × 1080, with one of these links:</p>
+        <div id="live-addrs"></div>
+        <p class="small muted">The address is hidden here so it can't show on stream: 👁 shows it, 📋 copies it.</p>
+        <label class="small">While this PC is offline the second PC shows <select id="live-offline"><option value="hide">nothing (see-through)</option><option value="badge">a "Be right back" badge</option></select></label>
+        <p class="small"><b>Connected:</b> <span id="live-clients">nobody yet</span></p>
+        <div class="row"><button type="button" class="small" id="live-reload" title="Reload the overlay on every second PC">⟳ Reload second PCs</button>
+          <button type="button" class="small" id="live-rotate" title="Make a new link: second PCs with the old link disconnect">🔑 New second-PC link</button></div>
+        <p class="small muted">It only answers computers on the networks you ticked (never the internet, a tunnel or another website), only with this link's key, and only reads: it can't change anything or start games. At most 2 second PCs get the game video at once. Turn it off when you don't use it.</p>
+      </div>
+    </details>
+
+    <details class="st-sec"><summary>🎛 Control dock for OBS</summary>
+      <p class="small">A panel <b>inside OBS</b>, off the stream: the timer (Space start/pause, Enter split, Backspace undo, R R reset), <b>Rotate seats now</b>, every effect as a free button, who's seated and up next, and your chat. In OBS: <b>Docks → Custom Browser Docks…</b>, name it RetroDuck, paste this URL.</p>
+      <div class="row"><input type="text" id="dock-url" class="mono grow" readonly spellcheck="false" aria-label="OBS dock URL"><button type="button" class="small primary" data-copy="dock-url">📋 Copy</button></div>
+      <p class="small muted">The dock has its own key: it can control things, so never put it in a Browser Source or show it on stream.</p>
+    </details>
+
+    <details class="st-sec"><summary>🪟 Pop-out window + 📌 on my RetroDuck screen</summary>
+      <p class="small">The overlay alone in a clean window (no bars or borders) for apps that capture a <b>window</b>: Streamlabs, Discord, Firefox screen sharing, virtual cameras. It keeps running when covered, and plays no sound unless you tick it.</p>
+      <div class="obs-opts small" id="pop-opts"></div>
+      <div class="row"><button type="button" class="small primary" id="b-pop">🪟 Open pop-out</button><input type="text" id="pop-url" class="mono grow" readonly spellcheck="false" aria-label="Pop-out window URL">
+        <button type="button" class="small" data-copy="pop-url">📋 Copy</button></div>
+      <p class="small muted">In the pop-out, move the mouse for its toolbar, or keys: <b>B</b> background, <b>X</b> mirror, <b>Y</b> flip, <b>H</b> keep the toolbar. Transparent shows as the browser's blank colour in a normal window: key out green or magenta instead.</p>
+      <p class="small"><b>One monitor?</b> <button type="button" class="small" id="b-pip">📌 Show the overlay on my RetroDuck screen</button> A movable overlay window inside the hub page, so a screen capture of RetroDuck includes it (no room codes). It opens in your other RetroDuck tabs.</p>
+    </details>
+
+    <details class="st-sec"><summary>🧩 OBS plugins + staying safe</summary>
+      <ul class="small obs-plugins">
+        <li><b>obs-shaderfilter</b>: CRT or rounded-corner shaders on a game source.</li>
+        <li><b>Move Transition</b>: save two layouts here, copy the Browser Source into two scenes, and Move animates between them.</li>
+        <li><b>Source Record</b> / <b>Source Clone</b>: clean VODs of one source, reuse one source in many scenes.</li>
+        <li><b>Advanced Scene Switcher</b>: switch scenes on a timer or when a window title changes.</li>
+        <li><b>Aitum Vertical</b>: pick the <b>Vertical</b> layout (Overlay options) for Shorts / TikTok.</li>
+        <li><b>DiscordAudioStream</b> (github.com/pol-rivero/DiscordAudioStream): share a window in Discord <b>with sound</b>.</li>
+        <li>More: the community <b>Awesome OBS Plugin List</b> (github.com/streamgeeks/Awesome-OBS-Plugin-List).</li>
+      </ul>
+      <p class="small muted">Install plugins only from obsproject.com or the author's GitHub. In OBS keep Browser Source <b>page permissions</b> at the lowest level (the overlay never calls OBS), leave <b>Shutdown source when not visible</b> off, and if you use OBS's WebSocket server keep its password on. Everything here works on this computer only and never shows file paths, IP addresses or account IDs.</p>
+    </details>
+  </aside>
+
+  <aside id="help" class="st-help" hidden aria-labelledby="help-h">
+    <div class="row"><h3 id="help-h" class="grow">❓ How it works</h3><button type="button" class="small ghost" id="b-help-x" aria-label="Close">✕</button></div>
+    <p class="small"><b>1. Put it in OBS.</b> Copy this link into a <b>Browser Source</b> (1920 × 1080), or capture this window (⛶ then F8).</p>
+    <div class="row"><input type="text" id="help-url" class="mono grow" readonly spellcheck="false" aria-label="OBS Browser Source URL"><button type="button" class="small primary" data-copy="help-url">📋 Copy</button></div>
+    <p class="small muted">The link holds your overlay key: never show it on stream.</p>
+    <h4>One PC, one monitor</h4>
+    <ul class="small st-check">
+      <li>Host the game in a RetroDuck lobby (or pick the emulator window in 🎮 Game picture).</li>
+      <li>OBS: a Browser Source with the link above, or a Window Capture of this window.</li>
+      <li>Game sound: an Application Audio Capture of the browser.</li>
+      <li>F8 = Play mode: the edit boxes and bars hide.</li>
+    </ul>
+    <h4>Two PCs (stream PC + gaming PC)</h4>
+    <ul class="small st-check">
+      <li>Gaming PC: keep this Studio (or the hosted lobby) open.</li>
+      <li>📡 Second PC section: turn it on, tick Home network, copy a link.</li>
+      <li>Stream PC's OBS: a Browser Source with that link. The game picture and sound come with it: no capture card.</li>
+      <li>The footer below the stage shows the link: resolution, fps, Mbps and audio.</li>
+    </ul>
+    <h4>Check it</h4>
+    <p class="small"><button type="button" class="small" id="b-testjoin">🦆 Test a fake player join</button> shows a join pop-up on every open overlay (OBS too). Nothing else changes.</p>
+    <p class="small"><button type="button" class="small ghost" id="b-help-wiz">↺ Run the setup wizard again</button></p>
+  </aside>
+
+  <dialog id="wiz" class="st-wiz" aria-labelledby="wiz-h">
+    <div class="st-wiz-head"><h2 id="wiz-h">🦆 Set up your overlay</h2><span class="small muted" id="wiz-step"></span></div>
+    <div class="st-wiz-dots" id="wiz-dots" aria-hidden="true"></div>
+    <div id="wiz-body" class="st-wiz-body"></div>
+    <div class="row st-wiz-foot"><button type="button" class="small ghost" id="wiz-skip">Skip setup</button><span class="spacer"></span>
+      <button type="button" class="small" id="wiz-back">← Back</button><button type="button" class="small primary" id="wiz-next">Next →</button></div>
+  </dialog>
+  <div id="spot" class="st-spot" hidden><div id="spot-card" class="st-spot-card" role="dialog" aria-live="polite"></div></div>
+
+  <div id="hint" class="st-hint" hidden>🔒 Play mode · <b>F8</b> to edit</div>
+  <script src="/ui.js"></script>
+  <script src="/obs-studio.js"></script>
+</body>
+</html>

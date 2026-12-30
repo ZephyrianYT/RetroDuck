@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-<title>Retro Hub</title>
+<title>RetroDuck</title>
 <path d="M218 112 C240 118 252 140 246 160 C236 158 226 146 214 132 Z" fill="#6420c9" stroke="#2a1633" stroke-width="5" stroke-linejoin="round"/>
 <path d="M40 150 C30 72 88 40 128 40 C168 40 226 72 216 150 C224 210 190 242 128 242 C66 242 32 210 40 150 Z" fill="#e8301f" stroke="#2a1633" stroke-width="6" stroke-linejoin="round"/>
 <path d="M70 186 C84 200 106 206 128 206 C150 206 172 200 186 186 C196 224 168 241 128 241 C88 241 60 224 70 186 Z" fill="#fff6f0"/>

@@ -3,52 +3,89 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Retro Hub</title>
+  <title>RetroDuck</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/frontend.css">
+  <link rel="stylesheet" href="/emu/blades.css">
   <link rel="stylesheet" href="/aim.css">
+  <script src="/station.js"></script>
   <script src="/theme.js"></script>
+  <script src="/wave.js" defer></script>
   <link rel="stylesheet" href="/jetfx/jetfx.css">
 </head>
 <body>
   <!-- ======================= HUB ======================= -->
   <div id="hub">
     <header class="topbar">
-      <a class="brand" id="brand-home" href="/" title="Back to the home screen (Play tab)"><img class="brand-logo" src="/icon.svg" alt="" width="30" height="30">Retro Hub</a>
+      <a class="brand" id="brand-home" href="/" title="Back to the home screen (Play tab)"><img class="brand-logo" src="/icon.svg" alt="" width="30" height="30">RetroDuck</a>
       <span class="spacer"></span>
       <div class="who"><b id="me-name" class="trunc">…</b><span class="id" id="me-id"></span></div>
-      <button class="small icon tb-menu" id="tb-menu" type="button" aria-expanded="false" aria-label="More options" title="More options">☰</button>
-      <button class="small icon tb-more" id="keys-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-keyshortcuts="Shift+Slash">⌨</button>
-      <button class="small" id="friends-btn" title="Buddy List: instant messages with your buddies on this hub">👥 Buddy List <span class="fr-badge" id="friends-badge" hidden></span></button>
+      <button class="small icon tb-menu" id="tb-menu" type="button" aria-expanded="false" aria-label="Menu" title="Menu: controller test, theme, OBS, setup guide…">☰<span class="tb-label"> Menu</span></button>
+      <button class="small icon tb-more" data-adv id="keys-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-keyshortcuts="Shift+Slash">⌨</button>
+      <button class="small" id="friends-btn" title="Friends (your Flock List): messages and invites with friends on this hub">👥 Friends <span class="fr-badge" id="friends-badge" hidden></span></button>
       <button class="small" id="online-btn" type="button" hidden>🌐<span class="tb-label"> Online</span><span class="ol-dot" id="online-dot" hidden aria-label="needs setup"></span></button>
-      <button class="small" id="ra-btn" title="RetroAchievements: your account, used for achievement lists and progress">🏆<span class="tb-label"> RetroAchievements</span></button>
-      <button class="small tb-more" type="button" data-open-pads title="Check every button and stick, fly the jet, set the loading screen and screensaver">🎮 Controller test</button>
-      <button class="small tb-more" type="button" data-open-instruments title="Guitars, drum kits and other controllers">🎸 Instruments</button>
-      <button class="small tb-more" id="theme-btn" type="button" title="Pick the colors of the hub">🎨 Theme</button>
-      <button class="small tb-more" id="calib-btn" title="Measure controller lag and stick deadzones">Calibrate controllers</button>
-      <button class="small tb-more" id="unlock-btn" hidden>Unlock library</button>
-      <button class="small tb-more" id="libdirs-btn" hidden title="Pick the folder each console's games are in">Library folders</button>
-      <button class="small tb-more" id="export-btn" title="Download a backup of this account">Export account</button>
-      <button class="small ghost tb-more" id="switch-btn">Switch account</button>
+      <button class="small" data-adv id="ra-btn" title="RetroAchievements: your account, used for achievement lists and progress">🏆<span class="tb-label"> RetroAchievements</span></button>
+      <nav class="tb-panel" id="tb-panel" aria-label="Menu">
+        <!-- 0.6.2: the menu in labelled groups. Same buttons and ids; an empty group hides itself (app.js). -->
+        <section class="tb-group"><h3>Play</h3>
+          <a class="btn small tb-more" href="/big.html" title="10-foot mode for a TV: controller-first">📺 Big screen</a>
+          <a class="btn small tb-more" data-adv href="/pond.html" title="Event screen: people scan a code and play your picked games on their own phone or laptop">📺 Event screen</a>
+          <a class="btn small tb-more" data-adv id="momma-link" href="/momma.html" hidden title="Every RetroDuck and duckling on this network">🦆 MommaDock</a>
+          <a class="btn small tb-more" data-adv id="node-link" href="/node.html" hidden title="Let a MommaDock on this network adopt this PC">🐣 Duckling node</a>
+        </section>
+        <section class="tb-group"><h3>Games and emulators</h3>
+          <button class="small tb-more" type="button" id="get-btn" hidden title="Emulators from their official sites, free games and free BIOS replacements, each checked before use">📥 Get emulators &amp; free games</button>
+          <button class="small tb-more" id="libdirs-btn" hidden title="Pick the folder each console's games are in">Library folders</button>
+          <button class="small tb-more" id="unlock-btn" hidden>Unlock library</button>
+          <button class="small tb-more" type="button" id="wizard-btn" title="A short click-through: what RetroDuck needs, your games, emulators, friends">🧭 Setup wizard</button>
+          <button class="small tb-more" type="button" data-open-guide title="Step-by-step setup: games, BIOS, emulators, arcade, Triforce">📖 Setup guide</button>
+        </section>
+        <section class="tb-group"><h3>Friends and internet</h3>
+          <button class="small tb-more" type="button" id="net-btn" hidden title="Friends anywhere: switch on a free internet link for this hub">🌍 Internet link</button>
+          <button class="small tb-more" type="button" id="lname-btn" hidden title="Give this hub an easy address on your Wi-Fi, like http://zephyrduck.local">🏠 Wi-Fi name</button>
+        </section>
+        <section class="tb-group"><h3>Controllers and look</h3>
+          <button class="small tb-more" type="button" data-open-pads title="Check every button and stick, fly the jet, set the loading screen and screensaver">🎮 Controller test</button>
+          <button class="small tb-more" data-adv id="calib-btn" title="Measure controller lag and stick deadzones">Calibrate controllers</button>
+          <button class="small tb-more" data-adv type="button" data-open-instruments title="Guitars, drum kits, dance mats and other controllers">🎸 Instruments</button>
+          <button class="small tb-more" id="theme-btn" type="button" title="Pick the colors of the hub">🎨 Theme</button>
+          <button class="small tb-more" data-adv type="button" data-open-obs hidden title="Overlay for OBS: who is playing, the game, pop-ups. Copy its Browser Source URL">📺 OBS overlay</button>
+        </section>
+        <section class="tb-group"><h3>Account</h3>
+          <button class="small tb-more" id="export-btn" title="Download a backup of this account">Export account</button>
+          <button class="small ghost tb-more" id="switch-btn">Switch account</button>
+          <button class="small tb-more" type="button" id="adv-btn" aria-pressed="false" title="Show or hide the advanced features (nothing is removed)">⚙ Show advanced features</button>
+        </section>
+        <section class="tb-group"><h3>Support RetroDuck</h3>
+          <a class="btn small tb-more tb-ext" href="https://ko-fi.com/zephyrian" target="_blank" rel="noopener" title="Support RetroDuck's maker on Ko-fi">☕<span class="tb-label"> Ko-fi</span></a>
+          <a class="btn small tb-more tb-ext" href="https://www.youtube.com/@Zephyrian1st" target="_blank" rel="noopener" title="Zephyrian on YouTube">▶<span class="tb-label"> YouTube</span></a>
+        </section>
+      </nav>
     </header>
 
     <!-- ---------- hosts list + host form ---------- -->
     <main class="wrap" id="hub-main">
-      <section class="intro" id="intro" hidden aria-label="How Retro Hub works">
+      <section class="intro" id="intro" hidden aria-label="Start here">
         <ol class="steps">
-          <li><b>Host or join</b><span>Open a lobby with a game, or join a friend from <i>Hosting now</i> or with their code.</span></li>
+          <li><b>Host or join</b><span>Pick a game and open a lobby, or join a friend from <i>Hosting now</i> or with their code.</span></li>
           <li><b>Ready up</b><span>Pick a seat, chat, and press Ready. The host starts a 3-2-1 countdown.</span></li>
           <li><b>Play</b><span>The host's computer runs the game and streams it to everyone. Keyboard, gamepad or touch.</span></li>
         </ol>
-        <button class="small ghost icon" id="intro-close" aria-label="Hide this guide" title="Hide this guide">✕</button>
+        <div class="intro-actions">
+          <button class="small primary" type="button" id="intro-host">🎮 Host a game</button>
+          <button class="small" type="button" id="intro-join">🔗 Join with a code</button>
+          <button class="small" type="button" id="intro-wizard">🧭 Walk me through it</button>
+        </div>
+        <button class="small ghost icon" id="intro-close" aria-label="Hide this guide" title="Hide this (📖 Setup guide stays in ☰)">✕</button>
       </section>
       <div class="tabs hub-tabs" role="tablist" aria-label="Hub sections">
         <button role="tab" id="tab-play" data-hubtab="play" aria-controls="hub-play" aria-selected="true">Play</button>
-        <button role="tab" id="tab-lobbies" data-hubtab="lobbies" aria-controls="lobbies-panel" aria-selected="false">Lobby Browser <span class="fr-badge" id="lb-tab-count" hidden></span></button>
-        <button role="tab" id="tab-offsite" data-hubtab="offsite" aria-controls="offsite-panel" aria-selected="false">Off Site Games</button>
+        <button role="tab" id="tab-lobbies" data-hubtab="lobbies" aria-controls="lobbies-panel" aria-selected="false" title="Every open game you can join (the Pond)">🌊 Open games <span class="fr-badge" id="lb-tab-count" hidden></span></button>
+        <button role="tab" data-adv id="tab-offsite" data-hubtab="offsite" aria-controls="offsite-panel" aria-selected="false">Off Site Games</button>
       </div>
       <section class="card lobbies-panel" id="lobbies-panel" role="tabpanel" aria-labelledby="tab-lobbies" hidden>
-        <div class="card-head"><h2>Lobby Browser</h2><span class="spacer"></span><span class="small muted" id="lb-count"></span></div>
+        <div class="card-head"><h2>🌊 Open games <small class="muted">(Pond)</small></h2><span class="small muted" id="lb-count"></span><span class="spacer"></span><a class="pill-pond small" id="lb-pond" hidden target="_blank" rel="noopener noreferrer"></a><a class="btn small" href="/pond.html" title="Event screen: a QR code people scan to play your picked games on their own phone or laptop, for a TV at a party">📺 Event screen</a></div>
         <div class="lb-wait" id="lb-wait" hidden aria-live="polite"></div>
         <div class="lb-tools">
           <input type="search" id="lb-search" placeholder="Search games, hosts, players · Mario|Zelda for either" aria-label="Search lobbies">
@@ -81,12 +118,14 @@
           </table>
         </div>
         <div class="empty" id="lb-empty" hidden></div>
-        <p class="small muted">Lobbies on this hub, on other hubs on your network, and in the shared lobby pool when this hub is in one. Click a row to see who's in it. Alerts and waiting for a seat work while this page is open.</p>
+        <p class="small muted">Every game you can join: lobbies on this hub, on other RetroDucks on your network, in the shared lobby pool, and (with a MommaDock in TETHER_URL) on your Pond and the Ponds it is linked with (🔗). 👥 = someone on your Flock List. Click a row to see who's in it. Alerts and waiting for a seat work while this page is open.</p>
+        <p class="small muted" id="lb-pond-hint" hidden>Have a MommaDock? Put <code>TETHER_URL=wss://your-pond/tether</code> in this hub's .env and restart, and add this hub's address in the Pond's owner panel: its lobbies and its linked Ponds then show up here.</p>
       </section>
       <section class="card offsite-panel" id="offsite-panel" role="tabpanel" aria-labelledby="tab-offsite" hidden>
         <div class="card-head"><h2>Off Site Games</h2><span class="spacer"></span><span class="small muted" id="og-count"></span></div>
         <p class="small muted og-warn">These games run on <b>other websites</b>, not on this hub: they open in a new tab, and lobbies, netplay, saves and
-          achievements here don't apply. Retro Hub doesn't host or check them; each site has its own rules and ads.</p>
+          achievements here don't apply. RetroDuck doesn't host or check them; each site has its own rules and ads.
+          RetroDuck isn't affiliated with these sites or the people who make them: it only links to them.</p>
         <div class="og-flash">
           <a class="btn primary" href="/flash.html" target="_blank" rel="noopener">🎞️ Load a .SWF</a>
           <span class="small muted">Have a classic Flash game file? Play it here in a new tab (Ruffle). The file stays on your computer.</span>
@@ -94,6 +133,14 @@
         <div class="og-flash">
           <a class="btn primary" href="/j2me.html" target="_blank" rel="noopener">📱 Phone games (.JAR)</a>
           <span class="small muted">Old Java phone games (J2ME) in a new tab. Needs internet (the emulator's Java runtime loads from its maker).</span>
+        </div>
+        <div class="og-flash">
+          <a class="btn primary" href="/applet/" target="_blank" rel="noopener">☕ Java applets</a>
+          <span class="small muted">Old Java browser games (applets) from this hub's applets folder, in a new tab. Needs internet (the Java runtime loads from its maker).</span>
+        </div>
+        <div class="og-flash">
+          <a class="btn primary" href="/pet.html" target="_blank" rel="noopener">🐣 Pocket Duck</a>
+          <span class="small muted">A little virtual pet duck: feed it, play, clean up and turn the lights off. It grows up while you're away.</span>
         </div>
         <div class="og-flash">
           <a class="btn primary" href="/scummvm.html" target="_blank" rel="noopener">🗝️ ScummVM</a>
@@ -107,18 +154,21 @@
           <input type="search" id="og-search" placeholder="Search off site games" aria-label="Search off site games">
           <select id="og-cat" aria-label="Category"><option value="">All categories</option></select>
           <label class="chip"><input type="checkbox" id="og-touch"> Phone / tablet friendly</label>
+          <label class="chip"><input type="checkbox" id="og-mp"> Online multiplayer</label>
         </div>
         <div id="og-list" class="og-list"></div>
         <p class="small muted" id="og-owner" hidden>Owner: to change this list, copy <code>core/offsite-games.json</code> to <code>offsite-games.json</code> in the hub's main folder and edit it there. Updates keep your copy.</p>
       </section>
       <div class="grid" id="hub-play" role="tabpanel" aria-labelledby="tab-play">
-        <section class="card">
+        <section class="fe-hero" id="fe-hero" hidden aria-label="Continue playing"></section>
+        <nav class="fe-shelf" id="fe-shelf" hidden aria-label="Consoles"></nav>
+        <section class="card join-card">
           <div class="card-head">
             <h2>Hosting now</h2><span class="spacer"></span>
             <span class="ping-me small muted" id="my-ping" title="Your round trip to this hub"></span>
             <span class="small muted" id="lobby-status">Connecting…</span>
           </div>
-          <div class="filters" role="group" aria-label="Filter lobbies">
+          <div class="filters" role="group" aria-label="Filter lobbies" id="rooms-filters">
             <label class="chip"><input type="checkbox" id="f-full"> Hide full</label>
             <label class="chip"><input type="checkbox" id="f-locked"> Hide password</label>
             <select id="f-system" aria-label="Console"><option value="">All consoles</option></select>
@@ -137,23 +187,12 @@
             <div class="card-head small"><h3>Other hubs nearby</h3><span class="spacer"></span><span class="small muted" id="lan-count"></span></div>
             <ul class="list" id="lan-rooms"></ul>
           </div>
-          <div id="link-box" class="link-box" hidden>
-            <div class="card-head small"><h3>GBA / Game Boy link cable</h3><span class="spacer"></span><span class="small muted" id="link-ip"></span></div>
-            <p class="small muted" id="link-help">Everyone plays their own copy in VBA-M on their own PC (same network, same ROM). Host here, or press <b>Join link</b> on a session under <i>Other hubs nearby</i>.</p>
-            <div class="row" id="link-host-row">
-              <select id="link-game" aria-label="GBA or Game Boy game"></select>
-              <select id="link-players" aria-label="Players"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option></select>
-              <button class="small primary" id="link-host">Host link</button>
-            </div>
-            <div class="small" id="link-status" hidden></div>
-            <button class="small" id="link-stop" hidden>Leave link session</button>
-          </div>
           <form class="code-join" id="code-form" autocomplete="off">
             <label for="code-input" class="small muted">Have a lobby code?</label>
             <input id="code-input" maxlength="300" placeholder="e.g. K7QM2X" spellcheck="false" autocapitalize="characters">
             <button class="small" id="code-go">Join</button>
           </form>
-          <p class="small muted legend">Ping is an estimate through the hub (your link + the host's link).
+          <p class="small muted legend" data-adv>Ping is an estimate through the hub (your link + the host's link).
             <span class="ping good">&lt;50</span> <span class="ping mid">&lt;100</span> <span class="ping bad">100+</span></p>
           <div class="emu-check">
             <button class="small" id="emu-check-btn" type="button">Check for Emus</button>
@@ -162,20 +201,9 @@
           </div>
         </section>
 
-        <section class="card">
+        <section class="card host-card" id="host-card">
           <div class="card-head"><h2>Host a game</h2></div>
-          <div class="mode-pick" role="radiogroup" aria-label="Mode">
-            <label class="mode-opt"><input type="radio" name="mode" value="coop" checked>
-              <span><b>Co-op Netplay</b><small>You run the game and stream it; friends play in your game.</small></span></label>
-            <label class="mode-opt"><input type="radio" name="mode" value="ghost">
-              <span><b>Single-Player Ghost</b><small>Everyone runs their own copy; others show as ghosts.</small></span></label>
-            <label class="mode-opt"><input type="radio" name="mode" value="race">
-              <span><b>Race / Speedrun</b><small>Ghost mode plus a shared timer and splits. Alone: a speedrun timer with PBs.</small></span></label>
-            <label class="mode-opt"><input type="radio" name="mode" value="shuffle">
-              <span><b>🔀 Shuffle</b><small>Co-op with 2-8 games: it jumps between them at random. Friends play along on the stream.</small></span></label>
-          </div>
-          <div class="msg ghost-note" id="mode-help" hidden>Each player runs their own local ROM independently. Other players appear as 60% translucent ghosts&mdash;no collisions, shared items, or game interference.</div>
-          <a class="sh-link small" href="/shuffle.html" title="Solo: 2-8 games, random swaps, beat them all">🔀 <b>Shuffler</b>: load 2-8 games, it jumps between them at random. Beat them all.</a>
+          <h3 class="host-step"><span>1</span> Pick a game</h3>
           <div class="shuffle-wrap" id="shuffle-wrap" hidden>
             <div class="sys-group">Shuffle games (pick 2-8 below)</div>
             <ul class="list sh-games" id="hs-games"></ul>
@@ -188,6 +216,21 @@
 
           <label for="system">Console</label>
           <select id="system"><option value="">Choose…</option></select>
+          <div id="ra-support" class="ra-support" hidden></div>
+
+          <h3 class="host-step"><span>2</span> How do you want to play?</h3>
+          <div class="mode-pick" role="radiogroup" aria-label="Mode">
+            <label class="mode-opt"><input type="radio" name="mode" value="coop" checked>
+              <span><b>Co-op Netplay</b><small>You run the game and stream it; friends play in your game.</small></span></label>
+            <label class="mode-opt"><input type="radio" name="mode" value="ghost">
+              <span><b>Single-Player Ghost</b><small>Everyone runs their own copy; others show as ghosts.</small></span></label>
+            <label class="mode-opt" data-adv><input type="radio" name="mode" value="race">
+              <span><b>Race / Speedrun</b><small>Ghost mode plus a shared timer and splits. Alone: a speedrun timer with PBs.</small></span></label>
+            <label class="mode-opt" data-adv><input type="radio" name="mode" value="shuffle">
+              <span><b>🔀 Shuffle</b><small>Co-op with 2-8 games: it jumps between them at random. Friends play along on the stream.</small></span></label>
+          </div>
+          <div class="msg ghost-note" id="mode-help" hidden>Each player runs their own local ROM independently. Other players appear as 60% translucent ghosts&mdash;no collisions, shared items, or game interference.</div>
+          <a class="sh-link small" data-adv href="/shuffle.html" title="Solo: 2-8 games, random swaps, beat them all">🔀 <b>Shuffler</b>: load 2-8 games, it jumps between them at random. Beat them all.</a>
 
           <div id="playin-wrap" hidden>
             <label>Play in</label>
@@ -198,24 +241,80 @@
             <p class="small muted" id="playin-help" style="margin-top:6px"></p>
           </div>
 
-          <label for="lobby-pw">Lobby password <span class="muted">(optional)</span></label>
-          <input id="lobby-pw" type="password" maxlength="64" autocomplete="new-password" placeholder="Leave empty for an open lobby">
+          <details class="host-more">
+            <summary>More options <span class="small muted">password, players on this computer</span></summary>
+            <label for="lobby-pw">Lobby password <span class="muted">(optional)</span></label>
+            <input id="lobby-pw" type="password" maxlength="64" autocomplete="new-password" placeholder="Leave empty for an open lobby">
 
-          <div id="seats-wrap">
-            <label>Players on this computer</label>
-            <div class="seats" id="seats"></div>
-            <p class="small muted" id="seat-help" style="margin-top:6px"></p>
-          </div>
+            <div id="seats-wrap">
+              <label>Players on this computer</label>
+              <div class="seats" id="seats"></div>
+              <p class="small muted" id="seat-help" style="margin-top:6px"></p>
+            </div>
 
-          <div class="row end" style="margin-top:14px">
+          </details>
+          <h3 class="host-step"><span>3</span> Open the lobby</h3>
+          <div class="row host-actions" id="host-actions">
             <button class="primary" id="host-btn" disabled>Open lobby</button>
+            <span class="small muted host-act-name" id="host-act-name"></span>
           </div>
           <div class="msg error" id="host-error" hidden></div>
         </section>
       </div>
+      <details class="card adv-card" data-adv id="adv-card">
+        <summary><b>🔗 Link cable &amp; System Link</b> <span class="small muted">each player runs their own copy on their own PC (same network)</span></summary>
+        <div id="link-box" class="link-box" hidden>
+          <div class="card-head small"><h3>GBA / Game Boy link cable</h3><span class="spacer"></span><span class="small muted" id="link-ip"></span></div>
+          <p class="small muted" id="link-help">Everyone plays their own copy in VBA-M on their own PC (same network, same ROM). Host here, or press <b>Join link</b> on a session under <i>Other hubs nearby</i>.</p>
+          <div class="row" id="link-host-row">
+            <select id="link-game" aria-label="GBA or Game Boy game"></select>
+            <select id="link-players" aria-label="Players"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option></select>
+            <button class="small primary" id="link-host">Host link</button>
+          </div>
+          <div class="small" id="link-status" hidden></div>
+          <button class="small" id="link-stop" hidden>Leave link session</button>
+        </div>
+        <div id="sl-box" class="link-box" hidden>
+          <div class="card-head small"><h3>Xbox 360 System Link</h3><span class="spacer"></span><span class="small muted">2-4 hubs · Xenia</span></div>
+          <p class="small muted" id="sl-help"></p>
+          <div id="sl-setup">
+            <div class="row">
+              <select id="sl-game" aria-label="Xbox 360 game"></select>
+              <button class="small primary" id="sl-host">Host room</button>
+            </div>
+            <div class="row sl-where" role="radiogroup" aria-label="Where the other players are">
+              <label class="check small"><input type="radio" name="sl-where" value="lan" checked> Same network (LAN)</label>
+              <label class="check small"><input type="radio" name="sl-where" value="remote"> Remote / virtual LAN</label>
+              <span class="small muted" id="sl-net-sum"></span>
+            </div>
+            <details class="small sl-adv">
+              <summary>Advanced</summary>
+              <label class="small">Network adapter
+                <select id="sl-net" aria-label="Network to play on" title="The network every player is on (LAN, or a virtual LAN like Radmin VPN / ZeroTier)"></select></label>
+              <p class="muted">Everyone must pick the same network. If Windows asks, allow Xenia on <b>private</b> networks only. Tailscale doesn't pass the broadcasts System Link uses.</p>
+            </details>
+            <form class="row" id="sl-join-form" autocomplete="off">
+              <input id="sl-addr" maxlength="60" placeholder="Paste the room address, e.g. 192.168.1.20:8080" spellcheck="false" aria-label="Room address">
+              <button class="small" id="sl-join">Join room</button>
+            </form>
+          </div>
+          <div id="sl-room" hidden>
+            <div class="small" id="sl-status"></div>
+            <div class="row">
+              <button class="small" id="sl-copy" hidden title="Send this to the other players: they paste it under Join room">📋 Copy room address</button>
+              <button class="small primary" id="sl-ready">Ready</button>
+              <button class="small primary" id="sl-start" hidden>Start</button>
+              <button class="small" id="sl-launch" hidden>Open Xenia again</button>
+              <button class="small" id="sl-leave">Leave room</button>
+            </div>
+          </div>
+        </div>
+      </details>
 
-      <p class="small muted" style="margin-top:24px">Retro Hub <span id="version"></span> · Only play games you own.
-        Emulation by <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> (GPL-3.0).</p>
+      <p class="small muted" style="margin-top:24px">RetroDuck <span id="version"></span> · Only play games you own.
+        Emulation by <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> (GPL-3.0).
+        <span class="made-by">Made by Zephyrian · <a href="https://ko-fi.com/zephyrian" target="_blank" rel="noopener">☕ Support on Ko-fi</a> ·
+        <a href="https://www.youtube.com/@Zephyrian1st" target="_blank" rel="noopener">▶ YouTube</a></span></p>
     </main>
 
     <!-- ---------- room lobby (before the match) ---------- -->
@@ -227,12 +326,16 @@
             <div class="small muted trunc" id="r-sub"></div>
           </div>
           <span class="phase" id="r-phase">Lobby</span>
+          <div class="tv-qr" id="r-qr" hidden></div>
         </div>
         <div class="ghost-badge" id="r-ghost-badge" hidden title="Each player runs their own local ROM independently. Other players appear as translucent ghosts: no collisions, shared items, or game interference.">GHOST MODE &mdash; Visual Only (No Player Interaction)</div>
         <div class="row">
           <span class="code-chip" title="Lobby code">Code <b class="code" id="r-code"></b></span>
           <button class="small" id="r-copy-code">Copy code</button>
           <button class="small" id="r-copy-link">Copy invite link</button>
+          <button class="small" id="r-qr-btn" title="Show the invite link as a QR code, for phones on the couch">📱 QR</button>
+          <button class="small" data-adv id="r-steam" hidden title="Let a seated friend sign into their own Steam on this PC for this session. Your Steam login comes back when it ends.">🎮 Guest Steam session</button>
+          <button class="small" id="r-pond" hidden aria-pressed="false" title="List this lobby on your MommaDock Pond board (and the Ponds it is linked with), with its invite link">🌐 List on Pond</button>
           <span class="spacer"></span>
           <button class="small ghost" id="r-leave">Leave lobby</button>
         </div>
@@ -254,7 +357,7 @@
           <div class="row me-actions">
             <button class="primary ready-btn" id="r-ready" aria-pressed="false">Ready</button>
             <button id="r-mic" aria-pressed="false" title="Voice chat with the lobby">🎙 Mic off</button>
-            <button id="r-fx" hidden aria-expanded="false" aria-controls="fx-panel">🎲 Effects</button>
+            <button data-adv id="r-fx" hidden aria-expanded="false" aria-controls="fx-panel">🎲 Effects</button>
             <button id="r-spectate" aria-pressed="false">Watch instead</button>
           </div>
           <div class="msg info" id="r-notice" hidden></div>
@@ -279,13 +382,33 @@
               <div class="picked grow trunc" id="r-game-pick" style="margin:0"></div>
               <button class="small host-only" id="r-change-game">Change…</button>
             </div>
+            <div id="r-upnext-wrap" class="upnext" hidden>
+              <label>📋 Up next</label>
+              <ol id="r-upnext" class="upnext-list"></ol>
+              <button class="small host-only" id="r-upnext-add">+ Add a game…</button>
+            </div>
             <label for="r-system">Console</label>
             <select id="r-system"></select>
             <label class="check"><input type="checkbox" id="r-spec-rule"> Allow spectators</label>
-            <div class="row" id="r-cheats-row" hidden><button class="small" id="r-cheats" type="button" title="GameShark / Action Replay codes from .cht files (Project64, RetroArch)">🧩 Cheats</button>
+            <label class="check" id="r-relay-wrap" title="New, not yet tested on real networks. When one player's connection is much worse than everyone else's, a teammate with a good one can pass the stream on to them. Both of them have to opt in."><input type="checkbox" id="r-relay-rule"> 🪿 Relay assist <span class="small muted">(new)</span></label>
+            <label class="check" id="r-relay-me-wrap" hidden title="A relay is a direct link between you and one teammate, so each of you can see the other's IP address. Off again any time."><input type="checkbox" id="r-relay-me"> 🪿 Let a teammate relay with me <span class="small muted">(shows my IP address to that teammate)</span></label>
+            <div id="r-pass-wrap">
+              <label for="r-pass">🎮 Pass the controller</label>
+              <select id="r-pass">
+                <option value="0">Off: everyone plays their own seat</option>
+                <option value="15">Every 15 seconds</option>
+                <option value="30">Every 30 seconds</option>
+                <option value="60">Every minute</option>
+                <option value="120">Every 2 minutes</option>
+                <option value="300">Every 5 minutes</option>
+              </select>
+              <p class="small muted" id="r-pass-help">One player at a time controls P1, then it moves to the next seat. For single-player games.</p>
+            </div>
+            <div class="row" data-adv id="r-cheats-row" hidden><button class="small" id="r-cheats" type="button" title="GameShark / Action Replay codes from .cht files (Project64, RetroArch)">🧩 Cheats</button>
               <span class="small muted trunc" id="r-cheats-sum"></span></div>
-            <div class="streamer-box" id="r-streamer">
+            <div class="streamer-box" data-adv id="r-streamer">
               <label class="check"><input type="checkbox" id="st-on"> Streamer Mode: a waiting room, and viewers take turns in the seats</label>
+              <button class="small linkish" type="button" data-open-obs hidden>📺 Set up the OBS overlay…</button>
               <div id="st-opts" hidden>
                 <div class="row">
                   <label for="st-turn" class="small">Turn timer</label>
@@ -317,10 +440,14 @@
             <input type="range" id="s-voice" min="0" max="1" step="0.05">
             <label class="check"><input type="checkbox" id="s-sfx"> Lobby sounds (countdown ticks)</label>
             <label class="check"><input type="checkbox" id="s-eq"> Equalize lag between controllers on this computer</label>
+            <label class="check" title="Off: seats follow the order controllers were connected. On: gamepads get P1, P2… first; a wheel, pedals, a handbrake or other odd device only gets a seat once you press or move it"><input type="checkbox" id="s-padsfirst"> Real controllers get seats first (wheels, pedals, handbrakes only once used)</label>
+            <label class="check" data-adv title="For arcade sticks wired to a keyboard encoder (I-PAC, Xin-Mo, many cabinets): MAME's default keys, so one encoder drives up to 4 players. P1 arrows + Ctrl/Alt/Space/Shift/Z/X, 1 start, 5 coin · P2 R/F/D/G + A/S/Q/W, 2 start, 6 coin · P3 I/J/K/L + Right Ctrl/Shift/Enter, 3 / 7 · P4 numpad + 0 . Enter, 4 / 8. Replaces the normal keyboard keys."><input type="checkbox" id="s-arcade"> 🕹 Arcade encoder keys (4 players on one encoder)</label>
+            <button class="small" data-adv type="button" id="s-arcade-swap" hidden>⇄ Swap P1/P2</button>
             <div class="row" style="margin-top:8px">
-              <button class="small" id="r-calib">Calibrate controllers</button>
-              <button class="small" type="button" data-open-instruments>🎸 Instruments</button>
+              <button class="small" data-adv id="r-calib">Calibrate controllers</button>
+              <button class="small" data-adv type="button" data-open-instruments>🎸 Instruments</button>
               <button class="small" type="button" data-open-pads>🎮 Test</button>
+              <button class="small" data-adv type="button" data-open-padgroups title="Wheel + pedals + shifter as one player">🔗 Group</button>
               <span class="small muted trunc" id="r-calib-sum"></span>
             </div>
             <div id="r-stream-home"></div>
@@ -351,7 +478,8 @@
       <b id="g-title" class="trunc"></b>
       <span class="muted">Lobby <span class="code" id="g-code"></span></span>
       <button class="small" id="g-invite">Copy invite link</button>
-      <button class="small" id="g-cheats" hidden title="Cheat codes for this game">🧩</button>
+      <button class="small" id="g-qr" title="Invite QR code, for phones on the couch">📱</button>
+      <button class="small" data-adv id="g-cheats" hidden title="Cheat codes for this game">🧩</button>
       <button class="small primary" id="g-sh-beaten" hidden title="This game is beaten (F8)">✓ Beaten</button>
       <button class="small" id="g-sh-swap" hidden title="Swap now (F9)">⤳ Swap</button>
       <button class="small" id="g-sh-hold" hidden aria-pressed="false" title="Hold: no swaps until pressed again (F10)">⏸ Hold</button>
@@ -368,17 +496,22 @@
       <button class="small" id="g-emuwin" hidden aria-pressed="false" title="Bring the emulator's own window on screen (for its menus), or send it back off-screen">🪟 Emulator window</button>
       <button class="small" id="g-ra" hidden aria-expanded="false" title="RetroAchievements">🏆</button>
       <button class="small" id="g-stream" hidden aria-haspopup="dialog" title="Stream quality and live connection stats">📶 Stream</button>
-      <button class="small" id="g-fx" hidden aria-expanded="false" aria-controls="fx-panel" title="Viewer effects">🎲 <span id="g-fx-pts"></span></button>
+      <button class="small" data-adv id="g-fx" hidden aria-expanded="false" aria-controls="fx-panel" title="Viewer effects">🎲 <span id="g-fx-pts"></span></button>
       <button class="small" id="g-mic" aria-pressed="false">🎙 Off</button>
       <button class="small" id="g-touch" hidden>Touch pad</button>
+      <button class="small" id="g-motion" hidden>📳 Motion</button>
       <button class="small" id="g-sound" hidden>Turn sound on</button>
+      <button class="small" id="g-bezel" hidden aria-pressed="true" title="Show or hide the bezel around the game (art from The Bezel Project)">🖼 Bezel</button>
+      <button class="small" id="g-blades" hidden aria-haspopup="dialog" title="Guide: game, controls, display, system (` key, or the pad's Guide button / hold Select+Start)">☰ Guide</button>
       <button class="small" id="g-full">Fullscreen</button>
+      <button class="small" id="g-pass-next" hidden title="Give the controller to the next player now">⏭ Pass now</button>
       <button class="small" id="g-rematch" hidden title="Back to the lobby with the same game and settings; everyone readies up again">↻ Play again</button>
       <button class="small" id="g-leave">Leave</button>
     </div>
     <div class="stage" id="stage">
       <div class="fx-banner" id="fx-banner" hidden aria-live="polite"></div>
       <div class="sh-banner" id="g-sh-banner" hidden aria-live="polite"></div>
+      <div class="sh-banner pass-banner" id="g-pass" hidden aria-live="polite"></div>
       <div id="sh-lobby-stage" class="sh-lobby-stage" hidden></div>
       <div id="ejs-wrap" hidden><div id="ejs-player"></div></div>
       <video id="guest-video" autoplay playsinline hidden></video>
@@ -400,6 +533,7 @@
           </div>
           <div class="nv-gba" id="nv-gba" hidden></div>
           <label class="check small" id="nv-headless-wrap"><input type="checkbox" id="nv-headless"> Play in this page: keep the emulator window off-screen (headless)</label>
+          <label class="check small" id="nv-fair-wrap" hidden title="Cheats, game patches and plugins off, stock speed and timing, no auto-loaded save states. Only for this run: your emulator settings aren't changed."><input type="checkbox" id="nv-fair"> 🤝 Fair play: cheats and game patches off, stock speed (for versus and races)</label>
         </div>
         <div class="row" id="load-actions" hidden>
           <button class="primary ready-btn" id="lb-ready" aria-pressed="false">Ready</button>
@@ -562,6 +696,56 @@
     </form>
   </dialog>
 
+  <dialog id="guide-dlg" class="wide guide-dlg" aria-labelledby="guide-title">
+    <div class="row nowrap"><h2 id="guide-title">📖 Setup guide</h2><span class="spacer"></span><button class="small ghost icon" id="guide-close" aria-label="Close">✕</button></div>
+    <div class="tabs guide-tabs" role="tablist" aria-label="Guide chapters" id="guide-tabs"></div>
+    <div class="guide-body" id="guide-body" tabindex="0"></div>
+  </dialog>
+
+  <dialog id="net-dlg" aria-labelledby="net-title">
+    <h2 id="net-title">🌍 Internet link</h2>
+    <p class="muted small">Friends on other networks can join with an invite link. RetroDuck opens a free Cloudflare quick
+      tunnel to this hub (no account, no router setup). The address changes each time you switch it on. Friends make their
+      own RetroDuck account; your owner tools stay on this PC only.</p>
+    <div class="net-state" id="net-state" role="status" aria-live="polite"></div>
+    <div class="row nowrap net-link" id="net-link-row" hidden>
+      <input id="net-url" readonly aria-label="Public address of this hub">
+      <button class="small" type="button" id="net-copy">Copy</button>
+    </div>
+    <div class="msg error" id="net-error" hidden></div>
+    <p class="small muted" id="net-help" hidden>It needs <b>cloudflared</b> (free, from Cloudflare). On Windows: open a terminal and
+      run <code>winget install --id Cloudflare.cloudflared</code>, then press <b>Turn on</b> again. Other systems:
+      <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/" target="_blank" rel="noopener">Cloudflare's download page</a>.</p>
+    <div class="row end" style="margin-top:14px">
+      <button class="primary" type="button" id="net-toggle">Turn on</button>
+      <button type="button" id="net-close">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="lname-dlg" aria-labelledby="lname-title">
+    <h2 id="lname-title">🏠 Wi-Fi name</h2>
+    <p class="muted small">Pick a name and anyone on your Wi-Fi / home network can open RetroDuck by typing
+      <b>http://<span id="lname-preview">yourname</span>.local</b> in their browser: no number address, no port.
+      It only works on your own network, never from the internet (for that, use 🌍 Internet link).</p>
+    <form id="lname-form" class="row nowrap" autocomplete="off">
+      <input id="lname-input" maxlength="40" placeholder="zephyrduck" spellcheck="false" aria-label="Wi-Fi name" style="flex:1">
+      <span class="muted">.local</span>
+      <button class="primary" type="submit" id="lname-save">Save</button>
+    </form>
+    <div class="net-state" id="lname-state" role="status" aria-live="polite"></div>
+    <div class="row nowrap net-link" id="lname-link-row" hidden>
+      <input id="lname-url" readonly aria-label="This hub's Wi-Fi address">
+      <button class="small" type="button" id="lname-copy">Copy</button>
+    </div>
+    <div class="msg error" id="lname-error" hidden></div>
+    <p class="small muted">Works on Windows 10/11, Macs, iPhones, iPads and Linux. Some Android phones and smart TVs can't
+      open <i>.local</i> names: they can still use the number address. Letters, numbers and dashes only.</p>
+    <div class="row end" style="margin-top:14px">
+      <button type="button" id="lname-clear">Turn off</button>
+      <button type="button" id="lname-close">Close</button>
+    </div>
+  </dialog>
+
   <dialog id="libdirs-dlg" class="wide" aria-labelledby="libdirs-title">
     <h2 id="libdirs-title">Library folders</h2>
     <p class="muted small" id="libdirs-sub">Pick the folder each console's games are in. Consoles without one use
@@ -594,13 +778,16 @@
     <label for="ra-key">Web API key</label>
     <input id="ra-key" type="password" maxlength="64" autocomplete="off" spellcheck="false">
     <label class="check"><input type="checkbox" id="ra-share" checked> Tell the lobby when I unlock an achievement</label>
-    <a class="offsite" href="https://retroachievements.org/" target="_blank" rel="noopener noreferrer" title="Opens retroachievements.org in a new tab. Not part of Retro Hub.">
+    <a class="offsite" href="https://retroachievements.org/" target="_blank" rel="noopener noreferrer" title="Opens retroachievements.org in a new tab. Not part of RetroDuck.">
       <span class="os-tag">Offsite · retroachievements.org</span><span class="os-label">No account yet? Sign up on RetroAchievements <span aria-hidden="true">↗</span></span>
       <span class="os-note">Free. Your account lives there, not on this hub.</span></a>
-    <p class="small muted">Achievements unlock inside an emulator with RetroAchievements built in, such as the hub's native emulators (PCSX2, Dolphin, DuckStation, PPSSPP, melonDS…) signed in to your account. Browser games (EmulatorJS) can show the list and your progress, but can't unlock.</p>
+    <p class="small muted">Achievements unlock only in an emulator RetroAchievements approves, signed in to your account <b>inside that emulator</b> (this hub never asks for your RetroAchievements password).
+      Here that's PCSX2, PPSSPP, Flycast and Dolphin, or a RetroAchievements emulator the owner added. Browser games (EmulatorJS), melonDS, VBA-M, Project64 and 3DS / Wii U / Switch / PS3 / Xbox games can't unlock;
+      every game says which case it is (✔ / ⚠ / ✖ under Console when hosting, 🏆 on library tiles).</p>
     <div class="msg" id="ra-result" hidden></div>
     <div class="row end" style="margin-top:14px">
-      <button class="ghost" id="ra-clear">Forget</button><span class="grow"></span>
+      <button class="ghost" id="ra-clear">Forget</button>
+      <button class="ghost" id="ra-lists" hidden title="The hub keeps each console's RetroAchievements game list for a day. Refresh it now (new sets, new supported files).">↻ Refresh game lists</button><span class="grow"></span>
       <button class="ghost" id="ra-cancel">Cancel</button>
       <button id="ra-test">Test</button>
       <button class="primary" id="ra-save">Save</button>
@@ -608,7 +795,7 @@
   </dialog>
 
   <dialog id="news-dlg" class="wide" aria-labelledby="news-title">
-    <h2 id="news-title">What's new in Retro Hub</h2>
+    <h2 id="news-title">What's new in RetroDuck</h2>
     <div class="news-body" id="news-body"></div>
     <div class="row end" style="margin-top:14px"><button class="primary" id="news-ok">Got it</button></div>
   </dialog>
@@ -623,8 +810,8 @@
 
   <dialog id="online-dlg" class="wide" aria-labelledby="online-title">
     <h2 id="online-title">🌐 Online services</h2>
-    <p class="muted small">Retro Hub's own lobbies work for every console. These are the services a game's <b>own</b> online mode uses
-      (Pretendo, RPCN, Insignia...). Retro Hub checks what it can on this computer and never ships keys, BIOS or account files: you use your own.</p>
+    <p class="muted small">RetroDuck's own lobbies work for every console. These are the services a game's <b>own</b> online mode uses
+      (Pretendo, RPCN, Insignia...). RetroDuck checks what it can on this computer and never ships keys, BIOS or account files: you use your own.</p>
     <p class="ol-summary" id="online-summary"></p>
     <div class="ol-list" id="online-list"></div>
     <div class="row end" style="margin-top:14px"><button type="button" class="small ghost" id="online-refresh">Check again</button>
@@ -633,13 +820,32 @@
 
   <dialog id="theme-dlg" class="wide" aria-labelledby="theme-title">
     <h2 id="theme-title">Theme</h2>
-    <p class="muted small">Colors for every Retro Hub page in this browser. Games and streams look the same for everyone.</p>
+    <p class="muted small">Colors for every RetroDuck page in this browser. Games and streams look the same for everyone.</p>
+    <div class="theme-top">
+      <label class="check"><input type="checkbox" id="theme-auto"> Match my system light/dark</label>
+      <span class="spacer"></span>
+      <button type="button" class="small" id="theme-random" title="Try a random theme">🎲 Surprise me</button>
+      <button type="button" class="small ghost" id="theme-undo" hidden title="Put back the theme you had when you opened this">↩ Undo changes</button>
+    </div>
+    <p class="small muted theme-auto-info" id="theme-auto-info" hidden></p>
     <div class="theme-grid" id="theme-grid" role="radiogroup" aria-labelledby="theme-title"></div>
     <div class="row" style="margin-top:12px"><button type="button" class="small" id="theme-make">✏️ Make your own from this one</button></div>
     <section class="theme-edit" id="theme-edit" hidden aria-label="Custom theme">
       <h3>✏️ Custom theme</h3>
       <p class="muted small">Changes show live. Everything stays in this browser.</p>
+      <div class="te-start">
+        <label class="small">Start from <select id="te-from" aria-label="Copy the colors of a preset"><option value="">Pick a theme…</option></select></label>
+        <button type="button" class="small" id="te-random" title="Random colors that stay readable">🎲 Random colors</button>
+      </div>
       <div class="te-grid">
+        <label>Look <select data-te="look" title="Borrow the shapes and motion of a launcher style">
+          <option value="classic">Classic</option><option value="lounge">Lounge (soft, borderless)</option>
+          <option value="marquee">Marquee (glass panels)</option><option value="couch">Couch (big screen, pills)</option>
+          <option value="shelf">Shelf (lifting cards)</option><option value="wave">Wave (glass, glow)</option>
+          <option value="gloss">Gloss (shiny pills)</option></select></label>
+        <label>Background effect <select data-te="fx">
+          <option value="none">None</option><option value="glow">Accent glow</option>
+          <option value="ribbons">Light ribbons (animated)</option><option value="scan">CRT scanlines</option></select></label>
         <label>Background <input type="color" data-te="bg"></label>
         <label>Panels <input type="color" data-te="panel"></label>
         <label>Borders <input type="color" data-te="line"></label>
@@ -658,6 +864,7 @@
         <label class="small te-dim">Darken <input type="range" min="0" max="95" step="5" data-te="dim"></label>
         <input type="file" id="te-bg-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
       </div>
+      <p class="small te-contrast" id="te-contrast" aria-live="polite"></p>
       <p class="small te-warn" id="te-warn" hidden></p>
       <div class="te-share">
         <button type="button" class="small" id="te-copy" title="Copy a code other players can paste to get the same colors">📋 Copy share code</button>
@@ -680,11 +887,24 @@
   <script src="/vendor/nacl-fast.min.js"></script>
   <script src="/account.js"></script>
   <script src="/ui.js"></script>
+  <script src="/vendor/qrcode.js"></script>
+  <script src="/tvmode.js"></script>
   <script src="/input.js"></script>
+  <script src="/motion.js"></script>
+  <script src="/padgroups.js"></script>
+  <script src="/emu/emu-bridge.js"></script>
+  <script src="/emu/emu-loader.js"></script>
+  <script src="/emu/emu-core.js"></script>
+  <script src="/emu/blades.js"></script>
   <script src="/jetfx/jet-scene.js"></script>
   <script src="/jetfx/jetfx.js"></script>
   <script src="/netplay.js"></script>
+  <script src="/relay.js"></script>
+  <script src="/seaduck.js"></script>
+  <script src="/tether.js"></script>
+  <script src="/pondlink.js"></script>
   <script src="/native.js"></script>
+  <script src="/android-view.js"></script>
   <script src="/voice.js"></script>
   <script src="/calibrate.js"></script>
   <script src="/instruments.js"></script>
@@ -694,12 +914,20 @@
   <script src="/race.js"></script>
   <script src="/shuffler-core.js"></script>
   <script src="/rahash.js"></script>
+  <script src="/achievements.js"></script>
   <script src="/ra.js"></script>
   <script src="/offsite.js"></script>
   <script src="/emotes.js"></script>
   <script src="/gbaview.js"></script>
   <script src="/online.js"></script>
   <script src="/aim.js"></script>
+  <script src="/patcher.js"></script>
+  <script src="/obs-feed.js"></script>
+  <script src="/obs-setup.js"></script>
+  <script src="/wiiu-wizard.js"></script>
+  <script src="/syslink.js"></script>
+  <script src="/welcome.js"></script>
   <script src="/app.js"></script>
+  <script src="/guide.js"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
   // ---------------------------------------------------------------- persistent settings
   const KEY = "rh-settings";
   const DEFAULTS = { volume: 1, voiceVolume: 1, filters: { hideFull: false, hideLocked: false, system: "", mode: "" },
-    tab: "file", panels: {}, mutedKeys: [], equalizeLag: true, sfx: true, hostMode: "coop",
+    tab: "file", panels: {}, mutedKeys: [], equalizeLag: true, padsFirst: false, sfx: true, hostMode: "coop",
     stream: { preset: "auto" }, streamCap: 0, localSeats: [],
     ghost: { enabled: true, opacity: 0.6, tint: false, blend: "normal", colors: { 0: "#9dff5c", 1: "#00e5ff", 2: "#ff3df5", 3: "#ffe14d" },
       hidden: [], pip: {} } };
@@ -187,7 +187,7 @@
   const pingClass = ms => ms == null ? "unk" : ms < 50 ? "good" : ms < 100 ? "mid" : "bad";
   const pingLabel = ms => ms == null ? "— ms" : `${Math.round(ms)} ms`;
 
-  // ---------------------------------------------------------------- links that leave Retro Hub
+  // ---------------------------------------------------------------- links that leave RetroDuck
   // Other sites (speedrun.com, RetroAchievements) get their own look: an "Offsite" tag with the site's name, a
   // dashed border and ↗, so nobody mistakes them for part of the hub. They open in a new tab with no referrer,
   // so the hub's address (maybe a private tunnel) is never passed on.
@@ -195,7 +195,7 @@
   const safeHref = u => { try { const x = new URL(u); return x.protocol === "https:" ? x.href : ""; } catch { return ""; } };
   function offsite({ href, label, note = "", cls = "" }) {
     const url = safeHref(href), host = url ? new URL(url).hostname.replace(/^www\./, "") : "";
-    return `<a class="offsite ${escH(cls)}" href="${escH(url)}" target="_blank" rel="noopener noreferrer" title="Opens ${escH(host)} in a new tab. Not part of Retro Hub.">
+    return `<a class="offsite ${escH(cls)}" href="${escH(url)}" target="_blank" rel="noopener noreferrer" title="Opens ${escH(host)} in a new tab. Not part of RetroDuck.">
       <span class="os-tag">Offsite · ${escH(host)}</span><span class="os-label">${escH(label)} <span aria-hidden="true">↗</span></span>${note ? `<span class="os-note">${escH(note)}</span>` : ""}</a>`;
   }
   // For a link whose address has to be looked up first: the tab opens inside the click (so pop-up blockers allow

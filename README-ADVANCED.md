@@ -1221,12 +1221,12 @@ docker run -d --name retro-hub -p 8080:8080 \
   -v /path/to/roms:/roms:ro -v retro-hub-cache:/cache \
   --restart unless-stopped ghcr.io/<github-user>/<repo>:latest
 
-# or build with Compose: copy .env.example to .env, set ADMIN_PASSWORD, point the roms volume at your ROMs
-docker compose up -d --build
-docker compose --profile tunnel up -d --build    # + Cloudflare named tunnel (TUNNEL_TOKEN, PUBLIC_URL, TRUST_PROXY=1)
+# or build it yourself: the first run makes .env with an owner password; set ROMS_PATH there for your games
+sh docker-start.sh
+sh docker-start.sh --tunnel    # + Cloudflare named tunnel (TUNNEL_TOKEN, PUBLIC_URL, TRUST_PROXY=1)
 ```
 
-The container runs as the `node` user with `ROMS_DIR=/roms` and `CORES_CACHE=/cache/cores`. Keep `/cache` on a volume so cores and `session.key` survive updates. **Unraid**: use the Compose Manager plugin with the paths noted in `docker-compose.yml`, or add the `ghcr.io` image as a container. A GitHub Actions workflow (`.github/workflows/docker.yml`) builds amd64 and arm64 images on `v*` tags.
+The container runs as the `node` user with `ROMS_DIR=/roms` and `CORES_CACHE=/cache/cores`. Keep `/cache` on a volume so cores and `session.key` survive updates. **Unraid**: use the Compose Manager plugin with `ROMS_PATH` and `DATA_PATH` set in `.env`, or add the `ghcr.io` image as a container. A GitHub Actions workflow (`.github/workflows/docker.yml`) builds amd64 and arm64 images on `v*` tags.
 
 ### 🦆 MommaDock: the NAS as the boss of your RetroDucks
 
@@ -1239,7 +1239,7 @@ Ducklings and the MommaDock announce themselves every 5 seconds, even when idle.
 
 The board has to **hear** the other ducks (UDP multicast `239.255.43.21:37115`), which Docker's default bridge network blocks:
 
-- **Unraid:** put the container on `br0` with its own address on your LAN (Docker tab > Edit > Network Type `Custom: br0`, or the `br0` block in `docker-compose.yml`) and drop the port mapping. By default the Unraid server itself can't reach a `br0` container; your PCs and phone can.
+- **Unraid:** put the container on `br0` with its own address on your LAN (Docker tab > Edit > Network Type `Custom: br0`, or the `br0` example in [the Docker guide](docs/systems/Docker.md)) and drop the port mapping. By default the Unraid server itself can't reach a `br0` container; your PCs and phone can.
 - **Other Linux NAS:** `network_mode: host` works too.
 - **Docker Desktop on Windows or macOS** runs containers in a VM that can't hear LAN multicast: no board there. Run `MOMMADOCK=1` on a normal Windows hub instead (`MOMMADOCK=1` in `.env`).
 
@@ -1300,7 +1300,7 @@ Settings are environment variables, usually from `.env`. Edit them in the window
 | `RH_NAME` | the computer's name | How this hub is named on a MommaDock (node name, MommaDock name). |
 | `LAN_PRESENCE` | on for ducklings, MommaDock and nodes, off otherwise | `1` = announce this hub on the LAN every 5 s even with no lobbies (so a MommaDock board sees it); `0` = never. |
 | `RH_STATION_SECRET`, `RH_SEAT_TOKEN`, `RH_STATION_MODE` | – | Set by `stations.py` for a station's duckling (controller router secret, window token, `player`/`seat`). Read once and removed from the environment at start-up. Don't set them by hand. |
-| `TRUST_PROXY` | off | `1` trusts `X-Forwarded-For` / `CF-Connecting-IP` from a proxy on **another** machine. A local proxy is trusted automatically. |
+| `TRUST_PROXY` | off | How many proxies are in front (1 to 5; two in a row, such as Cloudflare then Nginx = `2`). `1` trusts `X-Forwarded-For` / `CF-Connecting-IP` from a proxy on **another** machine. A local proxy is trusted automatically. |
 | `STUN_URLS` | `stun:stun.l.google.com:19302` | Comma-separated STUN servers. |
 | `TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL` | – | Optional TURN relay. |
 | `UPDATE_CHECK` | `on` | `off` = the window doesn't look for a new release when it opens. |

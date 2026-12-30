@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>RetroDuck · OBS dock</title>
+  <!-- OBS: Docks > Custom Browser Docks, URL from the hub (☰ > 📺 OBS overlay > Control dock). Off the stream canvas:
+       the timer, seat rotation, effects, the lobby at a glance and your chat. This computer only, with the dock key. -->
+  <link rel="stylesheet" href="/obs-dock.css">
+</head>
+<body>
+  <header><b id="d-game">Waiting for a game lobby…</b><span id="d-state" class="muted"></span></header>
+
+  <section class="card">
+    <h2>⏱ Timer <span id="d-time" class="time">0:00.00</span></h2>
+    <div class="btns">
+      <button data-act="timer:start" title="Start / resume (Space)">▶ Start</button>
+      <button data-act="timer:split" title="Split (Enter)">⏭ Split</button>
+      <button data-act="timer:pause" title="Pause (P)">⏸ Pause</button>
+      <button data-act="timer:undo" title="Undo the last split (Backspace)">↶ Undo</button>
+      <button data-act="timer:finish" title="Finish">🏁 Finish</button>
+      <button data-act="timer:reset" title="Reset (R, twice)">⟲ Reset</button>
+    </div>
+    <ol id="d-splits" class="splits"></ol>
+  </section>
+
+  <section class="card">
+    <h2>🪑 Seats <span id="d-rot" class="muted"></span></h2>
+    <ol id="d-seats" class="seats"></ol>
+    <div id="d-next" class="muted small"></div>
+    <div class="btns"><button data-act="rotate" title="Send the seated viewers back to the line and seat the next ones">🔄 Rotate seats now</button><button id="d-qr" data-act="qr" aria-pressed="false" title="Show the join QR on the overlay even when the seats are full or the game has started">🔳 Force QR</button></div>
+  </section>
+
+  <section class="card">
+    <h2>🎲 Effects <span class="muted small">free for you</span></h2>
+    <div id="d-fx" class="btns fx"></div>
+    <div id="d-fx-on" class="muted small"></div>
+  </section>
+
+  <section class="card chat-card">
+    <h2>💬 Chat</h2>
+    <div id="d-chat" class="chat"><div class="muted small">Connect your Twitch channel in the hub (OBS overlay → Chat on stream).</div></div>
+  </section>
+
+  <div id="d-msg" class="msg" hidden></div>
+  <script src="/obs-dock.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 {
-  "_comment": "Consoles that play in the browser (EmulatorJS). Read by server.mjs and the Retro Hub window. Native consoles live in core/runner/catalog.json.",
+  "_comment": "Consoles that play in the browser (EmulatorJS). Read by server.mjs and the RetroDuck window. Native consoles live in core/runner/catalog.json.",
   "systems": {
     "n64": {
       "label": "Nintendo 64",
@@ -23,7 +23,8 @@
       ],
       "dirs": [
         "nes",
-        "famicom"
+        "famicom",
+        "fds"
       ]
     },
     "snes": {
@@ -50,7 +51,8 @@
       "dirs": [
         "gb",
         "gameboy",
-        "dmg"
+        "dmg",
+        "sgb"
       ]
     },
     "gbc": {
@@ -231,7 +233,9 @@
         "pcengine",
         "tg16",
         "turbografx",
-        "turbografx16"
+        "turbografx16",
+        "pcenginecd",
+        "tg-cd"
       ]
     },
     "ngp": {
@@ -254,7 +258,8 @@
       ],
       "dirs": [
         "wonderswan",
-        "wsc"
+        "wsc",
+        "wonderswancolor"
       ]
     },
     "vb": {
@@ -287,6 +292,17 @@
         "fba",
         "neogeo"
       ]
+    },
+    "mame": {
+      "label": "Arcade (MAME 2003-Plus)",
+      "ext": [],
+      "dirs": [
+        "mame",
+        "mame2003",
+        "mame2003plus",
+        "mame2003-plus"
+      ],
+      "core": "mame2003_plus"
     },
     "psp": {
       "label": "PSP",

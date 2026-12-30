@@ -36,6 +36,51 @@ export function isBios(name) {
   return BIOS_RE.test(lower) || ((ext === "zip" || ext === "7z") && ARCADE_BIOS.has(stem));
 }
 
+// ---------------------------------------------------------------- arcade boards Flycast runs
+// MAME set names (zip stem) of NAOMI, NAOMI 2 and Atomiswave games. FBNeo (the browser arcade console) can't run
+// them, so in an arcade folder they're listed under "naomi" (Flycast) instead. Only well-known sets: a set that
+// isn't here stays an arcade game, and the host can still pick NAOMI under "Console" (it takes .zip).
+export const NAOMI_SETS = new Set([
+  // NAOMI (cartridge and GD-ROM)
+  "hotd2", "crzytaxi", "mvsc2", "capsnk", "cvs2", "doa2", "doa2m", "pstone", "pstone2", "18wheelr", "zombrvn", "cspike",
+  "gwing2", "ggram2", "toyfight", "dybbnao", "smlg99", "vtennis", "sstrkfgt", "spawn", "pjustic", "f355", "f355twin",
+  "alpilot", "derbyoc", "wwfroyal", "jambo", "samba", "samba2k", "puyoda", "shootopl", "confmiss", "ninjaslt", "zerogu2",
+  "ggx", "ggxx", "ggxxrl", "ggxxsla", "ggxxac", "meltyb", "meltybld", "ikaruga", "trizeal", "radirgy", "chocomk",
+  "sgtetris", "tetkiwam", "virnbao", "gundmct", "gundmgd", "vathlete", "kurucham", "suchie3", "moeru", "inunoos",
+  // NAOMI 2
+  "vf4", "vf4evo", "vf4tuned", "vstrik3", "beachspi", "initd", "initdv2j", "initdv3j", "initdexp", "clubkrt", "kingrt66",
+  "soulsurf", "wldrider",
+  // Atomiswave
+  "mslug6", "kofnw", "kofnwj", "kofxi", "ngbc", "samsptk", "fotns", "rumblef", "rumblef2", "xtrmhunt", "xtrmhnt2",
+  "sprtshot", "demofist", "anmlbskt", "ggisuka", "salmankt", "basschal", "ftspeed", "vfurlong", "sushibar", "kov7sprt",
+  "maxspeed", "waidrive", "rangrmsn", "claychal",
+]);
+export const naomiSet = name => NAOMI_SETS.has(String(name).toLowerCase().replace(/\.(zip|7z)$/, ""));
+
+// ---------------------------------------------------------------- TeknoParrot game profiles
+// A game set up in TeknoParrot has UserProfiles/<Game>.xml with its <GamePath>; GameProfiles/ holds the empty
+// templates for every supported game, which aren't games you have. The name comes from TeknoParrot's
+// Metadata/<Game>.json ("game_name") when it's there, else the profile's file name.
+const MAX_PROFILE = 512 * 1024;
+export async function tpProfile(abs) {
+  let text;
+  try {
+    const st = await fs.promises.stat(abs);
+    if (st.size > MAX_PROFILE) return null;
+    text = await fs.promises.readFile(abs, "utf8");
+  } catch { return null; }
+  if (!/<GameProfile\b/.test(text)) return null;
+  const gp = /<GamePath>([^<]*)<\/GamePath>/.exec(text)?.[1]?.trim();
+  if (!gp) return null;
+  const stem = path.basename(abs).replace(/\.xml$/i, "");
+  let name = stem;
+  try {
+    const meta = JSON.parse(await fs.promises.readFile(path.join(path.dirname(abs), "..", "Metadata", stem + ".json"), "utf8"));
+    if (typeof meta?.game_name === "string" && meta.game_name.trim()) name = meta.game_name.trim().slice(0, 100);
+  } catch {}
+  return { name };
+}
+
 // ---------------------------------------------------------------- Switch: updates and DLC aren't games
 // Title ids: base game ends in 000, its update in 800, DLC in anything else (the low 12 bits).
 export function switchExtra(name) {
@@ -209,4 +254,30 @@ export function zipBundle(files, base) {
     yield end;
   }
   return { size: total, body };
+}
+
+// 🎮 PS4 (shadPS4): a game is an installed folder, <CUSAxxxxx>/eboot.bin + sce_sys/param.sfo (+ sce_sys/icon0.png).
+// param.sfo (PSF): "\0PSF", version, key table offset, data table offset, entry count; 16-byte entries
+// {u16 key offset, u16 format (0x0204 utf-8 text, 0x0404 u32), u32 length, u32 max, u32 data offset}.
+// Returns { title, id, icon } or null; reads only that small file. ™ / ® are dropped from the title.
+export function ps4Info(gameDir) {
+  let b;
+  try {
+    const f = path.join(gameDir, "sce_sys", "param.sfo");
+    if (fs.statSync(f).size > 64 * 1024) return null;
+    b = fs.readFileSync(f);
+  } catch { return null; }
+  if (b.length < 20 || b.readUInt32BE(0) !== 0x00505346) return null;
+  const keys = b.readUInt32LE(8), data = b.readUInt32LE(12), n = b.readUInt32LE(16), out = {};
+  for (let i = 0; i < n && 20 + i * 16 + 16 <= b.length; i++) {
+    const e = 20 + i * 16, ko = keys + b.readUInt16LE(e), fmt = b.readUInt16LE(e + 2), len = b.readUInt32LE(e + 4), off = data + b.readUInt32LE(e + 12);
+    const end = b.indexOf(0, ko);
+    if (end < 0 || off + len > b.length) continue;
+    const k = b.toString("latin1", ko, end);
+    if (fmt === 0x0204 || fmt === 0x0004) out[k] = b.toString("utf8", off, off + len).replace(/\0+$/, "");
+  }
+  const title = String(out.TITLE || "").replace(/[\u2122\u00ae\u00a9]/g, "").replace(/[\x00-\x1f]/g, "").trim().slice(0, 120);
+  let icon = false;
+  try { icon = fs.statSync(path.join(gameDir, "sce_sys", "icon0.png")).isFile(); } catch {}
+  return { title, id: String(out.TITLE_ID || "").replace(/[^A-Z0-9]/gi, "").slice(0, 12), icon };
 }

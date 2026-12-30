@@ -5,7 +5,7 @@
 // (rcheevos disc rules, which need the disc data, e.g. decoding .chd); for those the hub matches by title instead.
 (function (g) {
   "use strict";
-  // Retro Hub console id -> RetroAchievements console id
+  // RetroDuck console id -> RetroAchievements console id
   const CONSOLES = { segaMD: 1, n64: 2, snes: 3, gb: 4, gba: 5, gbc: 6, nes: 7, pce: 8, segaCD: 9, sega32x: 10, segaMS: 11,
     psx: 12, lynx: 13, ngp: 14, segaGG: 15, gc: 16, jaguar: 17, nds: 18, ndsnative: 18, wii: 19, ps2: 21, atari2600: 25,
     arcade: 27, vb: 28, segaSaturn: 39, dreamcast: 40, psp: 41, coleco: 44, atari7800: 51, ws: 53, n3ds: 62, gbalink: 5 };
@@ -38,7 +38,8 @@
   const MAX_BYTES = 64 * 1024 * 1024;
 
   // Title match for games that can't be hashed: "Metroid Fusion (USA) [!]" ~ "Metroid Fusion".
-  const normTitle = s => String(s || "").toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/^the |, the\b/g, " ")
+  // Accents are dropped first (NFD + combining marks), so "Pokémon" and a No-Intro "Pokemon" give the same key.
+  const normTitle = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/^the |, the\b/g, " ")
     .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
 
   // Plain MD5 (the page has no MD5 in Web Crypto). Uint8Array -> hex.

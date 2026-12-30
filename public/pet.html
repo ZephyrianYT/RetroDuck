@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RetroDuck · Pocket Duck</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/pet.css">
+  <script src="/theme.js"></script>
+</head>
+<body class="flash-page pet-page">
+  <header class="topbar">
+    <a class="brand" href="/" title="Back to the home screen"><img class="brand-logo" src="/icon.svg" alt="" width="30" height="30">RetroDuck</a>
+    <span class="small muted">🐣 Pocket Duck</span>
+    <span class="spacer"></span>
+    <a class="btn small" href="/">← Back to the hub</a>
+  </header>
+  <main class="wrap pet-wrap">
+    <section class="card pet-card">
+      <div class="pet-shell">
+        <div class="pet-screen">
+          <canvas id="pet-cv" width="64" height="48" aria-label="Your duck"></canvas>
+          <div class="pet-msg" id="pet-msg" aria-live="polite"></div>
+        </div>
+        <ul class="pet-stats" id="pet-stats" aria-label="How your duck is doing"></ul>
+        <div class="pet-btns" id="pet-btns" role="group" aria-label="Look after your duck"></div>
+      </div>
+      <p class="small muted pet-info" id="pet-info"></p>
+      <p class="small muted">Your duck lives in this browser (one per account) and gets hungry, bored, tired and messy over time, even
+        while the hub is closed. Keys: ← → pick, Enter / Space do it. A gamepad works too.</p>
+    </section>
+  </main>
+  <script src="/pet.js"></script>
+</body>
+</html>

@@ -74,7 +74,7 @@
     title = name;
     $("pc-setup").hidden = true; $("pc-play").hidden = false; $("pc-back").hidden = true;
     $("pc-now").textContent = name; $("pc-name").textContent = "";
-    document.title = "Retro Hub · " + name;
+    document.title = "RetroDuck · " + name;
     status("Starting…");
     const mb = Number($("pc-ram").value) || 128;
     try {
@@ -96,7 +96,7 @@
   function back(msg) {
     off();
     $("pc-play").hidden = true; $("pc-setup").hidden = false; $("pc-back").hidden = false;
-    document.title = "Retro Hub · PC (DOS / Windows 9x)";
+    document.title = "RetroDuck · PC (DOS / Windows 9x)";
     if (msg) fail(msg);
   }
 

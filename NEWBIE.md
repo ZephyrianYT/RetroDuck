@@ -16,9 +16,9 @@ Something not working? Jump to [When something goes wrong](#when-something-goes-
 
 ## Which download?
 
-RetroDuck 0.5.6 comes as **one folder per system**: open the `RetroDuckWindows`, `RetroDuckLinux`, `RetroDuckMac` or
-`RetroDuckDocker` folder and its `README-<System>.md` guide. This guide follows Windows; the steps in the other guides
-are the same apart from how you start it. **Already on 0.5.2, 0.5.3, 0.5.4 or 0.5.5?** Just press **Update…** in the RetroDuck window: your
+RetroDuck 0.6.2 comes as **one folder per system**: open the `RetroDuckWindows`, `RetroDuckLinux`, `RetroDuckMac` or
+`RetroDuckDocker` folder and its `README.md` guide. This guide follows Windows; the steps in the other guides
+are the same apart from how you start it. **Already on 0.5.2 to 0.6.0?** Just press **Update…** in the RetroDuck window: your
 settings, games and accounts stay. Coming from 0.5.1 or older: download it by hand (your old RetroDuck says so) and copy
 your `.env`, `cache`, library files, `roms`, `bios` and `emulators` over from the old folder.
 
@@ -38,20 +38,26 @@ your `.env`, `cache`, library files, `roms`, `bios` and `emulators` over from th
 
 ### Step 1. Unzip RetroDuck into a folder you'll keep
 
-1. Download `RetroDuck0.5.6.zip` and open its `RetroDuckWindows` folder.
+1. Download `RetroDuck0.6.2_Windows.zip` (or the all-systems `RetroDuck0.6.2.zip` and open its `RetroDuckWindows` folder).
 2. Right-click it > **Extract All…** and pick a folder you'll keep, for example `C:\Games\RetroDuck`.
    Don't run it from inside the zip, and don't leave it somewhere you clean out, like Downloads.
 
-✔ You should now have a folder with files like `launch.bat`, `README.md` and a `roms` folder.
+✔ You should now have a folder with `Install RetroDuck.bat`, `Start RetroDuck.bat`, `Stop RetroDuck.bat`, a `roms` folder
+(your games and BIOS go here), an `emulators` folder and an `app` folder (the program itself: no need to open it).
 
 ### Step 2. Start it for the first time
 
-1. In that folder, **double-click `launch.bat`**.
+1. In that folder, **double-click `Install RetroDuck.bat`** and press a key to begin.
 2. If it says **Python** or **Node.js** is missing, let it install them (it checks every download before it uses it).
    These are two free programs RetroDuck runs on. You only do this once.
 3. It asks whether you want a **desktop shortcut** with the duck icon. Say yes: next time, just double-click the duck.
+4. Your browser opens RetroDuck. Make an account (just a name), and you're the **owner** of this RetroDuck.
+5. The **setup wizard** walks you through the rest. On **📥 Get emulators & free games**, tick what you want: free
+   games to try right away, and PC emulators for bigger consoles. Each one comes from its project's own site and is
+   checked before it's used.
 
-✔ A small **RetroDuck window** opens. This is the control panel for your hub; keep it open while you play.
+✔ RetroDuck is running in the black window that opened; keep it open while you play. Next time, double-click the duck
+(or `Start RetroDuck.bat`), which opens the small **RetroDuck window** with a **▶ Start** button.
 
 ### Step 3. Start the hub
 
@@ -150,6 +156,8 @@ type it. Both only work on your own network.
 ## Part 3: Nicer at home (optional)
 
 - **📺 Big screen**: ☰ Menu > 📺 Big screen turns the hub into a launcher made for a TV and a controller.
+- **🎬 Streaming**: ☰ Menu > 📺 OBS overlay opens the **Overlay Studio**. The first time, four short steps set it up
+  (your channel, words to hide, the join QR); then copy its link into OBS. Guide: [docs/OBS-STREAMING.md](docs/OBS-STREAMING.md).
 - **Let family play on their own phones**: use the [Pond](#part-5-the-pond-guests-play-on-their-own-phones). They see
   only the games you pick, never your whole library.
 - **Updates**: in the RetroDuck window, **Server → Check for updates**, or ☰ Guide → ⚙ System → **Update & Restart**.
@@ -330,7 +338,7 @@ NAS](README-ADVANCED.md#10-docker-and-nas).
 
 **Swan** is RetroDuck's Android app. It's made for a phone held in a **clamp controller** (the kind that grips the phone between two handles), but it works with any Bluetooth or USB controller too. *It's an alpha: tested on the Android emulator, not yet on many real phones.*
 
-1. **Install it.** Copy `Swan-alpha-<date>.apk` (the `Swan` folder of the download) to your phone and open it. Android asks once to allow installs from your files app: allow it, then tap **Install**.
+1. **Install it.** Copy `Swan-<version>-alpha.apk` (the `Swan` folder of the download) to your phone and open it. Android asks once to allow installs from your files app: allow it, then tap **Install**.
 2. **First start.** Swan asks **"Am I upside down?"**: if the screen is the wrong way round in your clamp, press Yes and it flips. Then press **A** on the welcome screen and follow the **calibration** (let go of the sticks, roll them around, press each button when asked). No controller yet? Choose *Skip / Calibrate later*.
 3. **Bring your account.** On the PC: RetroDuck sign-in > your account > **Save backup**. Send that file to the phone, then in Swan: ⚙ **Settings > Import a backup file**. (Or make a new account in Swan.) Keep that file private: it *is* your account (and it brings your Flock List along).
 4. **Join a game.** Press **X** (or the QR button at the top) and scan the lobby's join QR on the TV or the host's screen. Got the invite in Discord or a text instead? **Share** it to Swan, or copy it and press **Paste invite**. A Pond on the same Wi-Fi shows up by itself under *Look again*, and a flockmate's invite pops up while Swan is open. Swan signs you in by itself: nothing to type.
@@ -355,7 +363,7 @@ NAS](README-ADVANCED.md#10-docker-and-nas).
 
 ### DuckOs on a Wi-Fi handheld (R36S, Anbernic, Miyoo, TrimUI…)
 
-1. Unzip `DuckOs-0.1.0-alpha.2.zip` (the `DuckOs` folder of the download).
+1. Unzip `DuckOs-0.1.0-alpha.3.zip` (the `DuckOs` folder of the download).
 2. Open the folder for the system your handheld runs: `arkos`, `es` (ROCKNIX, KNULLI, Batocera…), `muos`, `miyoo`
    (Onion, spruceOS) or `minui`. Copy **what's inside it** onto the handheld's card.
 3. Put your hub's address in `hub.txt` on the card (`http://<your PC's address>:8080`) and connect Wi-Fi in the
@@ -363,18 +371,18 @@ NAS](README-ADVANCED.md#10-docker-and-nas).
 4. Start DuckOs from your system's menu (on ArkOS: Ports > **Install DuckOs**, then reboot).
 
 ✔ DuckOs shows **Signed in**. Give your **Duck ID** (Settings) to friends to join their Flock, then accept their
-invites. Stuck? Hold **SELECT + START** for 3 seconds to go back to your own system.
+invites. In a lobby with a browser game you see the game too (**🦆📺 Duck View**, no sound yet). Stuck? Hold **SELECT + START** for 3 seconds to go back to your own system.
 
 ### Sparrow on an old Android phone or tablet
 
-Copy `Sparrow-alpha-<date>.apk` (in `Swan/OldDevices`) to the device, open it, allow the install. Sparrow lists the
+Copy `Sparrow-<version>-alpha.apk` (in `Swan/OldDevices`) to the device, open it, allow the install. Sparrow lists the
 lobbies on your Wi-Fi: pick one and you're a controller.
 
 ## When something goes wrong
 
 | What you see | What to do |
 | --- | --- |
-| `launch.bat` says Python wasn't found | Install Python from python.org with **Add python.exe to PATH** ticked, then double-click `launch.bat` again. |
+| Start RetroDuck says Python wasn't found | Install Python from python.org with **Add python.exe to PATH** ticked, then double-click `Start RetroDuck.bat` again. |
 | The browser didn't open | Open `http://localhost:8080` yourself while the hub is started. |
 | There's no library / my games aren't shown | Press **Unlock library** (Part 1, Step 6). Still missing? Check the folder name and file type (Step 5), and **Show hidden** in the library. |
 | Stuck on "Download Game Core" | The first game on each console needs internet once. |

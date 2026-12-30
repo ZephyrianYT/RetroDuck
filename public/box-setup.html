@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RetroDuck · Setup</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/big.css">
+  <link rel="stylesheet" href="/big-themes.css">
+  <link rel="stylesheet" href="/box-setup.css">
+  <script src="/station.js"></script>
+  <script src="/theme.js"></script>
+</head>
+<body class="big box-setup">
+  <main class="bs-stage" id="bs-stage" aria-live="polite">
+    <img class="bs-duck" src="/icon.svg" alt="" width="140" height="140">
+    <h1 class="bs-title" id="bs-title">RetroDuck</h1>
+    <p class="bs-text" id="bs-text">Starting…</p>
+    <div class="big-actions focus bs-acts" id="bs-acts" role="group"></div>
+    <ol class="bs-steps" id="bs-steps" aria-label="Setup steps"></ol>
+  </main>
+
+  <footer class="big-help" id="big-help" aria-hidden="true"></footer>
+
+  <div class="big-menu big-box" id="big-box" hidden role="dialog" aria-modal="true" aria-label="Setup">
+    <div class="big-menu-box big-box-in" id="big-box-in"></div>
+  </div>
+
+  <script src="/vendor/nacl-fast.min.js"></script>
+  <script src="/account.js"></script>
+  <script src="/big-box.js"></script>
+  <script src="/box-setup.js"></script>
+</body>
+</html>

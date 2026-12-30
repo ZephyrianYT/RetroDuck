@@ -34,6 +34,8 @@ The games' own online modes (Mario Kart 8, Splatoon, Super Mario Maker and more)
 2. Make a Pretendo account (PNID) at pretendo.network and link it on the Wii U with the Inkay plugin, so the dumped account is a Pretendo account.
 3. In Retro Hub: 🌐 Online → Cemu → Import my files, and pick the folder Dumpling wrote (it has otp.bin and seeprom.bin). Retro Hub copies them into the folder Cemu reads and backs up anything it replaces.
 4. Set the network service to Pretendo (button below, or in Cemu: Options → General settings → Account → Network service) and tick Online mode.
+*Optional:* to make Cemu's `account.dat` without setting the account up on the console, the community tool [Pretendo Account Generator](https://github.com/TheCraZyDuDee/Pretendo-Account-Generator) (Windows, archived by its author) can create it. It is **not** part of Retro Hub: it asks for your Pretendo password (to make the hash locally) and sends your username to a third-party lookup service that Pretendo doesn't run. You still need your own console's `otp.bin` and `seeprom.bin`; then import them as in step 3.
+
 5. Without a Wii U: run your own server with pretendo-docker. Its create-cemu-online-files script makes files that only work on that server; then pick 'My own server' and enter its address.
 6. Super Mario Maker only: SmmServer is a private course server. Its FakeOnlineFiles (account 'dummy') go in the folder Cemu reads, the service is Custom, and SmmServer must be running (press Start) while you play.
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start Retro Hub and share it over the internet with a Cloudflare Tunnel (macOS / Linux).
+# Start RetroDuck and share it over the internet with a Cloudflare Tunnel (macOS / Linux).
 # Needs cloudflared: brew install cloudflared (macOS) or see Cloudflare's downloads page (Linux).
 cd "$(dirname "$0")" || exit 1
 if command -v python3 >/dev/null 2>&1; then exec python3 launch.py --tunnel "$@"; fi

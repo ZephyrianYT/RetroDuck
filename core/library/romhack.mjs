@@ -6,6 +6,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import { applyXDelta, applyAPSN64, applyAPSGBA, applyBSDiff, sniffFormat } from "./patchfmt.mjs";
 
 const MAX_PATCH = 64 * 1024 * 1024, MAX_ROM = 128 * 1024 * 1024, MAX_DIRS = 400;
 
@@ -50,7 +51,9 @@ export function applyIPS(rom, p) {
   while (i + 3 <= p.length) {
     if (p.toString("latin1", i, i + 3) === "EOF") {
       i += 3;
-      if (i + 3 <= p.length) { const trunc = p.readUIntBE(i, 3); if (trunc < out.length) out = out.subarray(0, trunc); }
+      // The truncate extension is exactly 3 bytes after EOF. Anything else there is metadata (EBP = EarthBound
+      // patches: IPS + a JSON note), not a size, or a JSON "{\"t" would cut the ROM to 8 MB.
+      if (p.length - i === 3) { const trunc = p.readUIntBE(i, 3); if (trunc < out.length) out = out.subarray(0, trunc); }
       return out;
     }
     const off = p.readUIntBE(i, 3), size = p.readUInt16BE(i + 3); i += 5;
@@ -143,12 +146,21 @@ export function applyPPF(rom, p) {
   return out;
 }
 
-const APPLY = { ips: applyIPS, bps: applyBPS, ups: applyUPS, ppf: applyPPF };
+// xdelta, APS, BSDiff: patchfmt.mjs. A file's own first bytes win over its extension (.aps is N64 or GBA, .vcdiff = xdelta).
+const APPLY = { ips: applyIPS, bps: applyBPS, ups: applyUPS, ppf: applyPPF, xdelta: applyXDelta, aps: applyAPSN64, apsgba: applyAPSGBA, bsdiff: applyBSDiff };
+const EXT_FORMAT = { xdelta: "xdelta", xdelta3: "xdelta", vcdiff: "xdelta", delta: "xdelta", bdf: "bsdiff", bsdiff: "bsdiff", bsdiff4: "bsdiff" };
+export function patchFormat(ext, patch) {
+  return (patch && sniffFormat(patch)) || EXT_FORMAT[String(ext).toLowerCase()] || String(ext).toLowerCase();
+}
 export function applyPatch(format, rom, patch) {
-  const fn = APPLY[String(format).toLowerCase()];
+  const fn = APPLY[patchFormat(format, patch)];
   if (!fn) throw new PatchError(`Unknown patch format: ${format}`);
   return fn(rom, patch);
 }
+/** CRC32 / MD5 / SHA-1 of a ROM, as shown in the Patcher and matched against the patch catalog. */
+export const romHashes = buf => ({ crc32: hex8(crc32(buf)).toUpperCase(), md5: hash("md5", buf), sha1: hash("sha1", buf), size: buf.length });
+/** SNES copier header: 512 extra bytes at the start (file size = 512 more than a multiple of 1 KB). */
+export const snesHeadered = buf => buf.length > 512 && buf.length % 1024 === 512;
 
 // ---------------------------------------------------------------- hack list
 export async function loadHacks(file) {

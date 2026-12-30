@@ -1,11 +1,11 @@
-/* Retro Hub Messenger (public/aim.js): a late-90s desktop-messenger look. Fixed palette on purpose (it looks the same
+/* RetroDuck Messenger (public/aim.js): a late-90s desktop-messenger look. Fixed palette on purpose (it looks the same
    in every hub theme), drawn with plain CSS: no images, logos or fonts from the original service. */
 .aim-layer { position: fixed; inset: 0; pointer-events: none; z-index: 900; }
 .aim-layer > * { pointer-events: auto; }
 .aim-win, .aim-menu, .aim-dock { --w95-face: #c0c0c0; --w95-light: #fff; --w95-shadow: #808080; --w95-dark: #000; --w95-title: #000080; --w95-title2: #1084d0;
   font: 12px/1.35 Tahoma, Verdana, "Segoe UI", sans-serif; color: #000; }
 .aim-win { position: fixed; display: flex; flex-direction: column; min-width: 220px; min-height: 120px; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px);
-  background: var(--w95-face); padding: 3px; resize: both; overflow: hidden;
+  background: var(--w95-face); padding: 3px; overflow: visible;
   box-shadow: inset -1px -1px var(--w95-dark), inset 1px 1px var(--w95-face), inset -2px -2px var(--w95-shadow), inset 2px 2px var(--w95-light), 4px 6px 18px rgba(0,0,0,.35); }
 .aim-win[hidden] { display: none; }
 .aim-title { display: flex; align-items: center; gap: 4px; height: 20px; padding: 0 2px 0 4px; margin-bottom: 2px; cursor: default; user-select: none;
@@ -47,7 +47,7 @@
 .aim-menu.aim-smileys { display: grid; grid-template-columns: repeat(4, 1fr); min-width: 0; }
 .aim-menu.aim-smileys button { padding: 4px; text-align: center; font-size: 18px; }
 
-/* buddy list */
+/* Flock List */
 .aim-bl .aim-me { display: flex; gap: 6px; align-items: center; padding: 4px; background: linear-gradient(#fffbe6, #ffe680); border: 1px solid #a08000; }
 .aim-myicon { font-size: 26px; width: 34px; height: 34px; display: grid; place-items: center; background: #fff; border: 1px solid #808080; cursor: pointer; }
 .aim-mewho { display: flex; flex-direction: column; min-width: 0; }
@@ -116,7 +116,7 @@
 .aim-input:focus { outline: none; }
 .aim-send { font-weight: bold; }
 
-/* small windows (Add Buddy, Find, Info, Away, Profile, Icon) */
+/* small windows (Add Flockmate, Find, Info, Away, Profile, Icon) */
 .aim-form { display: flex; flex-direction: column; gap: 6px; padding: 4px; }
 .aim-form label { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 12px; color: #000; text-transform: none; letter-spacing: 0; font-weight: normal; }
 .aim-form label[hidden] { display: none; }
@@ -157,8 +157,22 @@
 .aim-dock-bl { font-weight: bold; }
 
 /* phones: windows become sheets */
+.aim-title { touch-action: none; }                       /* drag the window by finger, not the page */
+/* 📱 pull handle on the bottom edge: drag down to make the window taller */
+.aim-body { overflow: hidden; }
+/* the handle hangs just below the window as a tab, clear of the window's own buttons */
+.aim-grip { position: absolute; left: 50%; bottom: -14px; width: 72px; height: 14px; margin-left: -36px; cursor: ns-resize; touch-action: none; z-index: 2;
+  background: var(--w95-face); border: 1px solid var(--w95-shadow); border-top: 0; border-radius: 0 0 9px 9px; }
+.aim-grip::after { content: ""; position: absolute; left: 16px; right: 16px; top: 5px; height: 4px; border-radius: 2px; background: var(--w95-shadow); }
+@media (pointer: coarse) { .aim-grip { bottom: -24px; height: 24px; width: 110px; margin-left: -55px; } .aim-grip::after { top: 9px; left: 25px; right: 25px; } }
 @media (max-width: 640px) {
-  .aim-win { left: 4px !important; right: 4px; top: auto !important; bottom: 48px; width: auto !important; max-height: 70vh; resize: none; }
+  .aim-win { left: 4px !important; right: 4px; top: auto !important; bottom: 48px; width: auto !important; max-height: calc(100vh - 60px); resize: none; }
+  /* pinned to the bottom: a sheet handle on the top edge (clear of the title buttons) drags the height */
+  .aim-grip { top: -18px; bottom: auto; height: 18px; border: 1px solid var(--w95-shadow); border-bottom: 0; border-radius: 9px 9px 0 0;
+    background: var(--w95-face); border: 1px solid var(--w95-shadow); border-bottom: 0; border-radius: 9px 9px 0 0; }
+  .aim-grip::after { top: 7px; }
+  .aim-win { overflow: visible; }
+  .aim-body { overflow: hidden; }
   .aim-win.aim-bl { height: 60vh !important; }
   .aim-dockbtn span { max-width: 90px; }
 }
@@ -186,3 +200,8 @@
 .chat.aim-room .chat-form button { font: bold 12px Tahoma, sans-serif; color: #000; background: #c0c0c0; border: 0; border-radius: 0; text-transform: none; letter-spacing: 0;
   box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf; }
 .chat.aim-room .chat-form button:active { box-shadow: inset 1px 1px #000, inset -1px -1px #fff; }
+
+/* phones: the top bar already has a Flock List button, so the floating one only shows when it's flashing for a message */
+@media (max-width: 640px) {
+  .aim-dock-bl:not(.flash) { display: none; }
+}

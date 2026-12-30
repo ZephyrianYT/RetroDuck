@@ -3,15 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Retro Hub · Sign in</title>
+  <title>RetroDuck · Sign in</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
+  <script src="/station.js"></script>
   <script src="/theme.js"></script>
 </head>
-<body>
+<body class="login">
   <div class="center">
     <div class="login">
-      <div class="brand"><img class="brand-logo" src="/icon.svg" alt="" width="30" height="30">Retro Hub</div>
+      <div class="brand"><img class="brand-logo" src="/icon.svg" alt="" width="30" height="30">RetroDuck</div>
+
+      <section class="card guest-pass" id="guest-wrap" hidden>
+        <div class="card-head"><h2>🎟 Just here to play?</h2></div>
+        <input id="guest-name" type="text" maxlength="20" autocomplete="off" placeholder="Your name (optional)">
+        <div class="row end" style="margin-top:10px"><button type="button" class="primary" id="guest-btn">Play as a guest</button></div>
+        <p class="small muted" style="margin-top:10px">Nothing is saved: no account in this browser, nothing kept on the host. Leave the lobby or close the tab and you're gone.</p>
+      </section>
 
       <section class="card" id="busy">
         <p class="muted" id="busy-text">Signing in…</p>
@@ -40,6 +48,18 @@
           nothing stored on the server. Use <b>Export account</b> in the hub to keep a backup or move it to another device.</p>
       </section>
 
+      <section class="card" id="saved" hidden>
+        <div class="card-head"><h2>Save your backup file</h2></div>
+        <p>Your account lives <b>in this browser only</b>. Save its small backup file somewhere safe: if this browser's data
+          is ever cleared (or you move to another PC), the file brings this account back, with everything tied to it on this hub.</p>
+        <p class="muted small">Keep it private: anyone with the file can sign in as you. You can also save it later with
+          <b>Export account</b> in the hub's ☰ Menu.</p>
+        <div class="row end" style="margin-top:12px">
+          <button type="button" class="ghost" id="saved-later">Later</button>
+          <button type="button" class="primary" id="saved-download">⤓ Save backup file</button>
+        </div>
+      </section>
+
       <section class="card" id="access" hidden>
         <div class="card-head"><h2>Server access code</h2></div>
         <form id="access-form">
@@ -59,6 +79,8 @@
       </div>
     </div>
   </div>
+  <p class="small muted made-by login-made-by">RetroDuck, made by Zephyrian · <a href="https://ko-fi.com/zephyrian" target="_blank" rel="noopener">☕ Ko-fi</a> ·
+    <a href="https://www.youtube.com/@Zephyrian1st" target="_blank" rel="noopener">▶ YouTube</a></p>
   <script src="/vendor/nacl-fast.min.js"></script>
   <script src="/account.js"></script>
   <script src="/login.js"></script>

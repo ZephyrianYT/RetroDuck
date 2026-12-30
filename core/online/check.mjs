@@ -1,5 +1,5 @@
 // 🌐 Online services: is each emulator set up for its game-online service? (core/online/services.json lists them)
-// Read-only checks of the emulator's own settings; Retro Hub never ships keys, BIOS or account files.
+// Read-only checks of the emulator's own settings; RetroDuck never ships keys, BIOS or account files.
 // Cemu's check and setup actions live in apps.py (pretendo-status / pretendo-enable / pretendo-import); the
 // server passes that status in as cemu().
 import fs from "node:fs";
@@ -168,15 +168,22 @@ function checkPpsspp(exeDir) {
 const CHECKS = { rpcs3: checkRpcs3, xemu: checkXemu, xenia: checkXenia, ppsspp: checkPpsspp };
 
 // Cemu: apps.py pretendo-status -> the same row shape as the others.
+// Stream-safe text: the owner's home folder (which holds their Windows / user name) is shown as %USERPROFILE% / ~,
+// so a screen share or stream of the 🌐 Online panel never shows it. Applied to every fact, problem and error below.
+const tidy = t => {
+  let out = String(t ?? "");
+  if (HOME && HOME.length > 3) for (const h of [HOME, HOME.replace(/\\/g, "/")]) out = out.split(h).join(WIN ? "%USERPROFILE%" : "~");
+  return out;
+};
 function cemuRow(st) {
   if (!st) return { state: "unknown", problems: ["Python 3 wasn't found, so Cemu's settings couldn't be checked."], facts: [] };
   const facts = [];
   if (st.service) facts.push(`Network service: ${st.service}${st.service === "Custom" && st.customName ? ` (${st.customName})` : ""}`);
   if (st.account?.networkId) facts.push(`Account: ${st.account.networkId}`);
   if (st.proxy) facts.push(`Own server: ${st.proxy}`);
-  if (st.dataDir) facts.push(`Cemu reads: ${st.portable ? "its portable folder" : st.dataDir}`);
-  return { state: st.ready ? "ready" : "limited", problems: st.problems || [], facts,
-    cemu: { stray: st.stray || [], service: st.service || null, proxy: st.proxy || "", online: st.online, dataDir: st.dataDir || "" } };
+  if (st.dataDir) facts.push(`Cemu reads: ${st.portable ? "its portable folder" : tidy(st.dataDir)}`);
+  return { state: st.ready ? "ready" : "limited", problems: (st.problems || []).map(tidy), facts,
+    cemu: { stray: st.stray || [], service: st.service || null, proxy: st.proxy || "", online: st.online } };
 }
 
 export async function onlineStatus({ root, emuRoot, cemu }) {
@@ -191,8 +198,10 @@ export async function onlineStatus({ root, emuRoot, cemu }) {
     const row = { id, ...s, systems, installed: !!exeDir };
     if (!exeDir) row.state = "missing";
     else if (id === "cemu" && cemu) Object.assign(row, cemuRow(await cemu()));
-    else if (CHECKS[id]) { try { Object.assign(row, CHECKS[id](exeDir)); } catch (e) { row.state = "unknown"; row.problems = [`Couldn't read its settings: ${e.message}`]; } }
+    else if (CHECKS[id]) { try { Object.assign(row, CHECKS[id](exeDir)); } catch (e) { row.state = "unknown"; row.problems = [`Couldn't read its settings: ${tidy(e.message)}`]; } }
     else row.state = s.kind;              // builtin / guide / none
+    if (Array.isArray(row.problems)) row.problems = row.problems.map(tidy);
+    if (Array.isArray(row.facts)) row.facts = row.facts.map(tidy);
     list.push(row);
   }
   return { hub: services.hub, emulators: list };

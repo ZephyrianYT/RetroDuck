@@ -1,5 +1,5 @@
 {
-  "_comment": "Co-op ROM hacks: hacks that put 2-4 players into one console. When the owner picks a library ROM that matches a 'base', Retro Hub offers 'Patch for co-op' next to it: it applies the patch to a copy in cache/coop/ (the original ROM is never changed), switches on the hack's required Project64 cheats, routes each online seat to the controller port the hack uses, and plays it in Project64. Retro Hub doesn't host or download patches: it finds the patch file by its SHA-256 next to the ROM, in the console's folders (3 levels: e.g. N64/Patches/...), or in the hub's patches/ folder, or the owner adds it in the host form. base.n64: header checksums + country as Project64 names them. ports: online seat (1 = P2 ... 3 = P4) -> controller port the hack reads (0-3), null = that seat isn't used. near: ROMs that are close but not the base, each with a note shown instead of the button (a list, or one object). not_md5: never accept these as the base.",
+  "_comment": "Co-op ROM hacks: hacks that put 2-4 players into one console. When the owner picks a library ROM that matches a 'base', RetroDuck offers 'Patch for co-op' next to it: it applies the patch to a copy in cache/coop/ (the original ROM is never changed), switches on the hack's required Project64 cheats, routes each online seat to the controller port the hack uses, and plays it in Project64. RetroDuck doesn't host or download patches: it finds the patch file by its SHA-256 next to the ROM, in the console's folders (3 levels: e.g. N64/Patches/...), or in the hub's patches/ folder, or the owner adds it in the host form. base.n64: header checksums + country as Project64 names them. ports: online seat (1 = P2 ... 3 = P4) -> controller port the hack reads (0-3), null = that seat isn't used. near: ROMs that are close but not the base, each with a note shown instead of the button (a list, or one object). not_md5: never accept these as the base.",
   "hacks": [
     {
       "id": "oot-multiplayer",
@@ -65,7 +65,7 @@
             "section": "917D18F6-69BC5453-C:45",
             "group": "OoT 2 Player Codes"
           },
-          "notes": "Player 2 is controller 4 in this version: Retro Hub sends the P2 seat there. Keep 4 controllers mapped in Project64 (Options > Configure Controller Plugin)."
+          "notes": "Player 2 is controller 4 in this version: RetroDuck sends the P2 seat there. Keep 4 controllers mapped in Project64 (Options > Configure Controller Plugin)."
         },
         {
           "id": "4p",

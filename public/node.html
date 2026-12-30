@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RetroDuck · Duckling node</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/momma.css">
+  <script src="/theme.js"></script>
+</head>
+<body class="flash-page momma-page">
+  <header class="topbar">
+    <a class="brand" href="/" title="Back to the home screen"><img class="brand-logo" src="/icon.svg" alt="" width="30" height="30">RetroDuck</a>
+    <span class="small muted">🐣 Duckling node</span>
+    <span class="spacer"></span>
+    <a class="btn small" href="/">← Back to the hub</a>
+  </header>
+  <main class="wrap momma-wrap">
+    <section class="card">
+      <div class="card-head"><h2 id="node-title">This PC</h2><span class="spacer"></span>
+        <span class="small muted" id="node-id"></span></div>
+      <div class="msg" id="node-msg" hidden></div>
+      <div id="node-adopted" hidden>
+        <p>Adopted by MommaDock <b id="node-md"></b> <span class="small muted" id="node-md-seen"></span></p>
+        <p class="small muted">It can start, stop and check this PC's stations (stations.py). Nothing else: it can't run
+          programs, read files or change settings here.</p>
+        <div class="row"><button class="small ghost" id="node-leave">Leave this MommaDock</button></div>
+      </div>
+      <div id="node-wait" hidden>
+        <p class="small muted">MommaDocks on this network that this PC can join. Press <b>Accept</b> only if the MommaDock's
+          board shows <b>the same code</b> for this PC. A different code means something on the network is in the middle:
+          don't accept.</p>
+        <ul class="momma-grid" id="node-list"></ul>
+        <div class="empty" id="node-empty" hidden>
+          <div class="empty-title">Looking for a MommaDock…</div>
+          <p class="small muted">None heard yet. The MommaDock must run with <code>MOMMADOCK=1</code> on the same network
+            (on Unraid: a container on <code>br0</code>).</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="/node.js"></script>
+</body>
+</html>

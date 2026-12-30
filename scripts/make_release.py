@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build the Retro Hub release zip from this git checkout.
+"""Build the RetroDuck release zip from this git checkout.
 
-  python scripts/make_release.py            -> release/RetroHub<release>.zip and release/notes.md
+  python scripts/make_release.py            -> release/RetroDuck<release>.zip and release/notes.md
   python scripts/make_release.py --check    only check that everything is ready (versions, changelog, files)
 
 The zip holds every file git tracks, inside one folder "retro-hub-<release>/", the layout the in-app updater
@@ -9,7 +9,7 @@ The zip holds every file git tracks, inside one folder "retro-hub-<release>/", t
 games, BIOS files, emulators, caches and node_modules can never end up in a release.
 
 The version comes from package.json: "version" (e.g. 1.26.1) and "release" (e.g. 0.3.4, the number players
-see). notes.md is that version's section of docs/CHANGELOG.md, used as the GitHub release text.
+see). notes.md is that version's section of CHANGELOG.md, used as the GitHub release text.
 
 The GitHub workflow .github/workflows/release.yml runs this and publishes the release, so a release can be made
 from the GitHub website or app (Actions > Release > Run workflow) without a PC. Standard library only.
@@ -29,7 +29,7 @@ OUT = ROOT / "release"
 # The updater refuses a zip without these three together (setup/update.py safe_members).
 REQUIRED = ("server.mjs", "package.json", "apps.py")
 # Files a release must have for features to work (each was missing from a git checkout once, see CHANGELOG 1.26.2).
-MUST_SHIP = ("launch.bat", "launch.py", "RetroHub.pyw", "core/offsite-games.json", "public/index.html",
+MUST_SHIP = ("launch.bat", "launch.py", "NEWBIE.md", "RetroHub.pyw", "core/offsite-games.json", "public/index.html",
              "public/j2me/init.zip", "public/v86/seabios.bin", "public/v86/vgabios.bin")
 FIXED_TIME = (2020, 1, 1, 0, 0, 0)   # same bytes for the same files, whenever it's built
 
@@ -63,10 +63,10 @@ def versions() -> tuple[str, str]:
 
 
 def changelog_section(version: str) -> str:
-    text = (ROOT / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
+    text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     m = re.search(rf"^## {re.escape(version)}\b.*?$\n(.*?)(?=^## |\Z)", text, re.M | re.S)
     if not m or not m.group(1).strip():
-        fail(f"docs/CHANGELOG.md has no '## {version}' section. Add what changed before releasing.")
+        fail(f"CHANGELOG.md has no '## {version}' section. Add what changed before releasing.")
     return m.group(1).strip() + "\n"
 
 
@@ -86,16 +86,21 @@ def tracked_files() -> list[str]:
 
 def build(version: str, release: str, files: list[str]) -> Path:
     OUT.mkdir(exist_ok=True)
-    zpath = OUT / f"RetroHub{release}.zip"
+    # RetroDuck<release>.zip: with per-system zips beside it (RetroDuck<release>_Linux.zip...), "." sorts before "_",
+    # so updaters that pick by name (before 1.41) still take this all-systems zip on every system.
+    zpath = OUT / f"RetroDuck{release}.zip"
     top = f"retro-hub-{release}"
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in files:
             src = ROOT / f
             info = zipfile.ZipInfo(f"{top}/{f}", FIXED_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
-            executable = f.endswith(".sh") or src.stat().st_mode & 0o111
+            executable = f.endswith((".sh", ".command")) or src.stat().st_mode & 0o111
             info.external_attr = ((0o755 if executable else 0o644) | 0o100000) << 16
-            z.writestr(info, src.read_bytes())
+            data = src.read_bytes()
+            if f.endswith((".sh", ".command")):
+                data = data.replace(b"\r\n", b"\n")  # CRLF breaks /bin/sh on macOS / Linux
+            z.writestr(info, data)
     (OUT / "notes.md").write_text(changelog_section(version), encoding="utf-8")
     return zpath
 
@@ -108,7 +113,7 @@ def main() -> None:
     changelog_section(version)
     files = tracked_files()
     if args.check:
-        print(f"[release] Ready: Retro Hub {release} (version {version}), {len(files)} files.")
+        print(f"[release] Ready: RetroDuck {release} (version {version}), {len(files)} files.")
         return
     zpath = build(version, release, files)
     print(f"[release] Built {zpath.relative_to(ROOT)} ({zpath.stat().st_size / 1e6:.1f} MB, {len(files)} files) "

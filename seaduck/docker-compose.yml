@@ -1,0 +1,15 @@
+# 🌊 SeaDuck on a small VPS (one per region, e.g. au / us / uk). Needs: SEADUCK_SECRET (same on MommaDock),
+# SEADUCK_PUBLIC_IP (this VPS's public IP). Firewall: allow 3478/udp and 49160-49360/udp, nothing else.
+# Pin the coturn image to an exact tag you have checked (see README.md), not "latest".
+services:
+  seaduck:
+    image: coturn/coturn:CHANGE-ME-PINNED-TAG
+    restart: unless-stopped
+    network_mode: host          # coturn needs the real UDP ports; host networking avoids 200 port mappings
+    volumes:
+      - ./turnserver.conf:/etc/coturn/turnserver.conf:ro
+    command:
+      - "-c"
+      - "/etc/coturn/turnserver.conf"
+      - "--static-auth-secret=${SEADUCK_SECRET:?set SEADUCK_SECRET}"
+      - "--external-ip=${SEADUCK_PUBLIC_IP:?set SEADUCK_PUBLIC_IP}"

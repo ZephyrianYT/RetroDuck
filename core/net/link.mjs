@@ -1,6 +1,6 @@
 // GBA link-cable sessions across hubs on the same network (VBA-M network link).
 //
-// Every player runs their own Retro Hub and their own copy of the ROM in VBA-M on their own PC. No emulator
+// Every player runs their own RetroDuck and their own copy of the ROM in VBA-M on their own PC. No emulator
 // state is shared, so nothing can desync; only the link cable traffic goes over the network, straight between
 // the VBA-M instances (TCP 5738 by default). The hubs only arrange who is who:
 //
@@ -18,7 +18,9 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 
 export const LINK_PORT = Number(process.env.LINK_PORT || 5738);
-const SEAT_TTL = 10 * 60e3;            // a seat nobody re-claimed or released is freed after 10 minutes
+const SEAT_TTL = 10 * 60e3;            // a seat nobody re-claimed or released is freed after 10 minutes (older joiner hubs)
+export const SEAT_BEAT_MS = 20e3;      // 🐝 joiner hubs that send hb: 1 re-claim their seat this often...
+const BEAT_TTL = 70e3;                 // ...and lose it after this long without one (PC off, hub crashed, network gone)
 
 const hashCache = new Map();           // abs path -> { key, sha1 }
 export async function sha1File(abs) {
@@ -56,7 +58,7 @@ export function createLink({ hubId, hostName = () => "Host", log = console }) {
     const hub = String(body.hub || "").replace(/[^a-f0-9]/g, "").slice(0, 32);
     if (!hub) return { status: 400, error: "Bad request" };
     if (String(body.sha1 || "").toLowerCase() !== hosting.sha1) return { status: 409, error: "Your copy of the game is different from the host's (link cables need the exact same ROM)." };
-    for (const [k, s] of hosting.seats) if (k !== hubId && Date.now() - s.at > SEAT_TTL) hosting.seats.delete(k);
+    prune();
     const name = String(body.name || "Player").replace(/[\x00-\x1f<>]/g, "").trim().slice(0, 20) || "Player";
     let seat = hosting.seats.get(hub);
     if (!seat) {
@@ -68,8 +70,14 @@ export function createLink({ hubId, hostName = () => "Host", log = console }) {
       hosting.seats.set(hub, seat);
       log.log(`link: ${name} (${ip}) took P${slot + 1}`);
     }
-    seat.at = Date.now(); seat.name = name;
+    seat.at = Date.now(); seat.name = name; seat.hb = !!body.hb;
     return { status: 200, slot: seat.slot, players: hosting.players, port: LINK_PORT, game: hosting.game };
+  }
+  function prune() {
+    if (!hosting) return;
+    for (const [k, s] of hosting.seats) if (k !== hubId && Date.now() - s.at > (s.hb ? BEAT_TTL : SEAT_TTL)) {
+      hosting.seats.delete(k); log.log(`link: ${s.name} timed out`);
+    }
   }
   function release(body) {
     if (!hosting || String(body?.lobby_id || "") !== hosting.lobbyId) return { status: 200 };
@@ -95,5 +103,5 @@ export function createLink({ hubId, hostName = () => "Host", log = console }) {
       joined,
     };
   }
-  return { host, stop, claim, release, setJoined, lobby, status, get hosting() { return hosting; }, get joined() { return joined; } };
+  return { host, stop, claim, release, prune, setJoined, lobby, status, get hosting() { return hosting; }, get joined() { return joined; } };
 }

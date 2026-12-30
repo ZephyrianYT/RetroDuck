@@ -1,7 +1,7 @@
 <#
-Retro Hub dependency setup (Windows).
+RetroDuck dependency setup (Windows).
 
-Checks for what Retro Hub needs, asks before installing anything, downloads only from each
+Checks for what RetroDuck needs, asks before installing anything, downloads only from each
 project's official source into a new empty folder, and checks every download before using it:
   1. the URL is on the official host,
   2. SHA-256 matches the publisher's published checksum (when the publisher has one),
@@ -19,7 +19,7 @@ Usage:
          [-Python C:\path\python.exe] [-Yes] [-Check] [-DownloadOnly]
   -Need          items to handle (default: all). Items already installed are skipped.
   -Python        the Python that vgamepad goes into (default: the one found on PATH).
-  -Yes           don't ask (the Retro Hub window has already asked).
+  -Yes           don't ask (the RetroDuck window has already asked).
   -Check         only print one JSON line saying what is installed, then exit.
   -DownloadOnly  download and verify, but don't install (for testing).
 Exit code: 0 = everything asked for is installed (or verified with -DownloadOnly), 1 = something is missing or failed.
@@ -47,7 +47,7 @@ function Update-Path {
 
 # ------------------------------------------------------------------ detection
 # Windows has Microsoft Store shortcuts named python.exe / py.exe even without Python, so only a
-# Python that really runs (3.8+, with tkinter for the Retro Hub window) counts.
+# Python that really runs (3.8+, with tkinter for the RetroDuck window) counts.
 function Find-Python {
   $cands = @("py|-3", "python", "python3")                  # "exe|arg" (no '|' appears in a Windows path)
   if ($Python -and (Test-Path $Python)) { $cands = @($Python) + $cands }
@@ -225,7 +225,7 @@ $state = Get-State
 if ($Check) { $state | ConvertTo-Json -Compress; exit 0 }
 
 $labels = [ordered]@{
-  python   = "Python 3 (runs the Retro Hub window and the emulator runner) from python.org."
+  python   = "Python 3 (runs the RetroDuck window and the emulator runner) from python.org."
   node     = "Node.js (runs the hub server) from nodejs.org."
   vigembus = "ViGEmBus driver (guest controllers for native emulators) from its official GitHub release."
   vgamepad = "vgamepad Python package (guest controllers) from PyPI."
@@ -255,7 +255,7 @@ if (-not $DownloadOnly) {
   if ($missing.Count) { Say ("Still missing: " + ($missing -join ", ")); exit 1 }
   # A step can fail and still end installed (vgamepad's own setup can install the ViGEmBus driver), so the
   # final check is what counts.
-  Say "Everything Retro Hub needs is installed."
+  Say "Everything RetroDuck needs is installed."
   exit 0
 }
 if ($failed.Count) { exit 1 }

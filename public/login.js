@@ -2,8 +2,10 @@
   "use strict";
   const { Accounts, prettyId } = window.RH;
   const $ = id => document.getElementById(id);
-  const sections = ["busy", "pick", "make", "access"];
-  const show = id => sections.forEach(s => { $(s).hidden = s !== id; });
+  const sections = ["busy", "pick", "make", "saved", "access"];
+  const invited = /[?&]join=/.test(new URLSearchParams(location.search).get("next") || "");
+  // 🎟 The guest pass card sits above the account list / new-account form, only on the way into a lobby.
+  const show = id => { sections.forEach(s => { $(s).hidden = s !== id; }); $("guest-wrap").hidden = !(invited && (id === "pick" || id === "make")); };
   const err = text => { $("error").textContent = text || ""; $("error").hidden = !text; };
 
   // Only same-site paths are allowed as a return address.
@@ -12,7 +14,9 @@
     // Same-site paths only: resolve it, then keep it only if it stays on this hub.
     let u; try { u = new URL(n, location.origin); } catch { return "/"; }
     if (u.origin !== location.origin || !n.startsWith("/") || u.pathname.startsWith("/login.html")) return "/";
-    return u.pathname + u.search + u.hash;
+    // 📥 The installer's one-time owner link survives the detour through this page (only that exact form).
+    const claim = /^#claim=[A-Za-z0-9_-]{24,64}$/.test(location.hash) ? location.hash : "";
+    return u.pathname + u.search + (u.hash || claim);
   }
 
   let pending = null; // account waiting for the access code
@@ -100,22 +104,43 @@
 
   // The browser refused to open the account store (blocked storage, or data from an incompatible version).
   function storageBroken(e) {
-    err(`This browser can't open its saved Retro Hub accounts (${e?.message || e}).`);
+    err(`This browser can't open its saved RetroDuck accounts (${e?.message || e}).`);
     $("reset-wrap").hidden = false;
     show("make");
   }
   $("reset-btn").addEventListener("click", async () => {
-    if (!confirm("Delete every Retro Hub account saved in this browser?\n\nThis can't be undone. Accounts without a backup file are gone for good.")) return;
+    if (!confirm("Delete every RetroDuck account saved in this browser?\n\nThis can't be undone. Accounts without a backup file are gone for good.")) return;
     try { await Accounts.resetAll(); err(""); $("reset-wrap").hidden = true; await renderPick(); }
     catch (e) { err(e.message || "Couldn't reset the accounts."); }
   });
 
+  // 🎟 Guest pass: only offered on the way into a lobby (an invite link), for people who just want to play now.
+  $("guest-btn").addEventListener("click", async () => {
+    const acct = Accounts.ephemeral($("guest-name").value.trim() || "Guest");
+    err(""); show("busy"); $("busy-text").textContent = `Joining as ${acct.name}…`;
+    try { await Accounts.signIn(acct, "", { guest: true }); location.replace(nextUrl()); }
+    catch (e) {
+      if (e.code === "access") { err("This hub needs an access code: ask the host for it, or make an account."); }
+      else err(e.message || "Couldn't join.");
+      await renderPick();
+    }
+  });
   $("make-form").addEventListener("submit", async e => {
     e.preventDefault();
     const name = $("name").value.trim();
     if (!name) return;
-    try { signIn(await Accounts.create(name)); } catch (ex) { err(ex.message); }
+    // 0.4.4.4: a new account is only in this browser, so offer its backup file before going in.
+    try { fresh = await Accounts.create(name); show("saved"); $("saved-download").focus(); } catch (ex) { err(ex.message); }
   });
+  let fresh = null;
+  $("saved-download").addEventListener("click", () => {
+    if (!fresh) return;
+    Accounts.download(fresh);
+    $("saved-download").textContent = "✔ Saved, continue";
+    $("saved-download").onclick = () => signIn(fresh);
+    $("saved-later").hidden = true;
+  });
+  $("saved-later").addEventListener("click", () => { if (fresh) signIn(fresh); });
   $("import-btn").addEventListener("click", () => $("import-file").click());
   $("import-file").addEventListener("change", async () => {
     const f = $("import-file").files[0]; $("import-file").value = "";

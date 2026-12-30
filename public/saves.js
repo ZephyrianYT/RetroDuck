@@ -86,8 +86,8 @@
     return out;
   }
   function unpack(bytes) {
-    if (!(bytes instanceof Uint8Array) || bytes.length < 9 || bytes.length > MAX_PACKED) throw new Error("Not a Retro Hub save.");
-    for (let i = 0; i < 4; i++) if (bytes[i] !== MAGIC[i]) throw new Error("Not a Retro Hub save.");
+    if (!(bytes instanceof Uint8Array) || bytes.length < 9 || bytes.length > MAX_PACKED) throw new Error("Not a RetroDuck save.");
+    for (let i = 0; i < 4; i++) if (bytes[i] !== MAGIC[i]) throw new Error("Not a RetroDuck save.");
     const hl = new DataView(bytes.buffer, bytes.byteOffset).getUint32(4, true);
     if (hl > MAX_HEADER || 8 + hl > bytes.length) throw new Error("Damaged save file.");
     let h; try { h = JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + hl))); } catch { throw new Error("Damaged save file."); }
